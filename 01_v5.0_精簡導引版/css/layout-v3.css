@@ -1,0 +1,4424 @@
+/* ==========================================================================
+   FAPGT — v3.0–v3.5 商務工作台側邊欄、單屏選單與 QA 精修樣式
+   依序載入於 pages.css 之後、notion-theme.css 之前，維持原始樣式層疊順序
+   ========================================================================== */
+/* ==========================================================================
+   v3.0 友善引導版：溫暖商務視覺、低干擾頁碼、雙層文案、快捷標籤與確認卡
+   ========================================================================== */
+body {
+  background: #f6f8fa;
+  color: #1e293b;
+}
+.main-card {
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.045);
+  padding: 32px 36px;
+}
+@media (max-width: 768px) {
+  .main-card { padding: 20px 16px; }
+}
+
+/* 頁面編號低調化：保留供團隊溝通對照，但淡化縮小不干擾填寫者 */
+.page-id-badge {
+  opacity: 0.42;
+  font-size: 11px;
+  padding: 2px 7px;
+  background: #f1f5f9;
+  color: #64748b;
+  border-color: #e2e8f0;
+  transition: opacity 0.18s ease;
+}
+.page-id-badge:hover {
+  opacity: 0.95;
+}
+/* 結果頁：代號改放在標題列上方，避免壓到右上角下載按鈕 */
+.layout.is-result .page-id-badge {
+  position: static;
+  display: flex;
+  width: fit-content;
+  margin: -14px 0 6px auto;
+}
+/* 轉介頁沒有聯絡欄位時，拿掉辦理方式下方的分隔線與留白 */
+.result-meta-grid:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+/* 雙層文案：白話問句為主，商業/審查專業名詞以柔和副標呈現 */
+.v3-dual-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+  margin-left: 4px;
+}
+
+/* 業務情境快捷標籤 (Chips) */
+.v3-chip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.v3-chip {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+.v3-chip:hover {
+  background: #ccfbf1;
+  border-color: #14b8a6;
+}
+.v3-chip:active {
+  transform: scale(0.98);
+}
+
+/* OCR 三層視覺分區標題 */
+.v3-ocr-layer-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f766e;
+  background: #f0fdfa;
+  border-left: 3px solid #0f766e;
+  padding: 6px 10px;
+  border-radius: 6px;
+  margin: 10px 0 10px;
+}
+
+/* 結果頁下載前重點確認卡 */
+.v3-confirm-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid #0f766e;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin: 0 0 18px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+.v3-confirm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #e2e8f0;
+}
+.v3-confirm-head strong {
+  font-size: 14.5px;
+  color: #0f172a;
+}
+.v3-confirm-sub {
+  font-size: 12.5px;
+  color: #64748b;
+}
+.v3-confirm-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v3-confirm-row {
+  display: grid;
+  grid-template-columns: 120px 1fr auto;
+  gap: 8px 12px;
+  align-items: center;
+  font-size: 13.5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.v3-confirm-row.is-pending {
+  background: #fffbeb;
+}
+.v3-confirm-k {
+  font-weight: 600;
+  color: #475569;
+  font-size: 12.5px;
+}
+.v3-confirm-v {
+  color: #0f172a;
+  line-height: 1.5;
+}
+.v3-pending-pill {
+  display: inline-block;
+  font-size: 12px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin: 2px 4px 2px 0;
+}
+.btn-link {
+  background: none;
+  border: none;
+  color: #0f766e;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.btn-link:hover {
+  background: #f0fdfa;
+  text-decoration: underline;
+}
+@media (max-width: 640px) {
+  .v3-confirm-row {
+    grid-template-columns: 1fr auto;
+  }
+  .v3-confirm-k {
+    grid-column: 1 / -1;
+  }
+}
+
+
+/* ==========================================================================
+   v3.0b 桌機商務工作台排版：寬版 1240px、左側固定導覽、三欄橫向網格、首屏壓縮
+   ========================================================================== */
+.layout {
+  max-width: 1260px !important;
+  padding: 18px 24px 40px !important;
+}
+.main-card {
+  max-width: 1240px !important;
+  padding: 22px 28px !important;
+}
+.view-title {
+  margin: 4px 0 6px !important;
+  font-size: 22px !important;
+}
+.view-desc {
+  margin: 0 0 14px !important;
+  font-size: 13.5px !important;
+}
+
+/* 1 行折疊式前置準備清單（預設收合，釋放首屏空間） */
+.v3-prep-compact {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 8px;
+  padding: 8px 14px;
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+.v3-prep-compact summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #0369a1;
+  user-select: none;
+}
+.v3-prep-compact[open] summary {
+  margin-bottom: 6px;
+}
+.v3-prep-compact ul {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.65;
+  color: #1e293b;
+}
+
+/* 桌機雙欄工作台：左側固定頁內目錄 + 右側寬敞主表單 */
+.v3-workbench {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.v3-outline {
+  position: sticky;
+  top: 84px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.v3-outline-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: 0.4px;
+  padding: 0 6px 6px;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 2px;
+}
+.v3-outline-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 7px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.v3-outline-item:hover {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f766e;
+}
+.v3-outline-item.is-done {
+  color: #0f766e;
+  background: #f0fdfa;
+}
+.v3-outline-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.v3-outline-item.is-done .v3-outline-num {
+  background: #0f766e;
+  color: #ffffff;
+}
+.v3-outline-dot {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f766e;
+}
+.v3-workbench-main {
+  min-width: 0;
+}
+
+/* 桌機橫向多欄緊湊網格 */
+.v3-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.v3-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+/* 收緊卡片上下間距，減少捲動次數 */
+.workflow-stage-card {
+  margin-bottom: 14px !important;
+}
+.workflow-stage-body {
+  padding: 14px 16px !important;
+}
+.ocr-expansion {
+  padding: 14px 18px !important;
+  margin-bottom: 14px !important;
+}
+.ocr-doc-card-body {
+  padding: 14px 16px !important;
+}
+.form-section-card {
+  padding: 14px 18px !important;
+  margin-bottom: 14px !important;
+}
+@media (max-width: 960px) {
+  .v3-workbench { grid-template-columns: 1fr; }
+  .v3-outline { position: static; flex-direction: row; flex-wrap: wrap; }
+  .v3-outline-title { width: 100%; }
+  .v3-outline-item { width: auto; }
+  .v3-grid-3 { grid-template-columns: 1fr; }
+  .v3-grid-2 { grid-template-columns: 1fr; }
+}
+
+
+/* ==========================================================================
+   v3.0c 左側固定導覽欄 App Shell（釋放頂部 100% 垂直空間給桌機填寫區）
+   ========================================================================== */
+body.v3-sidebar-shell {
+  padding-left: 244px;
+}
+body.v3-sidebar-shell .topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 244px;
+  height: 100vh;
+  background: #ffffff;
+  border-bottom: none;
+  border-right: 1px solid #e2e8f0;
+  box-shadow: 2px 0 12px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  z-index: 50;
+  padding: 0;
+}
+body.v3-sidebar-shell .topbar-inner {
+  max-width: none;
+  margin: 0;
+  padding: 18px 16px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  display: block;
+}
+body.v3-sidebar-shell .brand {
+  gap: 10px;
+}
+body.v3-sidebar-shell .brand-mark {
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+body.v3-sidebar-shell .brand-title {
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+body.v3-sidebar-shell .brand-sub {
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+
+/* 左側中段：可捲動直式進度條 ＋ 頁內子目錄 */
+.v3-sidebar-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 12px 12px;
+}
+.v3-sidebar-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.6px;
+  padding: 0 8px 6px;
+}
+body.v3-sidebar-shell .stepper {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: none;
+}
+body.v3-sidebar-shell .stepper li {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 9px;
+  border-top: none;
+  border-left: 3px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+  background: transparent;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+body.v3-sidebar-shell .stepper li::before {
+  display: none !important;
+}
+body.v3-sidebar-shell .stepper li.active {
+  background: #f0fdfa;
+  color: #0f766e;
+  border-left-color: #0f766e;
+  font-weight: 700;
+}
+body.v3-sidebar-shell .stepper li.done {
+  color: #0f766e;
+  background: #f8fafc;
+}
+body.v3-sidebar-shell .stepper li.done.is-clickable:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+/* 兩層輕量進度提示（大進度：全站第 X/Y 步；小進度：本頁已完成 X/Y 區） */
+.v3-progress-box {
+  margin: 4px 0 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.v3-progress-box[hidden] {
+  display: none !important;
+}
+.v3-progress-box.is-page {
+  margin: 0 0 8px;
+  background: #f0f9ff;
+  border-color: #bae6fd;
+}
+.v3-progress-box.is-complete {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+.v3-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 6px;
+}
+.v3-progress-box.is-complete .v3-progress-head {
+  color: #15803d;
+}
+.v3-progress-pct {
+  font-variant-numeric: tabular-nums;
+  color: #0284c7;
+  font-weight: 800;
+}
+.v3-progress-box.is-complete .v3-progress-pct {
+  color: #16a34a;
+}
+.v3-progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.v3-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0ea5e9, #14b8a6);
+  transition: width 0.25s ease;
+}
+.v3-progress-box.is-complete .v3-progress-fill {
+  background: linear-gradient(90deg, #22c55e, #10b981);
+}
+
+/* 頁內子目錄（整合於左側欄下方，僅於長表單頁顯示） */
+.v3-sidebar-outline {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.v3-sidebar-outline[hidden] {
+  display: none !important;
+}
+
+/* 左下角 2x2 工具列 */
+body.v3-sidebar-shell .toolbar {
+  margin-top: auto;
+  padding: 12px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+body.v3-sidebar-shell .toolbar .btn-ghost {
+  font-size: 12px;
+  padding: 6px 8px;
+  text-align: center;
+  justify-content: center;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+body.v3-sidebar-shell .toolbar .btn-ghost:hover {
+  border-color: #94a3b8;
+  background: #f1f5f9;
+}
+
+/* 右側主工作區：從螢幕最頂端開始，釋放 100% 垂直空間 */
+body.v3-sidebar-shell .layout {
+  max-width: 1240px !important;
+  margin: 0 auto !important;
+  padding: 16px 26px 32px !important;
+}
+body.v3-sidebar-shell .main-card {
+  max-width: 1200px !important;
+  padding: 22px 30px !important;
+}
+body.v3-sidebar-shell .footer {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 12px 26px 24px;
+}
+
+/* DEV 測試列（若有開啟）不遮擋左側欄 */
+body.v3-sidebar-shell .dev-bar {
+  margin-left: 0;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+/* 窄螢幕自動退回頂部橫排 */
+@media (max-width: 960px) {
+  body.v3-sidebar-shell {
+    padding-left: 0;
+  }
+  body.v3-sidebar-shell .topbar {
+    position: static;
+    width: auto;
+    height: auto;
+    border-right: none;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  body.v3-sidebar-shell .stepper {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  body.v3-sidebar-shell .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+
+/* ==========================================================================
+   v3.0d 單屏零捲動選單頁 ＋ 長表單精簡間距 ＋ 黏底操作列
+   ========================================================================== */
+/* [P2-1] 8 大場景 4x2 緊湊網格 + 第 9 項單行橫條 + 合併底部列（一屏免捲動） */
+.v3-scenario-4x2 {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin-bottom: 10px !important;
+}
+.v3-scenario-4x2 .scenario-opt-card {
+  padding: 11px 13px !important;
+  min-height: 0 !important;
+}
+.v3-scenario-4x2 .scenario-card-header {
+  margin-bottom: 5px !important;
+}
+.v3-scenario-4x2 .opt-label {
+  font-size: 14px !important;
+  margin-bottom: 0 !important;
+}
+.v3-scenario-4x2 .scenario-sublabel {
+  margin: 2px 0 4px !important;
+  font-size: 11px !important;
+  padding: 1px 7px !important;
+}
+.v3-scenario-4x2 .opt-ex {
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+.v3-scenario-4x2 .scenario-more-details {
+  margin-top: 4px !important;
+  font-size: 11.5px !important;
+}
+.scenario-unknown-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px !important;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  cursor: pointer;
+  margin-bottom: 10px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.scenario-unknown-bar:hover {
+  border-color: #64748b;
+  background: #f1f5f9;
+}
+.scenario-unknown-bar.selected {
+  border-style: solid;
+  border-color: var(--primary);
+  background: #eff6ff;
+}
+.scenario-unknown-desc {
+  font-size: 12.5px;
+  color: #64748b;
+}
+.v3-scenario-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+}
+.v3-scenario-guide {
+  flex: 1;
+  min-width: 0;
+}
+.v3-scenario-guide .notice {
+  margin: 0 !important;
+  padding: 8px 12px !important;
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+}
+.v3-scenario-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* [P3-R1] 隱藏已與左側欄重複的頂部狀態條 */
+body.v3-sidebar-shell .w-status-strip {
+  display: none !important;
+}
+
+/* 長表單區塊緊湊化：保留呼吸感但大幅減少垂直高度 */
+.workflow-stage-header {
+  padding: 10px 16px !important;
+}
+.workflow-stage-header-text h3 {
+  font-size: 15px !important;
+  margin: 0 0 2px !important;
+}
+.workflow-stage-header-text p {
+  font-size: 12.5px !important;
+  margin: 0 !important;
+}
+.workflow-stage-summary {
+  padding: 6px 16px 8px !important;
+  font-size: 12.5px !important;
+}
+.workflow-stage-card {
+  margin-bottom: 10px !important;
+}
+.workflow-stage-body {
+  padding: 12px 16px !important;
+}
+.workflow-step-card,
+.workflow-tobe-card,
+.benefit-card,
+.ocr-doc-card {
+  margin-bottom: 10px !important;
+}
+textarea {
+  min-height: 58px !important;
+}
+
+/* 黏底操作列（長表單免一路滾到底找下一步按鈕） */
+body.v3-sidebar-shell .main-card > .nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(6px);
+  /* 負邊距需與主卡片內距（20px 26px，見 v3.0e 區段）一致，否則按鈕列會凸出卡片 */
+  margin: 16px -26px -20px !important;
+  padding: 12px 26px !important;
+  border-top: 1px solid #e2e8f0;
+  border-radius: 0 0 16px 16px;
+}
+
+
+/* ==========================================================================
+   v3.0e 左側欄置中放大 ＋ 全站統一左右雙欄填寫 ＋ 底部按鈕置中並排
+   ========================================================================== */
+/* 1. 左側導覽欄文字放大並置中 */
+body.v3-sidebar-shell .brand {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+body.v3-sidebar-shell .brand-title {
+  font-size: 15.5px;
+}
+body.v3-sidebar-shell .brand-sub {
+  font-size: 12px;
+}
+.v3-sidebar-section-label,
+.v3-outline-title {
+  text-align: center;
+  font-size: 12.5px;
+  padding: 0 4px 6px;
+}
+body.v3-sidebar-shell .stepper li {
+  justify-content: center;
+  text-align: center;
+  font-size: 14.5px;
+  padding: 10px 10px;
+}
+body.v3-sidebar-shell .v3-outline-item {
+  justify-content: center;
+  text-align: center;
+  font-size: 14px;
+  padding: 8px 10px;
+}
+body.v3-sidebar-shell .v3-outline-dot {
+  margin-left: 4px;
+}
+
+/* 2. 全站統一左右雙欄工作台（左 55% 流程/文件/基本資訊 ＋ 右 45% 效益/檢核/使用單位） */
+body.v3-sidebar-shell .layout {
+  max-width: 1460px !important;
+  padding: 14px 22px 28px !important;
+}
+body.v3-sidebar-shell .main-card {
+  max-width: 1420px !important;
+  padding: 20px 26px !important;
+  min-height: 0; /* 短頁面不在按鈕列下方留空白 */
+}
+.v3-split-2col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.v3-split-left,
+.v3-split-right {
+  min-width: 0;
+}
+
+/* 在雙欄內部讓效益卡片頂部更緊湊不擠壓 */
+.v3-split-right .benefit-card-top {
+  grid-template-columns: minmax(140px, 1.2fr) minmax(150px, 1fr) 90px auto;
+  gap: 8px;
+}
+.v3-split-right .fte-summary-card {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* 3. 底部「上一步／下一步」全站統一置中並排 */
+body.v3-sidebar-shell .nav,
+body.v3-sidebar-shell .main-card > .nav {
+  justify-content: center !important;
+  gap: 14px !important;
+}
+.v3-scenario-footer {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.v3-scenario-nav {
+  justify-content: center;
+  gap: 14px;
+}
+.km-decision-actions {
+  justify-content: center !important;
+  gap: 14px !important;
+}
+
+@media (max-width: 1120px) {
+  .v3-split-2col {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* 全站多行文字框自動撐高顯示完整文字（不產生內部捲軸藏字） */
+textarea {
+  overflow-y: hidden !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  resize: vertical;
+  transition: height 0.08s ease;
+}
+
+
+/* ==========================================================================
+   v3.0h 去巢狀框線減法 ＋ 左寫右看「即時流程預覽」固定右側欄
+   ========================================================================== */
+/* 1. 上半部：左 55% 填寫 (1~2) ＋ 右 45% 隨捲動固定的滿寬即時流程預覽 */
+.v3-flow-studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch !important;
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+  border-bottom: 2px solid #e2e8f0;
+}
+.v3-flow-studio-left,
+.v3-flow-studio-right {
+  min-width: 0;
+}
+.v3-sticky-preview {
+  position: sticky;
+  top: 14px;
+  max-height: calc(100vh - 28px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden !important;
+  margin-top: 0 !important;
+  background: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 12px !important;
+  padding: 12px 14px !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+.v3-sticky-preview .workflow-diagram-header {
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+.v3-flow-fit-viewport {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  position: relative;
+  padding-right: 2px;
+}
+.v3-flow-fit-canvas {
+  width: 100%;
+}
+.v3-sticky-preview .flow-wysiwyg-grid {
+  gap: 12px !important;
+  padding: 6px 2px 12px !important;
+  background: transparent !important;
+  border: none !important;
+}
+.v3-sticky-preview .flow-wysiwyg-grid:not(.mode-asis):not(.mode-tobe) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+}
+.v3-sticky-preview .flow-wysiwyg-col {
+  min-width: 0;
+}
+/* 支線卡片防爆框與防文字直排 */
+.v3-sticky-preview .flow-step-box.is-branch-card {
+  padding: 6px 7px !important;
+  min-width: 0 !important;
+}
+.v3-sticky-preview .flow-step-box.is-branch-card .flow-step-top {
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.v3-sticky-preview .flow-step-box.is-branch-card .flow-step-edit-tag,
+.v3-sticky-preview .flow-step-box.is-branch-card .flow-step-ai-badge {
+  font-size: 10px !important;
+  padding: 1px 5px !important;
+  white-space: nowrap;
+}
+.v3-sticky-preview .flow-branch-cols {
+  gap: 6px !important;
+}
+.v3-sticky-preview .flow-branch-col {
+  min-width: 0 !important;
+}
+/* v3.14.3：右側即時預覽精簡骨架卡＋放大驗證全螢幕彈窗 */
+.v3-sticky-preview #wFlowScenarioStrip {
+  display: none !important;
+}
+.v3-sticky-preview .flow-step-box.is-skel-card {
+  padding: 6px 9px !important;
+  border-radius: 9px !important;
+}
+.v3-sticky-preview .flow-step-box.is-skel-card .flow-step-top {
+  margin-bottom: 3px !important;
+  gap: 4px;
+  align-items: center;
+}
+.v3-sticky-preview .flow-step-box.is-skel-card .flow-step-num {
+  font-size: 11px !important;
+  padding: 1px 6px !important;
+}
+.v3-sticky-preview .flow-step-box.is-skel-card .flow-step-name {
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  margin-bottom: 0 !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+.v3-sticky-preview .flow-down-arrow {
+  font-size: 12px !important;
+  line-height: 1 !important;
+  padding: 1px 0 !important;
+  margin: 1px 0 !important;
+}
+.v3-sticky-preview .flow-start-pill,
+.v3-sticky-preview .flow-finish-pill {
+  padding: 2px 10px !important;
+  font-size: 11px !important;
+}
+.v3-sticky-preview .flow-col-header {
+  padding: 5px 10px !important;
+  font-size: 12px !important;
+  margin-bottom: 4px !important;
+}
+.flow-skel-pain {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.flow-skel-solve {
+  margin-top: 4px;
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.flow-fs-open-btn {
+  margin-left: auto;
+  font-size: 12px !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  white-space: nowrap;
+}
+.flow-fs-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.flow-fs-modal[hidden] {
+  display: none !important;
+}
+.flow-fs-dialog {
+  width: min(1240px, 95vw);
+  max-height: 92vh;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.flow-fs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+  flex-shrink: 0;
+}
+.flow-fs-body {
+  padding: 18px 22px 24px;
+  overflow: auto;
+  flex: 1 1 auto;
+}
+/* v3.14.6：右側流程圖互動「＋」插入點、快速選單與左側聚焦高亮 */
+.flow-insert-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+}
+.flow-insert-arrow {
+  font-size: 13px;
+  line-height: 1;
+  color: #94a3b8;
+  transition: opacity 0.14s ease;
+  user-select: none;
+}
+.flow-insert-btn {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1.5px solid #93c5fd;
+  background: #ffffff;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  opacity: 0.72;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.14);
+  transition: opacity 0.14s ease, transform 0.14s ease, background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.flow-insert-slot:hover .flow-insert-arrow {
+  opacity: 0;
+}
+.flow-insert-slot:hover .flow-insert-btn,
+.flow-insert-btn:focus-visible {
+  opacity: 1;
+  transform: scale(1.12);
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.28);
+}
+.flow-insert-menu {
+  position: fixed;
+  z-index: 10020;
+  min-width: 204px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 5px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.flow-insert-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.flow-insert-menu-item:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.flow-insert-menu-item.is-ai:hover {
+  background: #f0f9ff;
+  color: #0369a1;
+}
+.flow-insert-menu-item .fim-ico {
+  width: 18px;
+  text-align: center;
+  font-weight: 800;
+  color: #2563eb;
+  flex-shrink: 0;
+}
+.flow-insert-menu-sep {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 3px 6px;
+}
+.flow-branch-diamond {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.flow-branch-path-add {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid #93c5fd;
+  background: #ffffff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: background 0.12s ease, color 0.12s ease, transform 0.12s ease;
+}
+.flow-branch-path-add:hover {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+  transform: scale(1.1);
+}
+/* 右側流程圖畫布快速移除按鈕（分支、軌道、步驟卡） */
+.flow-branch-del-btn,
+.flow-branch-path-del,
+.flow-card-del-btn {
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  border: 1px solid #fecdd3;
+  background: rgba(255, 255, 255, 0.92);
+  color: #94a3b8;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  opacity: 0.6;
+  transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
+}
+.flow-branch-diamond:hover .flow-branch-del-btn,
+.flow-branch-label:hover .flow-branch-path-del,
+.flow-step-box:hover .flow-card-del-btn,
+.flow-branch-del-btn:focus-visible,
+.flow-branch-path-del:focus-visible,
+.flow-card-del-btn:focus-visible {
+  opacity: 1;
+  color: #be123c;
+}
+.flow-branch-del-btn:hover,
+.flow-branch-path-del:hover,
+.flow-card-del-btn:hover {
+  opacity: 1;
+  background: #be123c;
+  color: #ffffff;
+  border-color: #be123c;
+  transform: scale(1.1);
+}
+.flow-branch-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.flow-branch-mini-add {
+  margin-top: 5px;
+  width: 100%;
+  border: 1px dashed #93c5fd;
+  background: rgba(255, 255, 255, 0.72);
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.flow-branch-mini-add:hover {
+  background: #eff6ff;
+  border-color: #2563eb;
+}
+@keyframes v3FlashPulse {
+  0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.42); }
+  50% { box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.24); }
+  100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+}
+.v3-flash-highlight {
+  animation: v3FlashPulse 1.2s ease-out;
+  border-color: #2563eb !important;
+}
+/* v3.15.0：常見情境快選列、支線統一＋插入點、第 2 層子分支防爆版縮排樣式 */
+.branch-preset-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px 8px;
+  margin-bottom: 6px;
+  border-bottom: 1px dashed #cbd5e1;
+}
+.branch-preset-lbl {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 600;
+}
+.branch-preset-pill {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.branch-preset-pill:hover {
+  background: #eff6ff;
+  border-color: #60a5fa;
+  color: #1d4ed8;
+}
+.sub-branch-add-bar {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed #e2e8f0;
+}
+.sub-branch-wrap {
+  margin-top: 10px;
+}
+.workflow-branch-box.is-sub-branch-box {
+  background: #f8fafc;
+  border-left: 3px solid #38bdf8;
+  padding: 8px 10px;
+}
+.workflow-branch-box.is-sub-branch-box.is-parallel-box {
+  border-left-color: #818cf8;
+}
+.flow-insert-slot.is-mini-slot {
+  height: 18px;
+  margin: 1px 0;
+}
+.flow-insert-btn.is-mini-btn {
+  width: 17px;
+  height: 17px;
+  font-size: 11px;
+}
+.flow-branch-label.is-clickable-lbl {
+  cursor: pointer;
+  transition: filter 0.12s ease, box-shadow 0.12s ease;
+}
+.flow-branch-label.is-clickable-lbl:hover {
+  filter: brightness(0.95);
+  box-shadow: 0 0 0 1.5px #38bdf8;
+}
+.flow-branch-label.is-placeholder-lbl {
+  opacity: 0.85;
+}
+/* 雙欄緊湊預覽下，第 2 層子分支改為上下縮排排列，確保字體清晰不擠爆 */
+.flow-branch-diagram.is-depth-2 {
+  margin-top: 2px;
+  padding: 6px !important;
+  border-left: 3px solid #38bdf8 !important;
+  background: rgba(240, 249, 255, 0.72) !important;
+}
+.flow-branch-diagram.is-depth-2.is-parallel {
+  border-left-color: #818cf8 !important;
+  background: rgba(238, 242, 255, 0.72) !important;
+}
+.v3-sticky-preview .flow-wysiwyg-grid.mode-both .flow-branch-diagram.is-depth-2 .flow-branch-cols {
+  grid-template-columns: 1fr !important;
+  gap: 6px !important;
+}
+
+/* 2. 消除層層套框的雜亂感：大區塊改無框線＋清爽分隔線 */
+.v3-flow-studio-left .workflow-stage-card {
+  border: none !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  margin-bottom: 16px !important;
+  padding-bottom: 12px !important;
+}
+.v3-flow-studio-left .workflow-stage-card:last-child {
+  border-bottom: none !important;
+  margin-bottom: 0 !important;
+}
+.v3-flow-studio-left .workflow-stage-header {
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 9px 14px !important;
+  border-bottom: none !important;
+}
+.v3-flow-studio-left .workflow-stage-body {
+  padding: 12px 4px 4px !important;
+}
+
+/* 表格去直格線、拉寬職掌欄寬，不再覺得格子密密麻麻 */
+.users-table {
+  border: none !important;
+  border-collapse: collapse;
+}
+.users-table th,
+.users-table td {
+  border-left: none !important;
+  border-right: none !important;
+  border-top: none !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  background: transparent !important;
+  padding: 7px 6px !important;
+}
+.users-table th {
+  font-size: 12px;
+  color: #475569;
+  border-bottom: 2px solid #cbd5e1 !important;
+}
+.users-table th:nth-child(3),
+.users-table td:nth-child(3) {
+  width: 72px;
+}
+.users-table th:nth-child(4),
+.users-table td:nth-child(4) {
+  width: 38%;
+}
+
+/* 步驟卡與 Chips 更輕量不雜亂 */
+.workflow-step-card,
+.workflow-tobe-card {
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: none !important;
+  background: #ffffff !important;
+}
+.v3-chip {
+  font-size: 11.5px !important;
+  padding: 3px 9px !important;
+}
+.v3-chip-bar {
+  gap: 5px !important;
+  margin: 6px 0 2px !important;
+}
+
+@media (max-width: 1120px) {
+  .v3-flow-studio {
+    grid-template-columns: 1fr;
+  }
+  .v3-sticky-preview {
+    position: static;
+    max-height: none;
+  }
+}
+
+
+/* ==========================================================================
+   v3.0i 修正雙欄模式內 .benefit-card-top 溢出與系統串接卡片緊湊並排
+   ========================================================================== */
+.v3-split-2col .benefit-card {
+  padding: 12px 14px !important;
+  overflow: hidden;
+}
+.v3-split-2col .benefit-card-top {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 82px auto !important;
+  gap: 8px !important;
+  align-items: start;
+}
+.v3-split-2col .benefit-task-wrap,
+.v3-split-2col .benefit-mode-wrap,
+.v3-split-2col .benefit-saving-wrap {
+  min-width: 0;
+}
+.v3-split-2col .benefit-mode-select {
+  font-size: 12.5px !important;
+  padding: 4px 6px !important;
+}
+.v3-split-2col .benefit-row-saving {
+  font-size: 14px !important;
+  white-space: nowrap;
+}
+.v3-split-2col .benefit-card-inputs {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+.v3-split-2col .fte-summary-card {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+.v3-split-2col .sys-item-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px 10px !important;
+}
+
+
+/* ==========================================================================
+   v3.0j 統一所有輸入框柔和圓角邊框（去除瀏覽器預設黑框）＋ 左右兩欄精準水平對齊
+   ========================================================================== */
+.workflow-field-group input[type="text"],
+.workflow-field-group input[type="number"],
+.workflow-field-group select,
+.workflow-field-group textarea,
+.workflow-role-custom-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 8px !important;
+  padding: 8px 11px !important;
+  font-size: 13.5px;
+  font-family: inherit;
+  color: #1e293b;
+  background: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.workflow-field-group input[type="text"],
+.workflow-field-group input[type="number"],
+.workflow-field-group select {
+  height: 38px;
+}
+.workflow-role-custom-input {
+  width: auto !important;
+  min-width: 220px;
+  height: 32px !important;
+  padding: 4px 10px !important;
+  font-size: 12.5px !important;
+}
+.workflow-field-group input:focus,
+.workflow-field-group select:focus,
+.workflow-field-group textarea:focus,
+.workflow-role-custom-input:focus {
+  border-color: #0f766e !important;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12) !important;
+  outline: none !important;
+}
+
+/* 左右兩欄標籤列等高對齊，確保左右輸入框上緣切齊 */
+.workflow-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  align-items: start;
+}
+.workflow-grid-2 > .workflow-field-group {
+  display: flex;
+  flex-direction: column;
+}
+.workflow-grid-2 > .workflow-field-group > label.lbl,
+.workflow-grid-2 > .workflow-field-group > div:first-child {
+  min-height: 28px !important;
+  margin-bottom: 6px !important;
+  display: flex;
+  align-items: center;
+}
+
+
+/* ==========================================================================
+   v3.0k 全站防單字斷行（所有按鈕、徽章、表頭與標籤絕不折行）＋ 清單表格去直格線
+   ========================================================================== */
+.btn,
+.btn-sm,
+.btn-ghost,
+.btn-link,
+.benefit-focus-btn,
+.v3-chip,
+.stage-status-pill,
+.badge-opt,
+.badge-optional,
+.workflow-assist-badge,
+.tag-role,
+.scenario-check-badge,
+.v3-pending-pill,
+.fte-badge,
+.ocr-complexity-badge {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+.data-source-head,
+.resource-detail-head,
+.benefit-heading,
+.attachments-head,
+.ocr-expansion-docs-head,
+.ocr-exp-field-heading,
+.situation-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.data-source-head > :first-child,
+.resource-detail-head > :first-child,
+.benefit-heading > :first-child,
+.attachments-head > :first-child,
+.situation-intro > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 表頭不無故單字折行 */
+.users-table th,
+.resource-table th,
+.ocr-table th,
+.km-docs-table th {
+  white-space: nowrap;
+}
+
+/* 資料源清單 / 個資清單表格同步去直格線，與角色表一致清爽 */
+.resource-table {
+  border: none !important;
+  border-collapse: collapse;
+}
+.resource-table th,
+.resource-table td {
+  border-left: none !important;
+  border-right: none !important;
+  border-top: none !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  background: transparent !important;
+  padding: 7px 6px !important;
+}
+.resource-table th {
+  font-size: 12px;
+  color: #475569;
+  border-bottom: 2px solid #cbd5e1 !important;
+}
+
+
+/* ==========================================================================
+   v3.0l 左側導覽欄微調垂直間距（全 5 步＋5 區快速跳轉一屏完整顯示，免捲軸）
+   ========================================================================== */
+body.v3-sidebar-shell .topbar-inner {
+  padding: 12px 14px 10px !important;
+}
+body.v3-sidebar-shell .brand {
+  gap: 4px !important;
+}
+body.v3-sidebar-shell .brand-mark {
+  width: 30px !important;
+  height: 30px !important;
+  font-size: 13px !important;
+}
+body.v3-sidebar-shell .v3-sidebar-scroll {
+  padding: 8px 10px 6px !important;
+}
+body.v3-sidebar-shell .v3-sidebar-section-label {
+  padding: 0 4px 4px !important;
+  font-size: 11.5px !important;
+}
+body.v3-sidebar-shell .stepper {
+  gap: 2px !important;
+}
+body.v3-sidebar-shell .stepper li {
+  padding: 6px 8px !important;
+  font-size: 14px !important;
+}
+body.v3-sidebar-shell .v3-sidebar-outline {
+  margin-top: 8px !important;
+  padding-top: 8px !important;
+  gap: 3px !important;
+}
+body.v3-sidebar-shell .v3-outline-title {
+  padding: 0 4px 4px !important;
+  margin-bottom: 1px !important;
+  font-size: 11.5px !important;
+}
+body.v3-sidebar-shell .v3-outline-item {
+  padding: 5px 8px !important;
+  font-size: 13.5px !important;
+}
+body.v3-sidebar-shell .toolbar {
+  padding: 8px 10px !important;
+  gap: 5px !important;
+}
+body.v3-sidebar-shell .toolbar .btn-ghost {
+  padding: 5px 6px !important;
+}
+
+
+/* ==========================================================================
+   v3.0m 知識檢索 [P3-KM1] 左選題＋右固定即時分析結果卡（一屏零捲動）
+   ========================================================================== */
+.v3-km-studio {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.72fr) minmax(300px, 1fr);
+  gap: 18px !important;
+  align-items: start;
+}
+.v3-km-left {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.v3-km-right {
+  position: sticky;
+  top: 14px;
+  min-width: 0;
+}
+.v3-km-left .km-eval-card {
+  padding: 12px 16px !important;
+  margin-bottom: 0 !important;
+}
+.v3-km-left .km-eval-head {
+  margin-bottom: 8px !important;
+  gap: 10px !important;
+}
+.v3-km-left .km-eval-title {
+  font-size: 14.5px !important;
+  margin: 0 0 2px !important;
+}
+.v3-km-left .km-eval-desc {
+  font-size: 12px !important;
+  margin: 0 !important;
+}
+.v3-km-left .km-eval-grid {
+  gap: 8px !important;
+}
+.v3-km-left .km-eval-btn {
+  padding: 10px 12px !important;
+  gap: 4px !important;
+}
+.v3-km-left .km-eval-btn-head {
+  font-size: 13.5px !important;
+}
+.v3-km-left .km-eval-btn-desc {
+  font-size: 11.5px !important;
+  line-height: 1.35 !important;
+}
+.v3-km-right .km-eval-decision-card {
+  margin-top: 0 !important;
+  padding: 18px 20px !important;
+}
+.v3-km-right .km-decision-actions {
+  flex-direction: column-reverse;
+  align-items: stretch !important;
+  gap: 8px !important;
+  margin-top: 14px !important;
+}
+.v3-km-right .km-decision-actions .btn {
+  width: 100%;
+  justify-content: center;
+}
+@media (max-width: 1080px) {
+  .v3-km-studio {
+    grid-template-columns: 1fr;
+  }
+  .v3-km-right {
+    position: static;
+  }
+}
+
+
+/* ==========================================================================
+   v3.0n 「先定骨架、再填空」引導列（角色數、步驟數、AI 最佳化步驟快選與預覽骨架）
+   ========================================================================== */
+.v3-frame-bar {
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+.v3-frame-q {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #115e59;
+  margin-bottom: 8px;
+}
+.v3-frame-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.v3-count-btn {
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+.v3-count-btn:hover {
+  border-color: #0f766e;
+  color: #0f766e;
+}
+.v3-count-btn.is-active {
+  background: #0f766e;
+  color: #ffffff;
+  border-color: #0f766e;
+  box-shadow: 0 2px 6px rgba(15, 118, 110, 0.2);
+}
+.v3-count-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  font-size: 12.5px;
+  color: #475569;
+  font-weight: 600;
+}
+.v3-count-custom input {
+  width: 54px !important;
+  height: 30px !important;
+  padding: 2px 6px !important;
+  text-align: center;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 6px !important;
+  background: #ffffff;
+}
+
+.v3-ai-step-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.v3-ai-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  color: #334155;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+.v3-ai-step-pill:hover {
+  border-color: #0f766e;
+  color: #0f766e;
+}
+.v3-ai-step-pill.is-selected {
+  background: #0f766e;
+  color: #ffffff;
+  border-color: #0f766e;
+}
+.v3-ai-empty-hint {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #475569;
+  margin-bottom: 10px;
+}
+.v3-manual-summary {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  color: #64748b;
+  margin: 4px 0 12px;
+}
+.flow-start-pill {
+  display: inline-block;
+  align-self: center;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 14px;
+  border-radius: 999px;
+  border: 1px solid #bae6fd;
+}
+.flow-step-box.is-skeleton {
+  border-style: dashed !important;
+  opacity: 0.78;
+}
+
+
+/* ==========================================================================
+   v3.0o 刪除項目選擇彈窗樣式 ＋ 右側流程圖徽章不換行
+   ========================================================================== */
+.flow-step-ai-badge,
+.flow-step-num {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+.v3-del-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.v3-del-picker-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.v3-del-picker-item:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+.v3-del-picker-item.is-checked {
+  border-color: #ef4444;
+  background: #fef2f2;
+}
+.v3-del-picker-item input[type="checkbox"] {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.v3-del-picker-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13.5px;
+  color: #1e293b;
+}
+.v3-del-picker-label small {
+  font-size: 12px;
+  color: #64748b;
+}
+.v3-del-picker-status {
+  margin-top: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0f766e;
+}
+.v3-del-picker-status.is-warn {
+  color: #dc2626;
+}
+
+/* ===== v3.0t 框線最多兩層 =====
+   只留主卡片與「會重複的項目卡」（步驟、工作項目、文件、系統）的框線；
+   其他分組不畫框，改用淡底色或分隔線，避免框中框。 */
+body.v3-sidebar-shell .workflow-stage-card,
+body.v3-sidebar-shell .form-section-card {
+  border: none !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important;
+}
+body.v3-sidebar-shell .workflow-stage-card .workflow-stage-body { padding-left: 0 !important; padding-right: 0 !important; }
+body.v3-sidebar-shell .form-section-card { padding: 4px 0 18px !important; border-bottom: 1px solid #e2e8f0 !important; }
+body.v3-sidebar-shell .form-section-card:last-of-type { border-bottom: none !important; }
+.benefit-section { border: none; background: transparent; padding: 0; }
+.workflow-diagram-preview-card,
+.resource-detail,
+.ocr-cost-box { border-color: transparent !important; box-shadow: none !important; }
+.flow-wysiwyg-grid { border: none; padding: 12px 0; }
+.fte-formula-equations { border: none !important; }
+.ocr-cost-calc-display,
+.ocr-fields-table-wrap,
+.ocr-layout-empty { border-color: transparent !important; }
+.result-record .tl { border-color: transparent; background: #f8fafc; }
+.result-record .tl.zj { background: #f2fbf9; }
+
+/* ===== v3.0t 一般需求頁：選填改淡色字、輔助按鈕收小 ===== */
+.badge-opt { background: none !important; border: none !important; padding: 0 !important; margin-left: 4px; font-weight: 500 !important; color: #94a3b8 !important; }
+.badge-opt::before { content: "（"; } .badge-opt::after { content: "）"; }
+.step-mini-link { background: none; border: none; padding: 0 2px; font: inherit; font-size: 12px; color: var(--primary, #0b5cad); cursor: pointer; }
+.step-mini-link:hover { text-decoration: underline; }
+.role-custom-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.role-custom-toggle summary { list-style: none; cursor: pointer; font-size: 12.5px; color: #475569; padding: 4px 10px; border: 1px dashed #cbd5e1; border-radius: 999px; }
+.role-custom-toggle summary::-webkit-details-marker { display: none; }
+.role-custom-toggle[open] { display: flex; width: 100%; margin-top: 4px; }
+.tobe-nopain-hint { margin: 8px 0 0; padding: 6px 10px; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: 12.5px; }
+/* 手機：長表單名稱的下載按鈕允許換行，避免橫向捲動 */
+@media (max-width: 640px) { .result-download { white-space: normal !important; max-width: 100%; } }
+
+/* B 方案：步驟卡內的「這一步要 AI 幫忙嗎？」 */
+.step-ai-block { margin-top: 14px; padding-top: 12px; border-top: 1px dashed #e2e8f0; }
+.step-ai-q { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.step-ai-choice { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
+.step-ai-opt { border: none; background: #fff; padding: 6px 14px; font: inherit; font-size: 13px; color: #475569; cursor: pointer; }
+.step-ai-opt + .step-ai-opt { border-left: 1px solid #cbd5e1; }
+.step-ai-opt.is-active { background: #0b5cad; color: #fff; font-weight: 600; }
+.step-ai-opt[data-val="0"].is-active { background: #64748b; }
+.step-ai-block.is-on { background: #f5f9ff; margin: 14px -16px -14px; padding: 12px 16px 14px; border-radius: 0 0 9px 9px; border-top: 1px solid #dbe7f5; }
+.step-ai-block.is-on .workflow-grid-2 { margin-top: 10px; }
+
+/* ===== v3.0w 左側步驟固定 6 步：這條路線用不到的步驟淡化 ===== */
+body.v3-sidebar-shell .stepper li.is-na { flex-wrap: wrap; color: #94a3b8; font-weight: 500 !important; background: transparent; }
+body.v3-sidebar-shell .stepper li.is-na small { flex-basis: 100%; margin-top: 1px; font-size: 11px; font-weight: 400; color: #a3adbb; }
+.stepper li.is-na { opacity: .6; }
+/* 一般需求頁：區塊 4、5 內容長度差很多，改上下排，避免左擠右空 */
+.v3-split-2col.v3-stack { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+
+/* v3.0x 場景卡片：窄螢幕改兩欄、平板三欄 */
+@media (max-width: 1024px) { .v3-scenario-4x2 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+@media (max-width: 640px)  { .v3-scenario-4x2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (max-width: 640px)  { .v3-scenario-4x2 .scenario-card-header { flex-wrap: wrap; } }
+/* v3.0x 結果頁：替代去向按鈕列、收合區內的確認列 */
+.result-alt-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.result-filled .v3-confirm-rows { margin-bottom: 14px; }
+/* v3.0y 結果頁單欄：接下來怎麼做改橫向步驟、辦理窗口一行、底部導覽列與其他頁一致 */
+.result-flow { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+.result-flow > * { margin: 0 !important; }
+.result-flow .result-steps-card { padding: 14px 16px; }
+.result-steps-h { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.result-steps-h li { background: #fff; border: 1px solid #d6e4f5; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+.result-route-line { display: flex; flex-wrap: wrap; gap: 6px 28px; font-size: 13.5px; padding: 0 2px; }
+.result-route-line span { color: var(--muted); font-size: 12px; margin-right: 8px; }
+.result-nav .result-restart { color: var(--muted); font-size: 13px; }
+@media print { .result-nav { display: none !important; } }
+/* v3.1 效益區：填寫方式改分段切換、人力成本輸入框套用欄位樣式、帶入按鈕貼近質化欄位 */
+.benefit-focus-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 14px; }
+.benefit-focus-q { font-size: 13.5px; font-weight: 600; color: #334155; }
+.benefit-focus-tabs { display: inline-flex !important; gap: 0 !important; margin: 0 !important; flex-wrap: nowrap !important; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
+.benefit-focus-btn { border: none !important; border-radius: 0 !important; background: #fff; padding: 6px 14px !important; font-weight: 500 !important; color: #475569 !important; white-space: nowrap; }
+.benefit-focus-btn + .benefit-focus-btn { border-left: 1px solid #cbd5e1 !important; }
+.benefit-focus-btn.is-active { background: #0b5cad !important; color: #fff !important; font-weight: 600 !important; }
+@media (max-width: 560px) { .benefit-focus-tabs { display: flex !important; flex-direction: column; width: 100%; } .benefit-focus-btn + .benefit-focus-btn { border-left: none !important; border-top: 1px solid #cbd5e1 !important; } }
+.fte-unit-cost-input-wrap.field { margin: 0; }
+.fte-unit-cost-input-wrap.field input { max-width: 240px; }
+.benefit-narrative-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.benefit-narrative-head .lbl { margin-bottom: 4px; }
+/* v3.1 編號統一為實心圓、選項卡去向箭頭、OCR 文件卡標題列不換行 */
+.num-badge { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 11.5px; font-weight: 700; margin-right: 8px; vertical-align: 1px; flex: none; }
+.path b .num-badge { width: 22px; height: 22px; font-size: 12px; }
+.opt.opt-go { position: relative; padding-right: 40px; }
+.opt-chevron { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 22px; line-height: 1; color: #94a3b8; transition: color .15s, transform .15s; }
+.opt.opt-go:hover .opt-chevron { color: var(--primary); transform: translate(3px, -50%); }
+.ocr-doc-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: nowrap; }
+.ocr-doc-badge { min-width: 0; flex: 1; }
+.ocr-doc-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+/* v3.1 側欄「重新開始」會清空資料：淡紅字提示 */
+.toolbar .btn-ghost.danger { color: #b91c1c; border-color: #fecaca; }
+.toolbar .btn-ghost.danger:hover { background: #fef2f2; border-color: var(--bad); }
+
+/* =========================================================
+   v3.2 (2026-11-24) 新增元件、分支流程圖、雙向編輯與響應式樣式
+   ========================================================= */
+
+/* P1-1 逐字稿路徑直接展開清單 */
+.triage-tool-list {
+  margin: 8px 0 0 18px;
+  padding: 0;
+  font-size: 13px;
+  color: #334155;
+  line-height: 1.65;
+}
+.triage-tool-list li { margin-bottom: 2px; }
+
+/* P1-1 非 AI 需求內嵌轉介表單 */
+.direct-route-wrap {
+  border-bottom: 1px solid var(--line, #e2e8f0);
+}
+.direct-route-wrap:last-child { border-bottom: none; }
+.direct-route-wrap .direct-route {
+  border-bottom: none;
+}
+.direct-route-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.referral-inline-form {
+  background: #f8fafc;
+  border-top: 1px dashed #cbd5e1;
+  padding: 12px 14px;
+  margin-bottom: 6px;
+  border-radius: 0 0 10px 10px;
+}
+.referral-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.referral-form-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+/* P1-2~P1-5 上下文引用框 ＆ 轉介結果頁操作盒 */
+.unsure-context-banner {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-left: 4px solid #2563eb;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+}
+.unsure-context-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1e40af;
+  margin-bottom: 4px;
+}
+.unsure-context-text {
+  font-size: 13.5px;
+  color: #1e293b;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.referral-outcome-box {
+  margin-top: 16px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.referral-outcome-head {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 8px;
+}
+.referral-outcome-quote {
+  font-size: 13px;
+  color: #334155;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+/* P4-1 專案名稱重複／相似檢查 */
+.pname-dup-check { margin-top: 6px; }
+.pname-dup-alert {
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.pname-dup-alert.is-exact {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+.pname-dup-alert.is-similar {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+.pname-dup-alert.is-similar ul {
+  margin: 4px 0 4px 18px;
+  padding: 0;
+}
+.pname-dup-alert.is-ok {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  padding: 5px 10px;
+}
+.pname-dup-meta { font-weight: 400; opacity: 0.85; }
+.pname-dup-hint { margin-top: 4px; font-size: 12px; opacity: 0.9; }
+
+/* P5-1 結果頁頂部操作列 */
+.result-header-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.result-report-btn {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.result-report-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+/* 側欄卡關問題回報 Modal */
+.feedback-context-box {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #1e293b;
+  line-height: 1.6;
+}
+.feedback-code-pill {
+  display: inline-block;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 6px;
+  margin-right: 4px;
+}
+.feedback-path-line {
+  font-size: 12px;
+  color: #475569;
+  margin-top: 3px;
+  word-break: break-all;
+}
+.feedback-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.feedback-reason-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.feedback-reason-chip:has(input:checked) {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #1e40af;
+  font-weight: 600;
+}
+
+/* P3-R1 左側步驟分支編輯區 */
+.step-branch-add-bar {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #e2e8f0;
+  display: flex;
+  justify-content: flex-end;
+}
+.branch-add-btn {
+  color: #0f766e;
+  font-weight: 600;
+}
+.workflow-branch-box {
+  margin-top: 12px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 10px;
+  padding: 12px;
+}
+.workflow-branch-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.workflow-branch-cond-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 220px;
+}
+.branch-diamond-tag {
+  background: #0369a1;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.branch-cond-input {
+  flex: 1;
+  min-width: 140px;
+  background: #ffffff;
+  border: 1px solid #93c5fd;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.workflow-branch-head-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.step-mini-link.is-danger { color: #dc2626; }
+.branch-paths-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.branch-path-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid #0284c7;
+  border-radius: 8px;
+  padding: 10px;
+}
+.branch-path-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.branch-path-badge {
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.branch-path-label-input {
+  flex: 1;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.branch-path-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.branch-step-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.branch-step-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.branch-step-code {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #334155;
+  background: #e2e8f0;
+  padding: 2px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.branch-step-name {
+  flex: 1;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 13px;
+  background: #ffffff;
+}
+.branch-step-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.branch-step-grid input,
+.branch-step-action-row input {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+  background: #ffffff;
+}
+.branch-step-action-row { margin-bottom: 6px; }
+.branch-step-ai-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.branch-ai-lbl {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+/* P3-R1 右側即時流程預覽：檢視切換、雙向編輯、分支圖 */
+.workflow-diagram-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.flow-mode-switch {
+  display: inline-flex;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.flow-mode-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.flow-mode-btn.is-active {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+.flow-wysiwyg-grid.mode-asis,
+.flow-wysiwyg-grid.mode-tobe {
+  grid-template-columns: 1fr;
+}
+.flow-branch-view-tip {
+  font-size: 12px;
+  color: #0369a1;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+}
+.flow-step-box.is-editable {
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+.flow-step-box.is-editable:hover {
+  border-color: #2563eb;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.14);
+  transform: translateY(-1px);
+}
+.flow-step-edit-tag {
+  font-size: 11px;
+  color: #2563eb;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.flow-branch-diagram {
+  width: 100%;
+  background: #f8fafc;
+  border: 1px dashed #93c5fd;
+  border-radius: 10px;
+  padding: 8px;
+}
+.flow-branch-diamond {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0369a1;
+  background: #e0f2fe;
+  border: 1px solid #7dd3fc;
+  border-radius: 999px;
+  padding: 3px 10px;
+  margin: 0 auto 8px;
+  max-width: 100%;
+  word-break: break-word;
+}
+.flow-branch-cols {
+  display: grid;
+  gap: 6px;
+}
+.flow-branch-cols.cols-2 { grid-template-columns: 1fr 1fr; }
+.flow-branch-cols.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.flow-branch-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.flow-branch-label {
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #0f766e;
+  background: #ccfbf1;
+  border-radius: 6px;
+  padding: 2px 6px;
+  word-break: break-word;
+}
+.flow-step-box.is-branch-card {
+  padding: 6px 8px;
+  font-size: 11.5px;
+}
+.flow-step-box.is-branch-card .flow-step-name { font-size: 12px; }
+.flow-down-arrow.is-mini {
+  font-size: 11px;
+  line-height: 1;
+  margin: 0;
+}
+.flow-preview-footer-actions {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #e2e8f0;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 007-flowchart-upgrade: 支援範圍說明、AI後新增/省略、並行與痛點編號 */
+.flow-scope-details {
+  margin: 0 0 10px;
+  border: 1px solid #dbeafe;
+  background: #f8fbff;
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: #334155;
+}
+.flow-scope-details > summary {
+  padding: 7px 11px;
+  font-weight: 600;
+  color: #1d4ed8;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.flow-scope-details > summary::-webkit-details-marker { display: none; }
+.flow-scope-body {
+  padding: 0 11px 10px;
+  border-top: 1px dashed #bfdbfe;
+}
+.flow-scope-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+.flow-scope-col {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+.flow-scope-col.is-ok strong { color: #0f766e; display: block; margin-bottom: 4px; }
+.flow-scope-col.is-limit strong { color: #b45309; display: block; margin-bottom: 4px; }
+.flow-scope-col ul { margin: 0; padding-left: 16px; line-height: 1.5; }
+.flow-scope-tip {
+  margin-top: 8px;
+  padding: 7px 9px;
+  background: #eff6ff;
+  border-radius: 7px;
+  color: #1e3a8a;
+  line-height: 1.5;
+}
+.entry-branch-add-bar { margin: 0 0 10px; }
+.workflow-add-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+.is-tobe-add-btn { border-color: #93c5fd; color: #1d4ed8; background: #eff6ff; }
+.is-tobe-add-btn:hover { background: #dbeafe; }
+.pro-step-card.is-tobe-only { border-color: #93c5fd; background: #f8fbff; }
+.ocr-gs-num.is-tobe-num { background: #2563eb; color: #fff; }
+.pro-step-tag.is-new-tobe { background: #dbeafe; color: #1d4ed8; }
+.pro-step-sentence-box.is-tobe-only-box { background: #f0f7ff; border-color: #bfdbfe; }
+.step-ai-opt.is-omit-opt.is-active { background: #0f766e; color: #fff; }
+.tobe-omit-hint {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  border-radius: 7px;
+  padding: 5px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.branch-kind-switch {
+  display: inline-flex;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.branch-kind-btn {
+  border: none;
+  background: #fff;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  color: #475569;
+  cursor: pointer;
+}
+.branch-kind-btn + .branch-kind-btn { border-left: 1px solid #cbd5e1; }
+.branch-kind-btn.is-active { background: #0369a1; color: #fff; font-weight: 600; }
+.branch-diamond-tag.is-parallel { background: #e0e7ff; color: #3730a3; }
+.workflow-branch-box.is-parallel-box { border-color: #a5b4fc; background: #f8faff; }
+.branch-ends-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: #475569;
+  white-space: nowrap;
+  cursor: pointer;
+  margin: 0;
+}
+.flow-pain-badge {
+  display: inline-block;
+  background: #dc2626;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.flow-omit-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748b;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.flow-solve-badge {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f766e;
+  background: #ccfbf1;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+.flow-step-ai-badge.ai-new { background: #dbeafe; color: #1d4ed8; }
+.flow-step-ai-badge.ai-new-manual { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+.flow-step-box.tobe-new { border-color: #60a5fa; background: #eff6ff; }
+.flow-branch-diamond.is-parallel { background: #e0e7ff; border-color: #818cf8; color: #3730a3; }
+.flow-branch-diagram.is-parallel { border-color: #a5b4fc; background: #f8faff; }
+.flow-branch-label.is-parallel { background: #e0e7ff; color: #3730a3; }
+.flow-mini-finish {
+  align-self: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f766e;
+  background: #ccfbf1;
+  border: 1px solid #5eead4;
+  border-radius: 999px;
+  padding: 1px 10px;
+}
+.flow-branch-omitted-note {
+  text-align: center;
+  font-size: 11px;
+  color: #64748b;
+  padding: 6px 4px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
+}
+.flow-omitted-pain-summary {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  border-radius: 8px;
+  padding: 4px 10px;
+  text-align: center;
+  margin-bottom: 6px;
+}
+.outsource-cost-details {
+  margin: 10px 0 12px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  font-size: 13px;
+}
+.outsource-cost-details > summary {
+  padding: 8px 12px;
+  font-weight: 600;
+  color: #0f766e;
+  cursor: pointer;
+}
+.outsource-cost-body {
+  padding: 0 12px 12px;
+}
+.outsource-cost-res {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  color: #0f766e;
+  font-size: 12.5px;
+}
+.lp-slide2-preview {
+  margin-top: 10px;
+  border: 1px solid #dbeafe;
+  border-radius: 9px;
+  background: #f8fbff;
+  font-size: 12px;
+  color: #334155;
+}
+.lp-slide2-preview > summary {
+  padding: 7px 10px;
+  font-weight: 600;
+  color: #1d4ed8;
+  cursor: pointer;
+}
+.lp-slide2-body {
+  padding: 0 10px 10px;
+  border-top: 1px dashed #bfdbfe;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+@media (max-width: 720px) {
+  .flow-scope-grid { grid-template-columns: 1fr; }
+}
+
+/* 右側流程圖快速編輯 Modal */
+.flow-editor-modal {
+  max-width: 560px;
+  width: 94vw;
+  max-height: 88vh;
+  overflow-y: auto;
+  text-align: left;
+}
+.flow-editor-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.flow-editor-head h3 { margin: 0; font-size: 17px; }
+.flow-editor-sub {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  color: #475569;
+}
+.flow-editor-body .field { margin-bottom: 10px; }
+.fe-role-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fe-role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  padding: 4px 9px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+.fe-role-chip:has(input:checked) {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #1e40af;
+  font-weight: 600;
+}
+
+/* 手機版響應式：避免分支並排造成橫向溢出 */
+@media (max-width: 640px) {
+  .referral-form-grid,
+  .branch-step-grid {
+    grid-template-columns: 1fr;
+  }
+  .direct-route-right {
+    align-items: flex-start;
+  }
+  .flow-branch-cols.cols-2,
+  .flow-branch-cols.cols-3 {
+    grid-template-columns: 1fr;
+  }
+  .flow-branch-col {
+    border-left: 3px solid #0284c7;
+    padding-left: 8px;
+  }
+  .result-header-action {
+    align-items: stretch;
+    width: 100%;
+  }
+}
+
+/* OCR Excel 批次匯入工具列與預覽彈窗 */
+.ocr-batch-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 9px 14px;
+  margin-bottom: 4px;
+  background: #f8fafc;
+  border: 1px dashed #94a3b8;
+  border-radius: 10px;
+}
+.ocr-batch-bar-info {
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.45;
+}
+.ocr-batch-bar-info small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.ocr-batch-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.ocr-excel-summary {
+  padding: 10px 12px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  font-size: 13.5px;
+  color: #1e3a8a;
+  margin-bottom: 12px;
+}
+.ocr-excel-options {
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.ocr-excel-opt-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.ocr-excel-opt-group strong {
+  min-width: 120px;
+  color: var(--ink);
+}
+.ocr-excel-opt-group label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.ocr-excel-preview-wrap {
+  max-height: 280px;
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
+.ocr-excel-preview-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12.5px;
+}
+.ocr-excel-preview-table th,
+.ocr-excel-preview-table td {
+  padding: 7px 9px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+.ocr-excel-preview-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+.ocr-excel-preview-table thead th {
+  background: #f1f5f9;
+  font-weight: 700;
+  color: #334155;
+}
+dialog.ocr-excel-dialog {
+  width: min(760px, 94vw);
+  max-height: 90vh;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, .22);
+  overflow: auto;
+}
+dialog.ocr-excel-dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog.ocr-excel-dialog::backdrop {
+  background: rgba(15, 23, 42, .45);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* ---------- v3.4 P3-OCR 串接系統與儲存位置流程條 / API 串接費 / 跨單位擴充 ---------- */
+.ocr-systems-panel {
+  margin: 12px 0 14px;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.ocr-systems-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.ocr-systems-panel-head strong {
+  font-size: 13.5px;
+  color: #0f172a;
+}
+.ocr-flow-diagram {
+  display: grid;
+  grid-template-columns: 1.35fr 1.65fr 0.9fr;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.ocr-flow-stage {
+  background: #fff;
+  border: 1px solid #dbe4f0;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.ocr-flow-stage-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed #e2e8f0;
+}
+.ocr-flow-owner {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 11.5px;
+}
+.ocr-flow-owner.is-ai {
+  color: #0f766e;
+  background: #f0fdfa;
+  border-color: #99f6e4;
+}
+.ocr-flow-nodes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #334155;
+  line-height: 1.45;
+}
+.ocr-flow-code {
+  color: #1d4ed8;
+  font-weight: 700;
+}
+.ocr-flow-code.is-sub {
+  color: #475569;
+  font-weight: 600;
+}
+.ocr-sys-stage-box {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.ocr-sys-stage-box:last-child {
+  margin-bottom: 0;
+}
+.ocr-sys-stage-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 8px;
+}
+.ocr-b1-optout {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+}
+.ocr-sys-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ocr-sys-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.ocr-api-cost-box {
+  margin: 10px 0 12px;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.ocr-api-cost-row {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.1fr) minmax(180px, 1fr);
+  gap: 10px;
+  align-items: end;
+}
+.ocr-api-cost-note {
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.ocr-exp-mode-box {
+  grid-column: 1 / -1;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #cfe0f2;
+  border-radius: 8px;
+}
+@media (max-width: 900px) {
+  .ocr-flow-diagram,
+  .ocr-sys-grid-3,
+  .ocr-sys-grid-2,
+  .ocr-api-cost-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   v3.5 QA 修正：雙重狀態標章配色 (D18)、Excel 完整提醒清單 (D13)、手機版操作列防遮擋 (D17)
+   ========================================================================== */
+.ocr-doc-badge .st.warn {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ocr-excel-warnings-box {
+  border-radius: 8px;
+}
+.ocr-excel-warnings-list li {
+  margin-bottom: 3px;
+}
+@media (max-width: 768px) {
+  body.v3-sidebar-shell .layout,
+  body.v3-sidebar-shell .main-card,
+  .ocr-expansion-fields,
+  .ocr-expansion-docs,
+  .ocr-exp-doc-card,
+  .ocr-doc-card,
+  .ocr-target-fields-section {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  .ocr-fields-table-wrap,
+  .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.v3-sidebar-shell .main-card > .nav {
+    margin: 16px -14px -16px !important;
+    padding: 12px 14px calc(58px + env(safe-area-inset-bottom, 0px)) !important;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 8px !important;
+  }
+  body.v3-sidebar-shell .main-card > .nav .btn {
+    width: 100%;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+  }
+  body.v3-sidebar-shell .footer {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ==========================================================================
+   v3.14.0 全站統一緊湊表單、放寬表格與視覺分工系統
+   - 1. 大螢幕主區放寬至 1560px，右側看板精簡至 285px，大幅增加填寫與表格寬度
+   - 2. 明確區分：無框純文字（系統提示）、明確按鈕（可點）、白框＋小標題（要填）
+   - 3. 緊湊雙欄／三欄網格＋自動增高多行框（.auto-grow-ta），消滅右邊空白與切字
+   ========================================================================== */
+body.v3-sidebar-shell .layout,
+body.v3-sidebar-shell main.layout:has(.v3-section-studio) {
+  max-width: 1560px !important;
+}
+body.v3-sidebar-shell .main-card {
+  max-width: 1520px !important;
+}
+.v3-section-studio {
+  grid-template-columns: minmax(0, 1fr) 285px !important;
+  gap: 18px !important;
+}
+
+/* 自動增高多行框：初始像單行一樣清爽，字多自動換行長高不切字 */
+textarea.auto-grow-ta {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 13.5px;
+  line-height: 1.48;
+  font-family: inherit;
+  color: #0f172a;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  box-sizing: border-box;
+  resize: none !important;
+  overflow-y: hidden !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* 全站改採「僅標示選填、其餘皆為必填」減壓規則，隱藏重複刺眼的 [必填] 粉紅膠囊 */
+.req {
+  display: none !important;
+}
+/* 區塊標題專用明確必填標示（如檢索文件清單、效益怎麼填），不受減壓隱藏規則影響 */
+.badge-req-inline {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #be123c;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  border-radius: 999px;
+  vertical-align: middle;
+}
+/* 長表單頂部段落導覽與待補狀態列 */
+.v3-inline-toc {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  margin: 0 0 14px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(6px);
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+.v3-inline-toc-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  margin-right: 4px;
+}
+.v3-inline-toc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.v3-inline-toc-pill:hover {
+  border-color: #0284c7;
+  background: #f0f9ff;
+  color: #0369a1;
+}
+.v3-inline-toc-pill.is-done {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+.v3-inline-toc-pill.is-pending .v3-inline-toc-st {
+  color: #b45309;
+  font-weight: 700;
+}
+.v3-inline-toc-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.v3-inline-toc-pill.is-done .v3-inline-toc-num {
+  background: #22c55e;
+  color: #ffffff;
+}
+.v3-outline-dot.is-pending {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #b45309;
+}
+/* 結果頁待補項目直達欄位高亮與捲動安全間距 */
+[id^="v3-sec-"],
+[id^="v3-ocr-"],
+[id^="v3-km-"],
+#ocrExpansionFields,
+#ocrExpansionFteSection {
+  scroll-margin-top: 76px;
+}
+.v3-jump-flash {
+  animation: v3JumpFlash 1.6s ease;
+}
+@keyframes v3JumpFlash {
+  0% { box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.35); background-color: #f0f9ff; }
+  70% { box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.18); }
+  100% { box-shadow: none; }
+}
+.v3-form-req-note {
+  margin: -6px 0 12px;
+  font-size: 12px;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+textarea.auto-grow-ta:focus {
+  outline: none;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+textarea.auto-grow-ta[readonly] {
+  background: #f3f2ef;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+/* 系統狀態／自動標記：無外框純文字小標（絕不畫成圓角膠囊按鈕，避免誤以為能點） */
+.u-hint-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 2px !important;
+  white-space: nowrap;
+  user-select: none;
+}
+.u-hint-tag.is-pain {
+  color: #dc2626;
+}
+.u-hint-tag.is-ok {
+  color: #15803d;
+}
+.u-hint-tag.is-info {
+  color: #0369a1;
+}
+
+/* 明確步驟動線區塊（① → ② → ③） */
+.u-step-sec {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  margin-top: 8px;
+}
+.u-step-sec.is-tobe {
+  background: #f0fdfa;
+  border-color: #ccfbf1;
+}
+.u-step-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.u-step-sec-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #334155;
+}
+.u-step-sec.is-tobe .u-step-sec-title {
+  color: #0f766e;
+}
+.u-step-num-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #334155;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.u-step-sec.is-tobe .u-step-num-dot {
+  background: #0f766e;
+}
+
+/* 緊湊格線與欄位標題 */
+.u-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  align-items: start;
+}
+.u-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+  align-items: start;
+}
+.u-grid-role-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.15fr) 104px auto;
+  gap: 8px 10px;
+  align-items: end;
+}
+.u-grid-outsource {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(130px, 1fr) minmax(130px, 1fr);
+  gap: 10px 12px;
+  align-items: end;
+}
+.u-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.u-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.u-field-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  line-height: 1.3;
+  margin: 0;
+}
+.u-field-lbl .u-opt {
+  font-weight: 500;
+  color: #94a3b8;
+  margin-left: 3px;
+  font-size: 11px;
+}
+.u-field input[type="text"],
+.u-field input[type="number"],
+.u-field select {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13.5px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #0f172a;
+  box-sizing: border-box;
+}
+.u-field input:focus,
+.u-field select:focus {
+  outline: none;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+
+/* 單橫排「誰來做」角色選擇列（消滅三行浪費） */
+.u-role-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.u-role-inline-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  white-space: nowrap;
+}
+.u-inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  margin: 0;
+  user-select: none;
+}
+.u-inline-check.is-active {
+  color: #15803d;
+}
+
+/* 使用角色與人數：兩排寬敞角色卡（下排 100% 寬度給工作職掌，不再被擠成細長條） */
+.u-roles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.u-role-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.u-role-card:hover {
+  border-color: #cbd5e1;
+}
+.u-role-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed #e2e8f0;
+}
+.u-role-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.u-role-card-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u-outline-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.u-outline-num.is-tobe-num {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+.u-outline-sub {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.u-outline-sub.is-tobe {
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+/* 表格欄寬比例重配（個資 35/65、資料源 28/16/38/18、OCR 驗測與成本鎖定下拉最小寬度） */
+.resource-table.pii-table th:nth-child(1),
+.resource-table.pii-table td:nth-child(1) { width: 34%; }
+.resource-table.pii-table th:nth-child(2),
+.resource-table.pii-table td:nth-child(2) { width: 60%; }
+.resource-table.pii-table th:nth-child(3),
+.resource-table.pii-table td:nth-child(3) { width: 42px; }
+
+.resource-table.data-source-table th:nth-child(1),
+.resource-table.data-source-table td:nth-child(1) { width: 27%; }
+.resource-table.data-source-table th:nth-child(2),
+.resource-table.data-source-table td:nth-child(2) { width: 16%; }
+.resource-table.data-source-table th:nth-child(3),
+.resource-table.data-source-table td:nth-child(3) { width: 36%; }
+.resource-table.data-source-table th:nth-child(4),
+.resource-table.data-source-table td:nth-child(4) { width: 17%; }
+
+.ocr-fields-table th:nth-child(1),
+.ocr-fields-table td:nth-child(1) { width: 40px; text-align: center; }
+.ocr-fields-table select { min-width: 138px; }
+.ocr-fields-table textarea.auto-grow-ta { min-width: 130px; font-size: 12.5px; padding: 5px 8px; min-height: 34px; }
+.ocr-cost-table select { min-width: 138px; }
+
+@media (max-width: 900px) {
+  .u-grid-2,
+  .u-grid-3,
+  .u-grid-role-top,
+  .u-grid-outsource {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   v4.0 STEP 4 流程圖主導雙模式工作台（最大化 2 欄畫布 ＋ 右側智慧摘要／編輯欄）
+   ========================================================================== */
+.v4-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+}
+.v4-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  background: #e2e8f0;
+  border-radius: 9px;
+}
+.v4-mode-tab {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+.v4-mode-tab:hover {
+  color: #0f172a;
+}
+.v4-mode-tab.is-active {
+  background: #ffffff;
+  color: #1d4ed8;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+.v4-mode-hint {
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+/* 流程圖模式下，頁頂精簡壓縮，把最大首屏空間留給 AS-IS / TO-BE */
+body.v3-sidebar-shell .main-card:has(.is-flow-first) .page-head {
+  margin-bottom: 6px !important;
+  padding-bottom: 6px !important;
+}
+body.v3-sidebar-shell .main-card:has(.is-flow-first) .v3-inline-toc {
+  display: none !important;
+}
+
+/* 流程圖主導 2 欄最大化佈局：左側畫布盡可能寬、右側固定 380~410px 黏底智慧欄 */
+.v3-flow-studio.is-flow-first {
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 16px;
+  align-items: start !important;
+}
+@media (min-width: 1480px) {
+  .v3-flow-studio.is-flow-first {
+    grid-template-columns: minmax(0, 1fr) 410px;
+  }
+}
+@media (max-width: 1080px) {
+  .v3-flow-studio.is-flow-first {
+    grid-template-columns: 1fr;
+  }
+  .v3-flow-studio.is-flow-first .v4-inspector-card.v3-sticky-preview {
+    position: static;
+    max-height: none;
+  }
+}
+
+/* 單行合併於頂部工具列的基本設定膠囊（① 誰在使用、③ AI 產出與使用） */
+.v4-quick-setup-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.v4-setup-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: #0f172a;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  white-space: nowrap;
+}
+.v4-setup-pill:hover {
+  border-color: #3b82f6;
+  background: #f8fbff;
+}
+.v4-setup-pill.is-active {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
+.v4-setup-num {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.v4-setup-pill.is-ok .v4-setup-num {
+  background: #059669;
+}
+.v4-setup-lbl {
+  font-weight: 700;
+  color: #0f172a;
+}
+.v4-setup-val {
+  color: #64748b;
+  font-size: 12px;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v4-setup-state {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #b45309;
+}
+.v4-setup-pill.is-ok .v4-setup-state {
+  background: #d1fae5;
+  color: #047857;
+}
+
+/* 左側最大化流程圖畫布 */
+.v4-flow-canvas-card {
+  background: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 14px !important;
+  padding: 10px 14px 14px !important;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+  margin-top: 0 !important;
+}
+.v4-flow-canvas-card #wFlowScenarioStrip {
+  display: none !important;
+}
+.v4-canvas-header-slim {
+  margin-bottom: 6px !important;
+  padding-bottom: 8px !important;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.v4-flow-canvas-card .v3-flow-fit-viewport {
+  overflow-y: visible !important;
+  max-height: none !important;
+}
+.v4-flow-canvas-card .flow-wysiwyg-grid {
+  gap: 16px !important;
+  padding: 4px 2px 10px !important;
+  background: transparent !important;
+  border: none !important;
+}
+.v4-flow-canvas-card .flow-col-header {
+  padding: 7px 12px !important;
+  font-size: 13px !important;
+  margin-bottom: 6px !important;
+}
+.v4-flow-canvas-card .flow-step-box.is-skel-card {
+  padding: 8px 11px !important;
+  border-radius: 10px !important;
+}
+.v4-flow-canvas-card .flow-step-box.is-skel-card .flow-step-name {
+  font-size: 13.5px !important;
+  line-height: 1.45 !important;
+  -webkit-line-clamp: 3;
+}
+.flow-skel-meta {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v4-canvas-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.v4-step-count-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 11.5px;
+  color: #475569;
+}
+.v4-step-count-mini > span {
+  margin-right: 2px;
+  font-weight: 600;
+}
+.v4-step-num-pill {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.v4-step-num-pill:hover {
+  background: #e2e8f0;
+}
+.v4-step-num-pill.is-active {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+/* 選中步驟卡片與分支菱形高亮 */
+.flow-step-box.is-selected {
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22), 0 4px 12px rgba(37, 99, 235, 0.14) !important;
+  background: #eff6ff !important;
+}
+.flow-branch-diamond.is-selected {
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+  border-color: #2563eb !important;
+}
+.flow-branch-diamond-txt.is-clickable-diamond {
+  cursor: pointer;
+}
+.flow-branch-diamond-txt.is-clickable-diamond:hover {
+  text-decoration: underline;
+}
+
+/* 右側智慧面板（流程即時摘要 ＋ 屬性編輯欄） */
+.v4-inspector-card.v3-sticky-preview {
+  padding: 0 !important;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+.v4-insp-head {
+  padding: 12px 14px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.v4-insp-head.is-editing {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  background: #eff6ff;
+  border-bottom-color: #bfdbfe;
+}
+.v4-insp-head strong {
+  display: block;
+  font-size: 14.5px;
+  color: #0f172a;
+}
+.v4-insp-head small {
+  display: block;
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 2px;
+}
+.v4-insp-head-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.v4-back-summary-btn {
+  border: 1px solid #93c5fd;
+  background: #ffffff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.v4-back-summary-btn:hover {
+  background: #dbeafe;
+}
+.v4-step-nav-btns {
+  display: inline-flex;
+  gap: 4px;
+}
+.v4-step-nav-btn {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.v4-step-nav-btn:hover:not(:disabled) {
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+.v4-step-nav-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.v4-insp-scroll {
+  padding: 12px 14px 16px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* 流程摘要看板樣式 */
+.v4-sum-missing-box {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  padding: 10px 11px;
+  margin-bottom: 12px;
+}
+.v4-sum-missing-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #b45309;
+  margin-bottom: 6px;
+}
+.v4-sum-missing-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+  color: #92400e;
+}
+.v4-sum-missing-list li {
+  margin-bottom: 3px;
+}
+.v4-sum-missing-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #b45309;
+  text-decoration: underline;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.v4-sum-missing-btn:hover {
+  color: #78350f;
+}
+.v4-sum-more {
+  list-style: none;
+  color: #92400e;
+  font-size: 11.5px;
+}
+.v4-sum-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.v4-sum-kpi {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 7px 6px;
+  text-align: center;
+}
+.v4-sum-kpi span {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+}
+.v4-sum-kpi strong {
+  display: block;
+  font-size: 16px;
+  color: #0f172a;
+  margin-top: 2px;
+}
+.v4-sum-kpi.is-pain strong { color: #dc2626; }
+.v4-sum-kpi.is-ai strong { color: #0284c7; }
+
+.v4-inline-edit-btn {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #2563eb;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.v4-inline-edit-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+.v4-sec-hint {
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+.v4-sum-role-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.v4-sum-role-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #334155;
+}
+.v4-sum-role-row em {
+  font-style: normal;
+  color: #64748b;
+  font-size: 11.5px;
+}
+.v4-sum-role-total {
+  margin-top: 4px;
+  padding-top: 5px;
+  border-top: 1px dashed #e2e8f0;
+  font-size: 12px;
+  color: #475569;
+  text-align: right;
+}
+.v4-sum-step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.v4-sum-step-item {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.v4-sum-step-item:hover {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+.v4-sum-step-item.is-incomplete {
+  border-left: 3px solid #f59e0b;
+}
+.v4-sum-step-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.v4-sum-code {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  background: #e2e8f0;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+.v4-sum-tags {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.v4-sum-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.v4-sum-tag.is-pain { background: #fee2e2; color: #b91c1c; }
+.v4-sum-tag.is-ai { background: #dbeafe; color: #1d4ed8; }
+.v4-sum-tag.is-omit { background: #fef3c7; color: #b45309; }
+.v4-sum-tag.is-manual { background: #f1f5f9; color: #64748b; }
+.v4-sum-step-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.35;
+}
+.v4-sum-step-sub {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 2px;
+}
+.v4-sum-kv {
+  margin-bottom: 8px;
+}
+.v4-sum-kv span {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+.v4-sum-kv p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: #1e293b;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.v4-sum-kv p.is-empty {
+  color: #94a3b8;
+  font-style: italic;
+}
+.v4-sum-meta-foot {
+  font-size: 11.5px;
+  color: #64748b;
+  padding-top: 6px;
+  border-top: 1px dashed #e2e8f0;
+}
+
+/* 右側步驟／分支編輯表單 */
+.v4-insp-form .field {
+  margin-bottom: 10px;
+}
+.v4-insp-form .lbl {
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+.v4-insp-form input[type="text"],
+.v4-insp-form select,
+.v4-insp-form textarea {
+  width: 100%;
+  font-size: 13px;
+  padding: 7px 9px;
+}
+.v4-insp-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.v4-lbl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.v4-lbl-row .lbl {
+  margin-bottom: 0;
+}
+.v4-nopain-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #475569;
+  cursor: pointer;
+}
+.v4-add-role-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.v4-add-role-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.v4-mini-hint {
+  font-size: 12px;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+.v4-ai-stage-box {
+  padding: 9px 10px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 10px;
+}
+.v4-ai-detail-fields {
+  padding: 9px 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+.v4-br-paths-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v4-br-path-row {
+  padding: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+}
+.v4-br-path-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.v4-br-letter {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #475569;
+  white-space: nowrap;
+}
+.v4-br-end-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #475569;
+  cursor: pointer;
+}
+.v4-insp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+.v4-insp-sub-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 14px 0;
+}
+
+/* 右側內嵌既有表單（① 誰在使用、③ AI 產出）自適應緊湊化，防止窄欄爆版 */
+.v4-insp-embedded .u-grid-2 {
+  grid-template-columns: 1fr !important;
+  gap: 8px !important;
+}
+/* ① 誰在使用：所屬總處部 / 使用者角色名稱 / 人數 (人) 維持同一排緊湊排列 */
+.v4-insp-embedded .u-grid-3,
+.v4-insp-embedded .u-grid-role-top {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 62px !important;
+  gap: 6px !important;
+  align-items: end !important;
+}
+.v4-insp-embedded .u-grid-3 .u-field,
+.v4-insp-embedded .u-grid-role-top .field {
+  margin-bottom: 6px !important;
+  min-width: 0;
+}
+.v4-insp-embedded .u-grid-3 .u-field-lbl,
+.v4-insp-embedded .u-grid-role-top .lbl {
+  font-size: 11.5px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 3px !important;
+}
+.v4-insp-embedded .u-grid-3 input,
+.v4-insp-embedded .u-grid-role-top input {
+  padding: 6px 7px !important;
+  font-size: 12.5px !important;
+  min-width: 0;
+  width: 100%;
+}
+.v4-insp-embedded .u-card,
+.v4-insp-embedded .user-card-v3 {
+  padding: 10px 11px !important;
+  margin-bottom: 10px !important;
+}
+.v4-insp-embedded .user-count-bar {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+}
+.v4-insp-embedded .resource-table {
+  display: block;
+  overflow-x: auto;
+}
+
+/* ==================== v4.1 雙欄逐列對齊、完整卡片、PPT 預覽與底部回首頁 ==================== */
+.nav-left-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.nav-home-btn {
+  color: #475569;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+.nav-home-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+/* STEP 4 模式列右側 PPT 快捷按鈕 */
+.v4-ppt-quick-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.v4-ppt-quick-btn {
+  padding: 5px 10px !important;
+  font-size: 12px !important;
+  white-space: nowrap;
+}
+.v4-form-mode-bar-right {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 1;
+  flex-wrap: wrap;
+}
+
+/* 流程圖雙欄逐列對齊（Row-by-Row） */
+.flow-wysiwyg-grid.is-row-aligned {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+}
+.flow-align-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.flow-align-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.flow-align-row.is-header-row {
+  margin-bottom: 4px;
+}
+.flow-align-row.is-header-row .flow-col-header {
+  width: 100%;
+  box-sizing: border-box;
+}
+.flow-align-cell > .flow-step-box,
+.flow-align-cell > .flow-align-placeholder {
+  width: 100%;
+  flex: 1;
+  box-sizing: border-box;
+}
+.flow-align-placeholder {
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #64748b;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.flow-align-placeholder:hover {
+  border-color: #94a3b8;
+  background: #f1f5f9;
+}
+.flow-align-placeholder.is-tobe-omitted {
+  border-color: #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+}
+.flow-align-ph-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.flow-align-ph-code {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+}
+.flow-align-ph-txt {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.flow-align-spacer {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  min-height: 52px;
+}
+.flow-skip-quick-btn {
+  margin-top: 2px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px dashed #94a3b8;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.flow-skip-quick-btn:hover {
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.flow-skip-quick-btn.is-restore {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin-top: 0;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+.flow-align-pass-line {
+  width: 2px;
+  min-height: 24px;
+  flex: 1;
+  background: #cbd5e1;
+}
+
+/* 流程圖模式完整資訊卡片 */
+.flow-step-box.is-rich-card {
+  padding: 10px 12px !important;
+  border-radius: 10px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.flow-step-box.is-rich-card .flow-step-name {
+  font-size: 13.5px !important;
+  line-height: 1.45 !important;
+  font-weight: 700;
+  white-space: pre-line !important;
+  overflow: visible !important;
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+}
+.flow-card-meta-line {
+  font-size: 11.5px;
+  color: #475569;
+  line-height: 1.4;
+}
+.flow-card-orig-step {
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.35;
+  white-space: pre-line !important;
+}
+.flow-card-action-txt {
+  font-size: 12px;
+  color: #334155;
+  line-height: 1.45;
+  background: rgba(241, 245, 249, 0.75);
+  border-radius: 6px;
+  padding: 4px 7px;
+  white-space: pre-line !important;
+}
+.flow-step-box.is-rich-card .flow-card-pain,
+.flow-step-box.is-rich-card .flow-step-manual-work {
+  white-space: pre-line !important;
+}
+.flow-step-manual-work.is-asis-review {
+  background: #f8fafc;
+  border-left: 3px solid #94a3b8;
+  color: #334155;
+}
+
+/* 右側摘要 KPI 拆解、痛點 0 提示與第 3 段白話說明 */
+.v4-kpi-sub {
+  display: block;
+  font-style: normal;
+  font-size: 10px;
+  color: #475569;
+  margin-top: 2px;
+  line-height: 1.25;
+}
+.v4-pain-zero-tip {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  color: #0369a1;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+.v4-sec3-guide-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #2563eb;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: #334155;
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+.v4-sec3-mini-note {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-bottom: 6px;
+}
+
+
+
+

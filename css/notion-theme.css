@@ -1,0 +1,1289 @@
+/* ==========================================================================
+   FAPGT — 全站統一設計系統（Notion 暖灰極簡標準 v4.7）
+   作為最後載入的樣式層，統一前台與營運後台之色系、圓角、頁籤、卡片、
+   編號徽章、版寬與彈窗規格（Single Source of Truth）。
+   ========================================================================== */
+
+:root {
+  /* 核心品牌與語意色票 */
+  --primary: #0075de;
+  --primary-dark: #005bab;
+  --primary-soft: #eef6fd;
+  --accent: #1aae39;
+  --ink: #37352f;
+  --ink-strong: #1a1a1a;
+  --muted: #787671;
+  --line: #e5e3df;
+  --line-strong: #c8c4be;
+
+  /* 表面與畫布層次（純白 + 暖米灰） */
+  --bg: #ffffff;
+  --sidebar-bg: #f7f6f3;
+  --surface: #fafaf9;
+  --surface-soft: #f7f6f3;
+  --surface-hover: #f0eeec;
+  --surface-track: #eceae6;
+  --card: #ffffff;
+
+  /* 狀態語意色 */
+  --ok: #14852d;
+  --ok-soft: #e6f6eb;
+  --warn: #9b4b00;
+  --warn-soft: #fef7d6;
+  --bad: #e03131;
+  --bad-soft: #fde8e8;
+
+  /* 3 層級統一圓角 */
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-pill: 999px;
+  --radius: 8px;
+
+  /* 極簡扁平陰影 */
+  --shadow: 0 1px 2px rgba(55, 53, 47, 0.04);
+  --shadow-active: 0 1px 3px rgba(55, 53, 47, 0.08);
+  --shadow-modal: 0 12px 32px rgba(26, 26, 26, 0.14);
+}
+
+/* ==========================================================================
+   1. 基礎畫布、側邊欄與文字層級
+   ========================================================================== */
+body {
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.topbar,
+body.v3-sidebar-shell .topbar {
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--line);
+  border-bottom-color: var(--line);
+}
+
+.brand-mark,
+body.v3-sidebar-shell .brand-mark {
+  background: var(--ink-strong);
+  color: #ffffff;
+  border-radius: var(--radius-control);
+  box-shadow: none;
+  font-weight: 700;
+}
+.brand-title,
+body.v3-sidebar-shell .brand-title {
+  color: var(--ink-strong);
+  font-weight: 600;
+}
+.brand-sub,
+body.v3-sidebar-shell .brand-sub {
+  color: var(--muted);
+}
+
+h1, h2, h3, h4 {
+  color: var(--ink-strong);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.hero h1 { color: var(--ink-strong); }
+.hero p,
+.view-desc,
+.help,
+.diagram-sub,
+.v3-form-req-note {
+  color: var(--muted);
+}
+
+.eyebrow {
+  color: var(--primary);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* 頁首結構與高度統一（消除切換頁籤時任何高度落差） */
+body.v3-sidebar-shell .main-card:has(.is-flow-first) .page-head {
+  margin-bottom: inherit !important;
+  padding-bottom: inherit !important;
+}
+.v3-inline-toc {
+  display: none !important;
+}
+.v3-form-req-note {
+  margin: 0 0 12px !important;
+  font-size: 12.5px;
+}
+
+/* 頁碼徽章：全站統一暖灰標籤 */
+.page-id-badge {
+  background: var(--surface-hover);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  box-shadow: none;
+  border-radius: var(--radius-control);
+  font-weight: 600;
+}
+.page-id-badge::before {
+  color: var(--muted);
+}
+.page-id-badge:hover {
+  background: var(--surface-track);
+  color: var(--ink-strong);
+}
+
+/* ==========================================================================
+   2. 全站 2 種標準版面寬度（一般聚焦頁 vs 雙欄工作台頁）
+   ========================================================================== */
+body.v3-sidebar-shell main.layout,
+body.v3-sidebar-shell main.layout:not(.is-result) {
+  max-width: 1080px !important;
+}
+body.v3-sidebar-shell main.layout.is-result {
+  max-width: 1080px !important;
+}
+body.v3-sidebar-shell main.layout.has-live-panel,
+body.v3-sidebar-shell main.layout:has(.v3-flow-studio),
+body.v3-sidebar-shell main.layout:has(.v3-section-studio),
+body.v3-sidebar-shell main.layout:has(.flow-wysiwyg-grid) {
+  max-width: 1480px !important;
+}
+body.v3-sidebar-shell .footer {
+  max-width: 1080px;
+}
+
+/* ==========================================================================
+   3. 全站統一主頁籤與次級分段切換元件（6 處切換完全一致）
+   ========================================================================== */
+/* 3A. 主模式工具列（STEP 4 流程圖/表單模式、OCR 新案/擴充模式） */
+.v4-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 48px;
+  margin: 0 0 14px !important;
+  padding: 6px 10px !important;
+  background: var(--surface-soft) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-card) !important;
+  box-shadow: none !important;
+}
+.v4-mode-bar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.v4-mode-tabs,
+.admin-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  background: var(--surface-track) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-card) !important;
+}
+.v4-mode-tab,
+.admin-tab {
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #5d5b54 !important;
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 6px 14px !important;
+  border-radius: var(--radius-control) !important;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.v4-mode-tab:hover,
+.admin-tab:hover {
+  color: var(--ink-strong) !important;
+  background: rgba(255, 255, 255, 0.55) !important;
+}
+.v4-mode-tab.is-active,
+.admin-tab.is-active {
+  background: #ffffff !important;
+  color: var(--primary) !important;
+  border-color: var(--line) !important;
+  font-weight: 600;
+  box-shadow: var(--shadow-active) !important;
+}
+
+/* 3B. 次級分段切換（流程圖「雙欄/現行/AI後」、效益填寫方式、效益數字來源） */
+.flow-mode-switch,
+.benefit-focus-tabs {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 2px !important;
+  padding: 2px !important;
+  background: var(--surface-track) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-control) !important;
+  overflow: visible !important;
+}
+.flow-mode-btn,
+.benefit-focus-btn {
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #5d5b54 !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  padding: 4px 10px !important;
+  border-radius: 4px !important;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  white-space: nowrap;
+}
+.flow-mode-btn:hover,
+.benefit-focus-btn:hover {
+  color: var(--ink-strong) !important;
+  background: rgba(255, 255, 255, 0.55) !important;
+}
+.flow-mode-btn.is-active,
+.benefit-focus-btn.is-active {
+  background: #ffffff !important;
+  color: var(--primary) !important;
+  border-color: var(--line) !important;
+  font-weight: 600 !important;
+  box-shadow: var(--shadow-active) !important;
+}
+.benefit-focus-btn + .benefit-focus-btn {
+  border-left: 1px solid transparent !important;
+}
+
+/* 效益估算數字來源 pills 改為統一的暖灰微圓角按鈕群 */
+.pro-benefit-modes {
+  gap: 6px;
+}
+.pro-mode-pill {
+  background: var(--surface) !important;
+  border: 1px solid var(--line-strong) !important;
+  color: var(--ink) !important;
+  border-radius: var(--radius-control) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  padding: 4px 10px !important;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.pro-mode-pill:hover {
+  background: var(--surface-hover) !important;
+  border-color: #a4a097 !important;
+  color: var(--ink-strong) !important;
+}
+.pro-mode-pill.is-active {
+  background: var(--primary-soft) !important;
+  border-color: var(--primary) !important;
+  color: var(--primary) !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+/* 流程圖步驟快選數字按鈕對齊同一套控制風格 */
+.v4-step-count-mini {
+  background: var(--surface-soft) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-control) !important;
+  color: var(--muted) !important;
+}
+.v4-step-num-pill {
+  border-radius: 4px !important;
+  color: var(--ink) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+}
+.v4-step-num-pill:hover {
+  background: var(--surface-hover) !important;
+}
+.v4-step-num-pill.is-active {
+  background: var(--primary) !important;
+  color: #ffffff !important;
+  border-color: var(--primary) !important;
+}
+
+/* ==========================================================================
+   4. 全站卡片、外框、圓角與暖灰表面統一（清除冷藍灰混用）
+   ========================================================================== */
+.card,
+.main-card,
+.workflow-stage-card,
+.form-section-card,
+.ocr-step-card,
+.workflow-diagram-preview-card,
+.v4-inspector-card,
+.live-panel-card,
+.benefit-card,
+.pro-benefit-card,
+.km-doc-card,
+.pro-step-card,
+.ocr-doc-card,
+.ocr-batch-bar,
+.result-header-bar,
+.result-route-line,
+.result-summary-box,
+.v3-confirm-rows,
+.quality-card,
+.bundle-card,
+.admin-header,
+.admin-panel {
+  background: var(--card) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-card) !important;
+  box-shadow: var(--shadow) !important;
+}
+
+.workflow-stage-header,
+.workflow-diagram-header,
+.lp-head,
+.ocr-batch-bar {
+  background: var(--surface-soft) !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-top-left-radius: calc(var(--radius-card) - 1px);
+  border-top-right-radius: calc(var(--radius-card) - 1px);
+}
+.ocr-batch-bar {
+  border-radius: var(--radius-card) !important;
+  border: 1px solid var(--line) !important;
+}
+.workflow-stage-summary {
+  background: var(--surface) !important;
+  border-top: 1px solid var(--line) !important;
+  color: var(--muted) !important;
+}
+
+/* 右側即時摘要與看板內部區塊 */
+.v4-kpi-box,
+.lp-section,
+.lp-kpi-card,
+.kpi-card,
+.fte-unit-cost-bar,
+.ocr-api-cost-box,
+.ocr-exp-mode-box,
+.outsource-cost-details,
+.v3-progress-box {
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-card) !important;
+}
+.lp-section {
+  padding: 12px 14px !important;
+  box-sizing: border-box;
+}
+.lp-kv-line {
+  gap: 10px;
+  align-items: flex-start;
+}
+.lp-kv-line span {
+  flex-shrink: 0;
+}
+.lp-kv-line b {
+  text-align: right;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
+}
+.lp-eyebrow {
+  color: var(--primary) !important;
+}
+.lp-title,
+.workflow-stage-header-text h3,
+.workflow-diagram-title strong {
+  color: var(--ink-strong) !important;
+}
+.ocr-sub-heading {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-strong);
+  margin: 0 0 8px;
+}
+
+/* 選項卡片與情境卡片 */
+.opt,
+.scenario-card,
+.p1-card,
+.multi-opt {
+  background: var(--card) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-card) !important;
+  box-shadow: none !important;
+}
+.opt:hover,
+.scenario-card:hover,
+.p1-card:hover,
+.multi-opt:hover {
+  border-color: var(--primary) !important;
+  background: var(--primary-soft) !important;
+}
+.opt.selected,
+.scenario-card.selected,
+.p1-card.selected,
+.multi-opt.selected {
+  border-color: var(--primary) !important;
+  background: var(--primary-soft) !important;
+  box-shadow: inset 0 0 0 1px var(--primary) !important;
+}
+.opt-owner {
+  background: var(--surface-hover) !important;
+  color: var(--ink) !important;
+}
+
+/* 表格統一暖灰表頭與細線 */
+.ocr-table th,
+.resource-table th,
+.ocr-fields-table th,
+.ocr-cost-table th,
+.admin-table th,
+.exec-sheet-table th {
+  background: var(--surface-soft) !important;
+  color: var(--ink-strong) !important;
+  border-color: var(--line) !important;
+}
+.ocr-table td,
+.resource-table td,
+.ocr-fields-table td,
+.ocr-cost-table td,
+.admin-table td,
+.exec-sheet-table td {
+  border-color: var(--line) !important;
+}
+
+/* ==========================================================================
+   5. 統一編號圓圈與狀態膠囊（4 套編號圓圈全部收斂）
+   ========================================================================== */
+.stage-num-badge,
+.num-badge,
+.ocr-gs-num,
+.v4-setup-num {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px;
+  border-radius: var(--radius-pill) !important;
+  background: var(--primary) !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1;
+  box-shadow: none !important;
+}
+.ocr-gs-item.is-done .ocr-gs-num,
+.pro-benefit-card.is-done .ocr-gs-num,
+.km-doc-card.is-done .ocr-gs-num,
+.pro-step-card.is-done .ocr-gs-num,
+.v4-setup-pill.is-ok .v4-setup-num {
+  background: var(--ok) !important;
+  color: #ffffff !important;
+}
+
+.stage-status-pill,
+.lp-badge,
+.ocr-status-pill,
+.status-chip,
+.result-project-pill,
+.v3-pending-pill,
+.fte-base-pill {
+  border-radius: var(--radius-pill) !important;
+  font-weight: 600;
+}
+.stage-status-pill.is-ok,
+.lp-badge.is-ok,
+.ocr-status-pill.is-pass,
+.status-chip.ok {
+  background: var(--ok-soft) !important;
+  color: var(--ok) !important;
+  border: 1px solid rgba(20, 133, 45, 0.2) !important;
+}
+
+/* ==========================================================================
+   6. 按鈕與輸入框系統（統一 6px 圓角、單一主藍）
+   ========================================================================== */
+.btn {
+  border-radius: var(--radius-control) !important;
+  font-weight: 500;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.btn-primary {
+  background: var(--primary) !important;
+  border-color: var(--primary) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-dark) !important;
+  border-color: var(--primary-dark) !important;
+}
+.btn-secondary {
+  background: #ffffff !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line-strong) !important;
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-soft) !important;
+  border-color: #a4a097 !important;
+  color: var(--ink-strong) !important;
+}
+.btn-accent {
+  background: var(--ink-strong) !important;
+  border-color: var(--ink-strong) !important;
+  color: #ffffff !important;
+}
+.btn-accent:hover:not(:disabled) {
+  background: var(--ink) !important;
+}
+.btn-ghost {
+  border-radius: var(--radius-control) !important;
+  border-color: var(--line) !important;
+  color: #5d5b54 !important;
+  background: transparent !important;
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-track) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--ink-strong) !important;
+}
+.btn-ghost.active {
+  background: var(--line) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--ink-strong) !important;
+  font-weight: 600;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="number"],
+input[type="url"],
+input[type="search"],
+input[type="date"],
+textarea,
+select {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  transition: border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+}
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="number"]:focus,
+input[type="url"]:focus,
+input[type="search"]:focus,
+input[type="date"]:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(0, 117, 222, 0.16);
+}
+
+/* 提示框：Notion Callout 粉彩紙條 */
+.notice {
+  border-radius: var(--radius-control) !important;
+  border: 1px solid rgba(55, 53, 47, 0.08) !important;
+}
+.notice.info { background: #e8f3fc !important; color: #163b5c !important; }
+.notice.ok   { background: var(--ok-soft) !important; color: #114722 !important; }
+.notice.warn { background: var(--warn-soft) !important; color: #523410 !important; }
+.notice.bad  { background: var(--bad-soft) !important; color: #7a1c3b !important; }
+
+/* 側邊步驟進度條 */
+.stepper li.active { color: var(--ink-strong) !important; }
+.stepper li.active::before { background: var(--ink-strong) !important; }
+.stepper li.done::before { background: var(--accent) !important; }
+body.v3-sidebar-shell .v3-progress-fill { background: var(--primary) !important; }
+body.v3-sidebar-shell .v3-progress-box.is-complete .v3-progress-fill { background: var(--ok) !important; }
+
+/* ==========================================================================
+   7. 全站 5 個彈窗統一規格（Drawer、Modal、Native Dialog）
+   ========================================================================== */
+.drawer {
+  z-index: 1200 !important;
+}
+.drawer-backdrop {
+  background: rgba(26, 26, 26, 0.42) !important;
+}
+.drawer-panel,
+.modal-panel,
+dialog.ocr-excel-dialog {
+  background: var(--card) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-card) !important;
+  box-shadow: var(--shadow-modal) !important;
+  color: var(--ink) !important;
+}
+dialog.ocr-excel-dialog::backdrop {
+  background: rgba(26, 26, 26, 0.42) !important;
+}
+.drawer-head {
+  background: var(--surface-soft) !important;
+  border-bottom: 1px solid var(--line) !important;
+  padding: 14px 20px !important;
+}
+.drawer-head h2 {
+  font-size: 16px !important;
+  color: var(--ink-strong) !important;
+  margin: 0 !important;
+}
+.btn-icon {
+  border-radius: var(--radius-control) !important;
+  color: var(--muted) !important;
+}
+.btn-icon:hover {
+  background: var(--surface-hover) !important;
+  color: var(--ink-strong) !important;
+}
+
+/* ==========================================================================
+   8. 流程圖畫布外框對齊暖灰極簡（保留現行紅棕／AI青綠業務識別色）
+   ========================================================================== */
+.flow-node-card,
+.flow-branch-box {
+  border-radius: var(--radius-card) !important;
+}
+.flow-node-card.is-asis {
+  background: #ffffff;
+  border-color: var(--line-strong);
+}
+.flow-node-card.is-tobe {
+  background: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .v4-mode-bar {
+    padding: 8px !important;
+  }
+  .v4-mode-bar-right {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+
+/* ==========================================================================
+   v5.0 精簡導引版：首頁聚焦、側邊欄 2 鈕、唯讀成品預覽、頁尾缺漏導航條與填寫減壓
+   ========================================================================== */
+
+/* 側邊欄底部 2 顆精簡工具按鈕（明確覆蓋 layout-v3.css 的 2 欄 grid 與 nowrap） */
+body.v3-sidebar-shell .toolbar.v5-toolbar-compact {
+  margin-top: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  grid-template-columns: none !important;
+  gap: 8px !important;
+  padding: 12px !important;
+  border-top: 1px solid var(--line, #e5e3df) !important;
+  background: transparent !important;
+  width: 100%;
+  box-sizing: border-box;
+}
+body.v3-sidebar-shell .toolbar.v5-toolbar-compact .btn-ghost.v5-tool-btn {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 2px;
+  width: 100% !important;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px !important;
+  border-radius: 8px;
+  border: 1px solid var(--line, #e5e3df) !important;
+  background: #fff !important;
+  text-align: left !important;
+  white-space: normal !important;
+  line-height: 1.35;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+body.v3-sidebar-shell .toolbar.v5-toolbar-compact .btn-ghost.v5-tool-btn:hover {
+  border-color: var(--accent, #0075de) !important;
+  background: #f8fbff !important;
+}
+.v5-tool-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-strong, #1f1e1c);
+}
+.v5-autosave-hint {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ok, #14852d);
+  padding-left: 20px;
+}
+.v5-tool-sub {
+  font-size: 11.5px;
+  color: var(--muted, #787671);
+  padding-left: 20px;
+}
+
+/* 左側 5 步驟清單與子區塊清單：靠左對齊避免長字折行歪斜 */
+body.v3-sidebar-shell .stepper li {
+  justify-content: flex-start !important;
+  text-align: left !important;
+  font-size: 13.5px !important;
+  padding: 7px 10px !important;
+  line-height: 1.35;
+}
+body.v3-sidebar-shell .v3-outline-item {
+  justify-content: flex-start !important;
+  text-align: left !important;
+  font-size: 13px !important;
+  padding: 6px 9px !important;
+}
+body.v3-sidebar-shell .v3-outline-dot {
+  margin-left: auto !important;
+}
+
+@media (max-width: 960px) {
+  body.v3-sidebar-shell .toolbar.v5-toolbar-compact {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+  }
+  body.v3-sidebar-shell .toolbar.v5-toolbar-compact .btn-ghost.v5-tool-btn {
+    flex: 1 1 180px;
+    width: auto !important;
+  }
+}
+
+/* 草稿抽屜與說明抽屜整併列 */
+.v5-drafts-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px;
+  background: var(--sidebar-bg, #f7f6f3);
+  border-bottom: 1px solid var(--line, #e5e3df);
+}
+.v5-drafts-danger-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line, #e5e3df);
+  background: #faf9f7;
+}
+.v5-drafts-autosave-note {
+  font-size: 12px;
+  color: var(--ok, #14852d);
+  font-weight: 500;
+}
+.v5-faq-help-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--sidebar-bg, #f7f6f3);
+  border: 1px solid var(--line, #e5e3df);
+}
+.v5-faq-help-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+.v5-faq-help-text span {
+  font-size: 12px;
+  color: var(--muted, #787671);
+}
+
+/* 精簡首頁 Hero */
+.v5-hero {
+  max-width: 740px;
+  margin: 0 auto;
+  padding: 28px 8px 20px;
+}
+.v5-hero .v5-hero-sub {
+  font-size: 15.5px;
+  color: var(--muted, #5c5a55);
+  margin: 8px auto 22px;
+  max-width: 720px !important;
+  line-height: 1.65;
+  text-wrap: balance;
+}
+.v5-resume-btn {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px;
+  padding: 10px 22px !important;
+  line-height: 1.3;
+  max-width: 100%;
+}
+.v5-resume-btn-main {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.v5-resume-btn-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 主卡片右上角工具列（低調回首頁鈕 ＋ 頁面代號並排） */
+.v5-top-right-tools {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 6;
+}
+.v5-top-right-tools .page-id-badge {
+  position: static !important;
+  top: auto !important;
+  right: auto !important;
+  margin: 0 !important;
+}
+.v5-top-home-btn {
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  color: var(--muted, #6f6c66) !important;
+  background: #fff !important;
+  border: 1px solid var(--line, #e5e3df) !important;
+  border-radius: 6px !important;
+  line-height: 1.4;
+}
+.v5-top-home-btn:hover {
+  color: var(--accent, #0075de) !important;
+  border-color: var(--accent, #0075de) !important;
+  background: #f5f9ff !important;
+}
+
+/* 全站防長字／長網址爆框保護（解決流程圖卡片 AAAAA 與各頁表格溢位） */
+.flow-step-box,
+.flow-step-box .flow-step-title,
+.flow-step-box .flow-card-action-txt,
+.flow-step-box .flow-card-orig-step,
+.flow-step-box .flow-card-meta-line,
+.flow-step-box .flow-card-pain,
+.flow-step-box .flow-step-manual-work,
+.live-panel-card,
+.draft-item,
+.v5-showcase-card-readonly,
+.result-table td,
+.resource-table td,
+.ocr-table td {
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  min-width: 0;
+}
+.flow-step-box {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden !important;
+}
+.flow-step-box .flow-step-title,
+.flow-step-box .flow-card-action-txt,
+.flow-step-box .flow-card-orig-step,
+.flow-step-box .flow-card-pain,
+.flow-step-box .flow-step-manual-work {
+  max-width: 100%;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+.v5-resume-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  background: #f0f7ff;
+  border: 1px solid #cce3ff;
+  color: #1e3a5f;
+  font-size: 13.5px;
+  max-width: 100%;
+}
+.v5-intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.v5-intro-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: var(--sidebar-bg, #f7f6f3);
+  border: 1px solid var(--line, #e5e3df);
+  margin: 0 auto 20px;
+}
+.v5-flow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-strong, #2c2b28);
+}
+.v5-flow-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #d5d2cc;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent, #0075de);
+}
+.v5-flow-arrow {
+  color: #a8a49c;
+  font-size: 13px;
+}
+.v5-showcase-entry-wrap {
+  margin-top: 6px;
+}
+.v5-showcase-entry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px dashed #c8c4bc;
+  background: transparent;
+  color: var(--ink-strong, #37352f);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.v5-showcase-entry-btn:hover {
+  background: var(--sidebar-bg, #f7f6f3);
+  border-color: var(--accent, #0075de);
+  color: var(--accent, #0075de);
+}
+
+/* 唯讀成品範例預覽彈窗 */
+.v5-showcase-modal-panel {
+  max-width: 680px !important;
+}
+.v5-showcase-lead {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  color: var(--muted, #5c5a55);
+  line-height: 1.6;
+}
+.v5-showcase-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.v5-showcase-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--line, #e5e3df);
+  background: var(--sidebar-bg, #f7f6f3);
+  color: var(--ink-strong, #37352f);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.v5-showcase-tab.is-active {
+  background: #edf6ff;
+  border-color: var(--accent, #0075de);
+  color: var(--accent, #0075de);
+}
+.v5-showcase-card-readonly {
+  padding: 18px;
+  border-radius: 10px;
+  border: 1px solid var(--line, #e5e3df);
+  background: #fff;
+}
+.v5-readonly-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f0ec;
+  color: #5c5a55;
+  font-size: 11.5px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.v5-showcase-card-title {
+  margin: 0 0 4px;
+  font-size: 18px;
+  color: var(--ink-strong, #1f1e1c);
+}
+.v5-showcase-card-meta {
+  font-size: 13px;
+  color: var(--muted, #6f6c66);
+}
+.v5-showcase-card-desc {
+  margin: 12px 0;
+  font-size: 13.5px;
+  color: #37352f;
+  line-height: 1.6;
+}
+.v5-showcase-block {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--sidebar-bg, #f7f6f3);
+  margin-bottom: 12px;
+}
+.v5-showcase-block.is-benefit {
+  background: var(--ok-soft, #eef9f0);
+  border: 1px solid rgba(20, 133, 45, 0.18);
+}
+.v5-showcase-block-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-strong, #37352f);
+  margin-bottom: 6px;
+}
+.v5-showcase-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #37352f;
+}
+.v5-showcase-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line, #e5e3df);
+}
+
+/* 唯讀填寫對照模式視覺鎖定 */
+body.is-demo-readonly #view input:disabled,
+body.is-demo-readonly #view textarea:disabled,
+body.is-demo-readonly #view select:disabled {
+  background: #f8f8f6 !important;
+  color: #37352f !important;
+  opacity: 0.92;
+  cursor: not-allowed;
+}
+
+/* 各填寫頁頂端「這頁主要填寫：」破題提醒 */
+.v5-scope-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 8px;
+  padding: 8px 13px;
+  border-radius: 8px;
+  background: #f3f7fc;
+  border: 1px solid #d4e4f7;
+  color: #1e3a5f;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* 頁尾右側溫和缺漏導航條 */
+.v5-nav-right-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.v5-nav-status {
+  display: inline-flex;
+  align-items: center;
+}
+.v5-nav-status[hidden] {
+  display: none !important;
+}
+.v5-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+@media (max-width: 760px) {
+  .v5-nav-right-group {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .v5-nav-pill {
+    justify-content: center;
+    text-align: center;
+    width: 100%;
+  }
+}
+.v5-nav-pill.is-warn {
+  border: 1px solid #f0c987;
+  background: #fff9eb;
+  color: #8a4b00;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.v5-nav-pill.is-warn:hover {
+  background: #ffefc7;
+  border-color: #d99b38;
+}
+.v5-nav-pill.is-ok {
+  border: 1px solid rgba(20, 133, 45, 0.25);
+  background: var(--ok-soft, #eef9f0);
+  color: var(--ok, #14852d);
+}
+
+/* 選填欄位折疊減壓區 */
+.v5-opt-fold {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px dashed #d5d2cc;
+  background: #faf9f7;
+}
+.v5-opt-fold > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4f4d47;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.v5-opt-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.v5-opt-fold[open] {
+  border-style: solid;
+  background: #fff;
+}
+
+/* 已完成區塊收合單行綠卡強化 */
+.workflow-stage-header.is-ok-collapsed {
+  background: var(--ok-soft, #eef9f0);
+  border-radius: 8px;
+}
+.stage-num-badge.is-ok {
+  background: var(--ok, #14852d) !important;
+  color: #fff !important;
+}
+.workflow-stage-summary.is-ok {
+  color: #1b5e2a;
+}
+
+/* v5.0.3 一般案流程圖模式：獨立第 1 區角色卡、畫布圓形徽章 2、下方選填區與 KM 圓形徽章對齊 */
+.v5-flow-who-card {
+  margin-bottom: 14px;
+}
+.v5-canvas-title-with-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.v5-canvas-title-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.v5-canvas-title-text strong {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.v5-flow-extra-opt {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.resource-detail-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* v5.0.4 選項 A：流程步驟／分支置中輕量編輯彈窗（右欄常駐 100% 即時摘要） */
+.v5-flow-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.v5-flow-modal[hidden] {
+  display: none !important;
+}
+.v5-flow-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(2px);
+}
+.v5-flow-modal-dialog {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 560px;
+  max-height: min(86vh, 760px);
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid var(--line, #e6e4df);
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+}
+.v5-flow-modal-dialog .v4-insp-head {
+  flex-shrink: 0;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--line, #e6e4df);
+  background: #fafaf9;
+}
+.v5-flow-modal-dialog .v4-insp-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  max-height: none;
+  padding: 14px 18px 18px;
+}
+.v5-flow-modal-dialog .v4-insp-footer {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #e6e4df);
+}
+.v5-flow-modal-close {
+  flex-shrink: 0;
+}

@@ -8,7 +8,7 @@
   global.FAPGT_MODS = global.FAPGT_MODS || {};
   global.FAPGT_MODS.createViewOcr = function (ctx) {
     const {
-      N, $, $$, esc, fmtN, openDetailsSet, current, renderSidebarOutline,
+      N, $, $$, esc, fmtN, getWEntering, openDetailsSet, current, renderSidebarOutline,
       head, navBar, usersHtml, benefitHtml,
       MAX_OCR_DOC_VOL, isStrictPositiveIntStr, totalUserFte,
       ocrDocUnitCost, totalOcrCost, docPass, ocrDocCategory, ocrDocCompletionInfo, ocrEval
@@ -272,7 +272,7 @@
       item.classList.toggle('is-done', done);
       item.classList.toggle('is-current', isCur);
       const numEl = item.querySelector('.ocr-gs-num');
-      if (numEl) numEl.textContent = done ? '✓' : String(num);
+      if (numEl) numEl.textContent = done ? '✓' : `4.${num}`;
       const tagEl = item.querySelector('.ocr-gs-status');
       if (tagEl) {
         tagEl.textContent = done ? '✓ 已完成' : (isCur ? (num === 1 ? '👉 請先填這裡' : (num === 2 ? '👉 接著填這裡' : '👉 最後一步')) : '待填寫');
@@ -310,7 +310,7 @@
         <div class="ocr-gs-item ${stepClass(1)}" data-gs-step="1">
           <div class="ocr-gs-head">
             <div class="ocr-gs-head-left">
-              <span class="ocr-gs-num">${st.step1 ? '✓' : '1'}</span>
+              <span class="ocr-gs-num">${st.step1 ? '✓' : '4.1'}</span>
               <span class="ocr-gs-title">進件取得與暫存（A → B2）</span>
             </div>
             <span class="u-hint-tag ${st.step1 ? 'is-ok' : 'is-info'}">${stepStatus(1)}</span>
@@ -341,7 +341,7 @@
         <div class="ocr-gs-item ${stepClass(2)}" data-gs-step="2">
           <div class="ocr-gs-head">
             <div class="ocr-gs-head-left">
-              <span class="ocr-gs-num">${st.step2 ? '✓' : '2'}</span>
+              <span class="ocr-gs-num">${st.step2 ? '✓' : '4.2'}</span>
               <span class="ocr-gs-title">送入智金處 OCR 辨識（B2 → C）</span>
             </div>
             <span class="u-hint-tag ${st.step2 ? 'is-ok' : 'is-info'}">${stepStatus(2)}</span>
@@ -353,7 +353,7 @@
             </div>
             <div class="u-field">
               <label class="u-field-lbl">辨識處理系統 (C)<span class="u-opt">系統固定</span></label>
-              <div style="min-height:36px;display:flex;align-items:center;padding:0 10px;border-radius:7px;background:#f1f5f9;color:#475569;font-size:13px;font-weight:600">智金處 OCR 辨識系統（進行個資遮蔽與欄位擷取）</div>
+              <div style="min-height:36px;display:flex;align-items:center;padding:0 10px;border-radius:7px;background:#f7f6f3;color:#57534e;font-size:13px;font-weight:600">智金處 OCR 辨識系統（進行個資遮蔽與欄位擷取）</div>
             </div>
           </div>
         </div>
@@ -361,7 +361,7 @@
         <div class="ocr-gs-item ${stepClass(3)}" data-gs-step="3">
           <div class="ocr-gs-head">
             <div class="ocr-gs-head-left">
-              <span class="ocr-gs-num">${st.step3 ? '✓' : '3'}</span>
+              <span class="ocr-gs-num">${st.step3 ? '✓' : '4.3'}</span>
               <span class="ocr-gs-title">取回辨識結果（C → D）</span>
             </div>
             <span class="u-hint-tag ${st.step3 ? 'is-ok' : 'is-info'}">${stepStatus(3)}</span>
@@ -720,15 +720,22 @@
 
   /* ---------- ❹ 文件傳遞路徑與系統串接（依技術符合文件分組） ---------- */
   function renderFlowSectionHtml(e) {
+    const ocrNewCol = (S._secCollapsed && S._secCollapsed.ocrNew) || {};
+    const flowCol = !!ocrNewCol.newFlow;
     const qualifiedIndices = e.qualifiedIndices || [];
     if (!qualifiedIndices.length) {
       return `
-        <section class="form-section-card ocr-step-card" id="v3-ocr-flows">
-          <div class="ocr-step-head">
+        <section class="form-section-card ocr-step-card v5-collapsible-sec ${flowCol ? 'is-collapsed' : ''}" id="v3-ocr-flows" data-sec-group="ocrNew" data-sec-key="newFlow">
+          <div class="v5-sec-head-bar">
             <label class="lbl" style="margin:0"><span class="num-badge">4</span>文件傳遞路徑與系統串接</label>
-            <span class="sub-hint">自動帶出技術符合之文件</span>
+            <div class="v5-sec-head-actions">
+              <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="ocrNew" data-sec-key="newFlow">${flowCol ? '展開' : '收合'}</button>
+            </div>
           </div>
-          <div class="ocr-flow-empty">完成上方「第 2 區 技術快篩」並至少有 1 種「技術符合」文件後，此區將自動帶出文件並設定傳遞路徑。</div>
+          <div class="v5-collapsible-summary">完成第 2 區技術快篩後將自動帶出文件傳遞路徑</div>
+          <div class="v5-collapsible-body" style="margin-top:8px">
+            <div class="ocr-flow-empty">完成上方「第 2 區 技術快篩」並至少有 1 種「技術符合」文件後，此區將自動帶出文件並設定傳遞路徑。</div>
+          </div>
         </section>`;
     }
 
@@ -787,27 +794,33 @@
     }).join('');
 
     return `
-      <section class="form-section-card ocr-step-card" id="v3-ocr-flows">
-        <div class="ocr-step-head">
+      <section class="form-section-card ocr-step-card v5-collapsible-sec ${flowCol ? 'is-collapsed' : ''}" id="v3-ocr-flows" data-sec-group="ocrNew" data-sec-key="newFlow">
+        <div class="v5-sec-head-bar">
           <label class="lbl" style="margin:0"><span class="num-badge">4</span>文件傳遞路徑與系統串接</label>
-          <span class="sub-hint">已自動帶出 ${qualifiedIndices.length} 種技術符合文件</span>
-        </div>
-        <div class="ocr-qualified-bar">
-          <span class="ocr-qualified-bar-label">技術符合文件：</span>
-          <div class="ocr-qualified-chips">${qualifiedChips}</div>
-        </div>
-        ${qualifiedIndices.length > 1 ? `
-          <div class="ocr-flow-mode-row">
-            <span class="ocr-flow-mode-q">這 <b>${qualifiedIndices.length}</b> 種文件是否屬於同一套傳遞流程？</span>
-            <div class="radio-row" style="margin:0">
-              <label><input type="radio" name="sameFlowForAll" value="yes" ${sameAll ? 'checked' : ''}> 是，皆屬同一流程（只需填 1 次）</label>
-              <label><input type="radio" name="sameFlowForAll" value="no" ${!sameAll ? 'checked' : ''}> 否，有不同流程（自行新增流程並勾選對應文件）</label>
-            </div>
+          <div class="v5-sec-head-actions">
+            <span class="sub-hint">已自動帶出 ${qualifiedIndices.length} 種技術符合文件</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="ocrNew" data-sec-key="newFlow">${flowCol ? '展開' : '收合'}</button>
           </div>
-        ` : ''}
-        ${uncoveredHtml}
-        <div class="ocr-flow-groups-wrap">${groupsHtml}</div>
-        ${(!sameAll) ? `<button type="button" class="btn btn-secondary btn-sm" data-act="add-ocr-flow-group" style="margin-top:10px">＋ 新增另一種傳遞流程</button>` : ''}
+        </div>
+        <div class="v5-collapsible-summary">已帶出 ${qualifiedIndices.length} 種技術符合文件（${sameAll ? '共用單一傳遞流程' : `共 ${visibleGroups.length} 套傳遞流程`}）</div>
+        <div class="v5-collapsible-body" style="margin-top:8px">
+          <div class="ocr-qualified-bar">
+            <span class="ocr-qualified-bar-label">技術符合文件：</span>
+            <div class="ocr-qualified-chips">${qualifiedChips}</div>
+          </div>
+          ${qualifiedIndices.length > 1 ? `
+            <div class="ocr-flow-mode-row">
+              <span class="ocr-flow-mode-q">這 <b>${qualifiedIndices.length}</b> 種文件是否屬於同一套傳遞流程？</span>
+              <div class="radio-row" style="margin:0">
+                <label><input type="radio" name="sameFlowForAll" value="yes" ${sameAll ? 'checked' : ''}> 是，皆屬同一流程（只需填 1 次）</label>
+                <label><input type="radio" name="sameFlowForAll" value="no" ${!sameAll ? 'checked' : ''}> 否，有不同流程（自行新增流程並勾選對應文件）</label>
+              </div>
+            </div>
+          ` : ''}
+          ${uncoveredHtml}
+          <div class="ocr-flow-groups-wrap">${groupsHtml}</div>
+          ${(!sameAll) ? `<button type="button" class="btn btn-secondary btn-sm" data-act="add-ocr-flow-group" style="margin-top:10px">＋ 新增另一種傳遞流程</button>` : ''}
+        </div>
       </section>`;
   }
 
@@ -881,13 +894,13 @@
       </div>`;
   }
 
-  /* ---------- 藍底樣本準備提醒框（進入 OCR 與 P3-OCR-2 皆提供折疊查閱） ---------- */
+  /* ---------- 藍底樣本準備提醒框（預設收合，按鈕文字統一為「展開／收合」） ---------- */
   function renderSampleGuideBlueBoxHtml() {
     return `
       <details class="ocr-blue-reminder">
         <summary>
           <strong>開始前準備與樣本規範：送件前先備妥 5 份樣本（派案後寄給窗口）、核准後補齊 30 份（≥300 DPI）</strong>
-          <span class="ocr-blue-toggle-hint">點此收合／展開明細</span>
+          <span class="btn btn-secondary btn-sm ocr-blue-toggle-btn" aria-hidden="true"></span>
         </summary>
         <ol class="ocr-blue-list">
           <li><b>待辨識文件規格與串接位置：</b>文件名稱、每月件數、印刷體／手寫比例、清晰度（建議 ≥300 DPI）、複雜度、單面頁數，以及提供／取回端串接系統與儲存位置。</li>
@@ -902,21 +915,26 @@
     const o = S.ocr;
     const isCrossUnit = o.expansionMode === 'cross_unit';
     const eInit = ocrEval();
+    S._secCollapsed = S._secCollapsed || {};
+    if ((typeof getWEntering === 'function' && getWEntering()) || !S._secCollapsed.ocrNew) {
+      S._secCollapsed.ocrNew = { newDocs: true, newSummary: true, newFlow: true, newBenefit: true };
+    }
+    if ((typeof getWEntering === 'function' && getWEntering()) || !S._secCollapsed.ocrExp) {
+      S._secCollapsed.ocrExp = { expDocs: true, expBenefit: true };
+    }
+    const colNew = S._secCollapsed.ocrNew;
+    const colExp = S._secCollapsed.ocrExp;
+    const newUpperAllCol = !!(colNew.newDocs && colNew.newSummary && colNew.newFlow);
+    const totBen = totalUserFte();
+    const benSummaryTxt = totBen.validRows
+      ? `預估年度效益：${fmtN(totBen.totalFte, 2)} FTE（每月 ${fmtN(totBen.totalMonthly)} 小時）`
+      : '尚未填寫使用者與量化效益';
 
     const cards = o.docs.map((d, i) => renderScreeningDocCardHtml(d, i, o.docs.length)).join('');
     const crossUnitNoNewDocs = o.isExpansion === '是' && isCrossUnit && !(o.newDocuments || []).some(docPass);
-
-    let nextLabel = '下一步：OCR 驗測所需欄位與範例示意 →';
-    if (o.isExpansion === '是') {
-      nextLabel = crossUnitNoNewDocs
-        ? '下一步：專案名稱與聯絡窗口 →'
-        : '下一步：OCR 驗測所需欄位與範例示意 →';
-    } else if (o.docs.length && o.docs.every(d => d.isOcr === '否')) {
-      nextLabel = '查看結果建議 →';
-    }
+    const nextLabel = '下一步 →';
 
     return head(node) + `
-      <div style="margin-bottom:12px">${renderSampleGuideBlueBoxHtml()}</div>
       <section class="form-section-card ocr-step-card ocr-type-card" id="v3-ocr-type" role="region" aria-label="OCR 案件類型切換" style="margin-top:0;margin-bottom:14px">
         <div class="ocr-docs-head-row" style="margin-bottom:10px">
           <label style="font-weight:700;margin:0"><span class="num-badge">1</span>選擇案件類型（新案啟動／既有案擴充）</label>
@@ -932,107 +950,140 @@
       </section>
       ${!o.isExpansion ? '<div class="notice info" style="margin-bottom:14px">請先於上方選擇「新案啟動」或「既有 OCR 案件擴充」，以展開對應評估表單。</div>' : ''}
       <section class="ocr-expansion-panel" ${o.isExpansion === '是' ? '' : 'hidden'}>
+        <div class="v5-sec-toggle-bar">
+          <button type="button" class="btn btn-secondary btn-sm v5-topbar-tool-btn" data-act="toggle-all-sec" data-sec-group="ocrExp">展開／收合全部段落</button>
+        </div>
         <div id="ocrExpansionFields" class="ocr-expansion-fields-wrap">
           <!-- 擴充案上半工作室：原案資訊、前次／共用文件與本次新增文件 ➔ 右側即時對照看板 -->
           <div class="v3-section-studio">
-            <div class="v3-section-studio-left form-section-card ocr-expansion-fields" style="margin-top:0">
-              <div class="ocr-docs-head-row" style="margin-bottom:10px">
+            <div class="v3-section-studio-left form-section-card v5-collapsible-sec ${colExp.expDocs ? 'is-collapsed' : ''}" data-sec-group="ocrExp" data-sec-key="expDocs" style="margin-top:0">
+              <div class="v5-sec-head-bar">
                 <label style="font-weight:700;margin:0"><span class="num-badge">2</span>擴充案基本資訊與文件清單</label>
-              </div>
-              <div class="ocr-exp-mode-box">
-                <label class="lbl" style="margin-bottom:6px">擴充情境類型 <span class="req">*</span></label>
-                <div class="radio-row" style="margin-bottom:4px">
-                  <label><input type="radio" name="expansionMode" value="self" ${!isCrossUnit ? 'checked' : ''}> 本單位既有案件擴充</label>
-                  <label><input type="radio" name="expansionMode" value="cross_unit" ${isCrossUnit ? 'checked' : ''}> 跨單位共用既有文件擴充</label>
+                <div class="v5-sec-head-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="ocrExp" data-sec-key="expDocs">${colExp.expDocs ? '展開' : '收合'}</button>
                 </div>
               </div>
-              ${isCrossUnit ? `
-                <div class="field"><label class="lbl">原上線單位名稱 <span class="req">*</span></label><input type="text" data-ocr-field="sourceOwnerUnit" value="${esc(o.sourceOwnerUnit)}" placeholder="例：消金審查處 徵審科"></div>
-              ` : ''}
-              <div class="field"><label class="lbl">${isCrossUnit ? '原上線案件編號或名稱' : '案件編號或名稱'} <span class="req">*</span></label><input type="text" data-ocr-field="previousCaseNo" value="${esc(o.previousCaseNo)}" placeholder="${isCrossUnit ? '原上線案號、專案或共用文件名稱' : '前次案號或專案名稱'}"></div>
-              <div class="field"><label class="lbl">前案效益 FTE <span class="badge-opt">選填</span></label><input type="number" min="0" step="0.01" class="compact-num-input" data-ocr-field="previousFte" value="${esc(o.previousFte)}" placeholder="例：0.5"></div>
-              <div class="ocr-batch-bar" style="grid-column:1 / -1">
-                <div class="ocr-batch-bar-info">
-                  <strong>文件較多？可用 Excel 批次匯入</strong>
+              <div class="v5-collapsible-summary">${o.previousCaseNo ? `原案：${esc(o.previousCaseNo)}` : '尚未填寫原案編號與擴充文件清單'}</div>
+              <div class="v5-collapsible-body ocr-expansion-fields" style="margin-top:10px">
+                <div class="ocr-exp-mode-box">
+                  <label class="lbl" style="margin-bottom:6px">擴充情境類型 <span class="req">*</span></label>
+                  <div class="radio-row" style="margin-bottom:4px">
+                    <label><input type="radio" name="expansionMode" value="self" ${!isCrossUnit ? 'checked' : ''}> 本單位既有案件擴充</label>
+                    <label><input type="radio" name="expansionMode" value="cross_unit" ${isCrossUnit ? 'checked' : ''}> 跨單位共用既有文件擴充</label>
+                  </div>
                 </div>
-                <div class="ocr-batch-bar-actions">
-                  <a class="btn btn-secondary btn-sm" href="OCR批次匯入範本.xlsx" download="OCR批次匯入範本.xlsx">⬇ 下載範本</a>
-                  <button type="button" class="btn btn-primary btn-sm" id="btnTriggerOcrExcelExpansion">📤 上傳 Excel</button>
+                ${isCrossUnit ? `
+                  <div class="field"><label class="lbl">原上線單位名稱 <span class="req">*</span></label><input type="text" data-ocr-field="sourceOwnerUnit" value="${esc(o.sourceOwnerUnit)}" placeholder="例：消金審查處 徵審科"></div>
+                ` : ''}
+                <div class="field"><label class="lbl">${isCrossUnit ? '原上線案件編號或名稱' : '案件編號或名稱'} <span class="req">*</span></label><input type="text" data-ocr-field="previousCaseNo" value="${esc(o.previousCaseNo)}" placeholder="${isCrossUnit ? '原上線案號、專案或共用文件名稱' : '前次案號或專案名稱'}"></div>
+                <div class="field"><label class="lbl">前案效益 FTE <span class="badge-opt">選填</span></label><input type="number" min="0" step="0.01" class="compact-num-input" data-ocr-field="previousFte" value="${esc(o.previousFte)}" placeholder="例：0.5"></div>
+                <div class="ocr-batch-bar" style="grid-column:1 / -1">
+                  <div class="ocr-batch-bar-info">
+                    <strong>文件較多？可用 Excel 批次匯入</strong>
+                  </div>
+                  <div class="ocr-batch-bar-actions">
+                    <a class="btn btn-secondary btn-sm" href="OCR批次匯入範本.xlsx" download="OCR批次匯入範本.xlsx">⬇ 下載範本</a>
+                    <button type="button" class="btn btn-primary btn-sm" id="btnTriggerOcrExcelExpansion">📤 上傳 Excel</button>
+                  </div>
                 </div>
+                ${expansionDocsInputTable('previous', isCrossUnit ? '欲共用之已上線文件' : '前次辨識文件', o.previousDocuments, isCrossUnit)}
+                ${expansionDocsInputTable('new', '本次新增文件', o.newDocuments, isCrossUnit)}
               </div>
-              ${expansionDocsInputTable('previous', isCrossUnit ? '欲共用之已上線文件' : '前次辨識文件', o.previousDocuments, isCrossUnit)}
-              ${expansionDocsInputTable('new', '本次新增文件', o.newDocuments, isCrossUnit)}
             </div>
             <aside class="v3-section-studio-right">
-              <div class="live-panel-card v3-sticky-preview" id="ocrExpDocsPanel" aria-live="polite"></div>
+              <div class="live-panel-card v3-sticky-preview ${colExp.expDocs ? 'is-panel-collapsed' : ''}" id="ocrExpDocsPanel" aria-live="polite"></div>
             </aside>
           </div>
 
           <!-- 擴充案下半工作室：系統 API 串接費用與本次新增 FTE ➔ 右側即時效益與全案 FTE 結算 -->
           <div class="v3-section-studio v3-benefit-studio">
-            <div class="v3-section-studio-left form-section-card" style="margin-top:0">
-              <h3 style="margin:0 0 12px 0;font-size:15px;color:var(--ink-strong)"><span class="num-badge">3</span>效益與 API 費用評估</h3>
-              <div id="ocrExpansionFteSection">
-                ${renderOcrApiCostBoxHtml()}
-              </div>
-              <div class="ocr-expansion-fte" style="margin-top:14px"><div class="ocr-sub-heading">本次是否新增工時節省（FTE）？</div>
-                <div class="radio-row">
-                  <label><input type="radio" name="hasNewFte" value="是" ${o.hasNewFte === '是' ? 'checked' : ''}> 有新增</label>
-                  <label><input type="radio" name="hasNewFte" value="否" ${o.hasNewFte === '否' ? 'checked' : ''}> 沒有新增（沿用前案）</label>
+            <div class="v3-section-studio-left form-section-card v5-collapsible-sec ${colExp.expBenefit ? 'is-collapsed' : ''}" data-sec-group="ocrExp" data-sec-key="expBenefit" style="margin-top:0">
+              <div class="v5-sec-head-bar">
+                <h3 style="margin:0;font-size:15px;color:var(--ink-strong)"><span class="num-badge">3</span>效益與 API 費用評估</h3>
+                <div class="v5-sec-head-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="ocrExp" data-sec-key="expBenefit">${colExp.expBenefit ? '展開' : '收合'}</button>
                 </div>
-                ${o.hasNewFte === '是' ? `<div class="ocr-new-fte-fields">${usersHtml()}${benefitHtml(true, { isOcr: true, hideApiCost: true })}</div>` : ''}
-                ${o.hasNewFte === '否' ? '<div class="notice info ocr-no-new-fte">簡報將標示「沿用前案（本次無新增 FTE）」。</div>' : ''}
               </div>
-              ${crossUnitNoNewDocs ? `
-                <label class="ocr-sample-ack-box ${o.sampleAck ? 'is-checked' : ''}" id="ocrSampleAckWrap" style="margin-top:14px">
-                  <input type="checkbox" id="ocrSampleAck" ${o.sampleAck ? 'checked' : ''}>
-                  <span><strong>送件前必勾確認：</strong>本案為跨單位共用已上線文件（免重填 OCR 驗測欄位與範例示意），如後續涉及新增欄位驗測將配合提供代表性樣本。</span>
-                </label>
-              ` : ''}
+              <div class="v5-collapsible-summary">${o.hasNewFte === '否' ? '沿用前案（本次無新增 FTE）' : esc(benSummaryTxt)}</div>
+              <div class="v5-collapsible-body" style="margin-top:12px">
+                <div id="ocrExpansionFteSection">
+                  ${renderOcrApiCostBoxHtml()}
+                </div>
+                <div class="ocr-expansion-fte" style="margin-top:14px"><div class="ocr-sub-heading">本次是否新增工時節省（FTE）？</div>
+                  <div class="radio-row">
+                    <label><input type="radio" name="hasNewFte" value="是" ${o.hasNewFte === '是' ? 'checked' : ''}> 有新增</label>
+                    <label><input type="radio" name="hasNewFte" value="否" ${o.hasNewFte === '否' ? 'checked' : ''}> 沒有新增（沿用前案）</label>
+                  </div>
+                  ${o.hasNewFte === '是' ? `<div class="ocr-new-fte-fields">${usersHtml()}${benefitHtml(true, { isOcr: true, hideApiCost: true })}</div>` : ''}
+                  ${o.hasNewFte === '否' ? '<div class="notice info ocr-no-new-fte">簡報將標示「沿用前案（本次無新增 FTE）」。</div>' : ''}
+                </div>
+                ${crossUnitNoNewDocs ? `
+                  <label class="ocr-sample-ack-box ${o.sampleAck ? 'is-checked' : ''}" id="ocrSampleAckWrap" style="margin-top:14px">
+                    <input type="checkbox" id="ocrSampleAck" ${o.sampleAck ? 'checked' : ''}>
+                    <span><strong>送件前必勾確認：</strong>本案為跨單位共用已上線文件（免重填 OCR 驗測欄位與範例示意），如後續涉及新增欄位驗測將配合提供代表性樣本。</span>
+                  </label>
+                ` : ''}
+              </div>
             </div>
             <aside class="v3-section-studio-right">
-              <div class="live-panel-card v3-sticky-preview" id="ocrExpBenefitPanel" aria-live="polite"></div>
+              <div class="live-panel-card v3-sticky-preview ${colExp.expBenefit ? 'is-panel-collapsed' : ''}" id="ocrExpBenefitPanel" aria-live="polite"></div>
             </aside>
           </div>
         </div>
       </section>
 
       <div id="ocrNewCaseContent" ${o.isExpansion === '否' ? '' : 'hidden'}>
+        <div class="v5-sec-toggle-bar">
+          <button type="button" class="btn btn-secondary btn-sm v5-topbar-tool-btn" data-act="toggle-all-sec" data-sec-group="ocrNew">展開／收合全部段落</button>
+        </div>
         <!-- 上半工作室：❷ 技術快篩 ＋ ❸ 需辨識文件總結 ＋ ❹ 文件傳遞路徑與系統串接 -->
         <div class="v3-section-studio">
           <div class="v3-section-studio-left" id="v3-ocr-docs">
-            <div class="ocr-docs-head-row">
-              <label style="font-weight:700;margin:0"><span class="num-badge">2</span>是否皆為文件辨識技術？（逐份文件快篩）</label>
-              <span class="sub-hint">填完下列選項即可初步判斷是否技術符合，再新增下一份文件</span>
-            </div>
-            <div class="ocr-batch-bar">
-              <div class="ocr-batch-bar-info">
-                <strong>文件數量多？可用 Excel 批次匯入</strong>
+            <section class="form-section-card ocr-step-card v5-collapsible-sec ${colNew.newDocs ? 'is-collapsed' : ''}" data-sec-group="ocrNew" data-sec-key="newDocs" style="margin-top:0">
+              <div class="v5-sec-head-bar">
+                <label style="font-weight:700;margin:0"><span class="num-badge">2</span>是否皆為文件辨識技術？（逐份文件快篩）</label>
+                <div class="v5-sec-head-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="ocrNew" data-sec-key="newDocs">${colNew.newDocs ? '展開' : '收合'}</button>
+                </div>
               </div>
-              <div class="ocr-batch-bar-actions">
-                <a class="btn btn-secondary btn-sm" href="OCR批次匯入範本.xlsx" download="OCR批次匯入範本.xlsx">⬇ 下載範本</a>
-                <button type="button" class="btn btn-primary btn-sm" id="btnTriggerOcrExcel">📤 上傳 Excel</button>
-                <input type="file" id="ocrExcelImportInput" accept=".xlsx" hidden>
+              <div class="v5-collapsible-summary">共 ${eInit.totalCount} 種文件（技術符合 ${eInit.qualifiedCount} 種、待補 ${eInit.incompleteCount} 種）</div>
+              <div class="v5-collapsible-body" style="margin-top:10px">
+                <div class="ocr-batch-bar">
+                  <div class="ocr-batch-bar-info">
+                    <strong>文件數量多？可用 Excel 批次匯入</strong>
+                  </div>
+                  <div class="ocr-batch-bar-actions">
+                    <a class="btn btn-secondary btn-sm" href="OCR批次匯入範本.xlsx" download="OCR批次匯入範本.xlsx">⬇ 下載範本</a>
+                    <button type="button" class="btn btn-primary btn-sm" id="btnTriggerOcrExcel">📤 上傳 Excel</button>
+                    <input type="file" id="ocrExcelImportInput" accept=".xlsx" hidden>
+                  </div>
+                </div>
+                <div class="ocr-docs-container">
+                  ${cards}
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" data-act="adddoc" style="margin-bottom:4px">＋ 新增另一種辨識文件</button>
               </div>
-            </div>
-            <div class="ocr-docs-container">
-              ${cards}
-            </div>
-            <button type="button" class="btn btn-secondary" data-act="adddoc" style="margin-bottom:14px">＋ 新增另一種辨識文件</button>
+            </section>
 
             <!-- ❸ 需辨識文件（快篩結果總結） -->
-            <section class="form-section-card ocr-step-card" id="v3-ocr-summary-sec">
-              <div class="ocr-docs-head-row" style="margin-bottom:8px">
+            <section class="form-section-card ocr-step-card v5-collapsible-sec ${colNew.newSummary ? 'is-collapsed' : ''}" id="v3-ocr-summary-sec" data-sec-group="ocrNew" data-sec-key="newSummary">
+              <div class="v5-sec-head-bar">
                 <label style="font-weight:700;margin:0"><span class="num-badge">3</span>需辨識文件（快篩總結）</label>
-                <div class="ocr-summary-inline" id="ocrSummaryBar">
+                <div class="v5-sec-head-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="ocrNew" data-sec-key="newSummary">${colNew.newSummary ? '展開' : '收合'}</button>
+                </div>
+              </div>
+              <div class="v5-collapsible-summary">共 ${eInit.totalCount} 種：技術符合 ${eInit.qualifiedCount} 種・另案評估 ${eInit.otherEvalCount} 種・建議改善品質 ${eInit.improveQualityCount} 種</div>
+              <div class="v5-collapsible-body" style="margin-top:8px">
+                <div class="ocr-summary-inline" id="ocrSummaryBar" style="margin-bottom:8px">
                   <span class="ocr-summary-total">共 <b>${eInit.totalCount}</b> 種</span>
                   <span class="ocr-status-pill is-pass">技術符合 ${eInit.qualifiedCount} 種</span>
                   <span class="ocr-status-pill is-warn">另案評估 ${eInit.otherEvalCount} 種</span>
                   <span class="ocr-status-pill is-quality">建議改善文件品質後再提案 ${eInit.improveQualityCount} 種</span>
                   ${eInit.incompleteCount > 0 ? `<span class="ocr-status-pill is-muted">尚未勾選完成 ${eInit.incompleteCount} 種</span>` : ''}
                 </div>
+                <div id="ocrSummary"></div>
               </div>
-              <div id="ocrSummary"></div>
             </section>
 
             <!-- ❹ 文件傳遞路徑與系統串接（技術符合 N 種文件分組） -->
@@ -1041,27 +1092,36 @@
             </div>
           </div>
           <aside class="v3-section-studio-right">
-            <div class="live-panel-card v3-sticky-preview" id="ocrLiveDocsPanel" aria-live="polite"></div>
+            <div class="live-panel-card v3-sticky-preview ${newUpperAllCol ? 'is-panel-collapsed' : ''}" id="ocrLiveDocsPanel" aria-live="polite"></div>
           </aside>
         </div>
 
         <!-- 下半工作室：❺ 使用者與效益評估（各文件頁數／OCR 成本 ＋ 全案量化效益） -->
         <div class="v3-section-studio v3-benefit-studio">
           <div class="v3-section-studio-left" id="v3-ocr-benefit">
-            <div class="form-section-card" style="margin-top:0">
-              <h3 style="margin:0 0 10px 0;font-size:15px;color:var(--ink)"><span class="num-badge">5</span>使用者與效益評估</h3>
-              <div id="ocrCostTableWrap">
-                ${renderOcrCostTableHtml(eInit)}
+            <div class="form-section-card v5-collapsible-sec ${colNew.newBenefit ? 'is-collapsed' : ''}" data-sec-group="ocrNew" data-sec-key="newBenefit" style="margin-top:0">
+              <div class="v5-sec-head-bar">
+                <h3 style="margin:0;font-size:15px;color:var(--ink)"><span class="num-badge">5</span>使用者與效益評估</h3>
+                <div class="v5-sec-head-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="ocrNew" data-sec-key="newBenefit">${colNew.newBenefit ? '展開' : '收合'}</button>
+                </div>
               </div>
-              ${usersHtml()}
-              ${benefitHtml(true, { isOcr: true })}
+              <div class="v5-collapsible-summary ${totBen.validRows ? 'is-ok' : ''}">${esc(benSummaryTxt)}</div>
+              <div class="v5-collapsible-body" style="margin-top:10px">
+                <div id="ocrCostTableWrap">
+                  ${renderOcrCostTableHtml(eInit)}
+                </div>
+                ${usersHtml()}
+                ${benefitHtml(true, { isOcr: true })}
+              </div>
             </div>
           </div>
           <aside class="v3-section-studio-right">
-            <div class="live-panel-card v3-sticky-preview" id="ocrLiveBenefitPanel" aria-live="polite"></div>
+            <div class="live-panel-card v3-sticky-preview ${colNew.newBenefit ? 'is-panel-collapsed' : ''}" id="ocrLiveBenefitPanel" aria-live="polite"></div>
           </aside>
         </div>
       </div>
+      <div style="margin-top:14px">${renderSampleGuideBlueBoxHtml()}</div>
       ` + navBar(nextLabel);
   }
 
@@ -1133,48 +1193,60 @@
       <div class="notice info">目前沒有需要填寫 OCR 驗測欄位的技術符合文件，您可直接勾選下方確認並前往下一步。</div>
     `;
 
+    S._secCollapsed = S._secCollapsed || {};
+    if ((typeof getWEntering === 'function' && getWEntering()) || !S._secCollapsed.ocrVerify) {
+      S._secCollapsed.ocrVerify = { 1: true };
+    }
+    const vCol = !!S._secCollapsed.ocrVerify[1];
+
     return head(node) + `
       <div class="v3-section-studio">
         <div class="v3-section-studio-left">
-          <div class="ocr-docs-head-row" style="margin-bottom:10px">
-            <label style="font-weight:700;margin:0"><span class="num-badge">1</span>OCR 驗測所需欄位之填寫及範例示意</label>
-            <span class="sub-hint">可選擇「線上填寫」或「下載／上傳 Excel 驗測表」</span>
-          </div>
-
-          ${renderSampleGuideBlueBoxHtml()}
-
-          ${isCrossUnit ? `
-            <div class="notice info" style="margin:10px 0">
-              ℹ <b>跨單位共用已上線文件免重填：</b>您前頁勾選之共用既有文件不須重複填寫驗測欄位；下方僅列出本次額外新增的全新技術符合文件。
-            </div>` : ''}
-
-          <!-- 註 2：下載／上傳驗測表方式 -->
-          <div class="ocr-batch-bar ocr-verify-excel-bar">
-            <div class="ocr-batch-bar-info">
-              <strong>欄位較多或習慣用 Excel 整理？可用下載／上傳驗測表方式</strong>
-              <div style="font-size:12px;color:var(--muted);margin-top:2px">支援「單一單位 × 多種文件」與「多單位統計表」，上傳後會自動帶入下方欄位表。</div>
+          <div class="form-section-card v5-collapsible-sec ${vCol ? 'is-collapsed' : ''}" data-sec-group="ocrVerify" data-sec-key="1" style="margin-top:0">
+            <div class="v5-sec-head-bar">
+              <label style="font-weight:700;margin:0"><span class="num-badge">1</span>OCR 驗測所需欄位之填寫及範例示意</label>
+              <div class="v5-sec-head-actions">
+                <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="ocrVerify" data-sec-key="1">${vCol ? '展開' : '收合'}</button>
+              </div>
             </div>
-            <div class="ocr-batch-bar-actions">
-              <a class="btn btn-secondary btn-sm" href="OCR批次匯入範本.xlsx" download="OCR批次匯入範本.xlsx">⬇ 下載 Excel 範本</a>
-              <button type="button" class="btn btn-primary btn-sm" id="btnTriggerOcrExcel">📤 上傳 Excel 批次寫入</button>
-              <input type="file" id="ocrExcelImportInput" accept=".xlsx" hidden>
+            <div class="v5-collapsible-summary">共 ${verifyItems.length} 種待驗測文件（可線上填寫或上傳 Excel 驗測表）</div>
+            <div class="v5-collapsible-body" style="margin-top:10px">
+              ${isCrossUnit ? `
+                <div class="notice info" style="margin:0 0 10px">
+                  ℹ <b>跨單位共用已上線文件免重填：</b>您前頁勾選之共用既有文件不須重複填寫驗測欄位；下方僅列出本次額外新增的全新技術符合文件。
+                </div>` : ''}
+
+              <!-- 註 2：下載／上傳驗測表方式 -->
+              <div class="ocr-batch-bar ocr-verify-excel-bar">
+                <div class="ocr-batch-bar-info">
+                  <strong>欄位較多或習慣用 Excel 整理？可用下載／上傳驗測表方式</strong>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px">支援「單一單位 × 多種文件」與「多單位統計表」，上傳後會自動帶入下方欄位表。</div>
+                </div>
+                <div class="ocr-batch-bar-actions">
+                  <a class="btn btn-secondary btn-sm" href="OCR批次匯入範本.xlsx" download="OCR批次匯入範本.xlsx">⬇ 下載 Excel 範本</a>
+                  <button type="button" class="btn btn-primary btn-sm" id="btnTriggerOcrExcel">📤 上傳 Excel 批次寫入</button>
+                  <input type="file" id="ocrExcelImportInput" accept=".xlsx" hidden>
+                </div>
+              </div>
+
+              <div class="ocr-docs-container" style="margin-top:12px">
+                ${cardsHtml}
+              </div>
             </div>
           </div>
 
-          <div class="ocr-docs-container" style="margin-top:12px">
-            ${cardsHtml}
-          </div>
+          <div style="margin-top:14px">${renderSampleGuideBlueBoxHtml()}</div>
 
-          <label class="ocr-sample-ack-box ${o.sampleAck ? 'is-checked' : ''}" id="ocrSampleAckWrap" style="margin-top:14px">
+          <label class="ocr-sample-ack-box ${o.sampleAck ? 'is-checked' : ''}" id="ocrSampleAckWrap" style="margin-top:12px">
             <input type="checkbox" id="ocrSampleAck" ${o.sampleAck ? 'checked' : ''}>
             <span><strong>送件前必勾確認：</strong>我了解送件前每種文件須先備妥至少 <b>5 份代表性樣本</b>（派案後寄給負責窗口），核准後補齊 <b>30 份代表性樣本</b>（建議 ≥300 DPI）。</span>
           </label>
         </div>
         <aside class="v3-section-studio-right">
-          <div class="live-panel-card v3-sticky-preview" id="ocrLiveVerifyPanel" aria-live="polite"></div>
+          <div class="live-panel-card v3-sticky-preview ${vCol ? 'is-panel-collapsed' : ''}" id="ocrLiveVerifyPanel" aria-live="polite"></div>
         </aside>
       </div>
-      ` + navBar('下一步：專案名稱與聯絡窗口 →', '← 返回修改規格與效益');
+      ` + navBar('下一步 →', '← 上一步');
   }
 
   /* ---------- 即時 DOM 更新 ---------- */
@@ -1218,13 +1290,7 @@
 
     const nextBtn = $('[data-act="next"]');
     if (nextBtn && current() === 'ocr') {
-      if (S.ocr.isExpansion === '是') {
-        const crossNoNew = S.ocr.expansionMode === 'cross_unit' && !(S.ocr.newDocuments || []).some(docPass);
-        nextBtn.textContent = crossNoNew ? '下一步：專案名稱與聯絡窗口 →' : '下一步：OCR 驗測所需欄位與範例示意 →';
-      } else {
-        const allNotOcr = S.ocr.docs.length > 0 && S.ocr.docs.every(d => d.isOcr === '否');
-        nextBtn.textContent = allNotOcr ? '查看結果建議 →' : '下一步：OCR 驗測所需欄位與範例示意 →';
-      }
+      nextBtn.textContent = '下一步 →';
     }
 
     const e = ocrEval();

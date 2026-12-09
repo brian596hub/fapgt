@@ -488,7 +488,7 @@
     const pending = e.docs.filter(doc => !e.pass.includes(doc));
     const costInfo = totalOcrCost();
     const hasCost = costInfo.hasData;
-    return `<div class="table-wrap"><table class="ocr-table"><thead><tr style="background:#f1f5f9"><th>順序</th><th>文件名稱</th><th>串接系統與儲存位置（A ➔ B1/B2 ➔ C ➔ D）</th><th>每月件數</th><th>每份辨識參考成本</th><th>預計辨識秒數</th><th>擷取欄位字體</th><th>文件清晰</th><th>複雜度</th><th>初篩判定</th></tr></thead><tbody>
+    return `<div class="table-wrap"><table class="ocr-table"><thead><tr style="background:#f7f6f3"><th>順序</th><th>文件名稱</th><th>串接系統與儲存位置（A ➔ B1/B2 ➔ C ➔ D）</th><th>每月件數</th><th>每份辨識參考成本</th><th>預計辨識秒數</th><th>擷取欄位字體</th><th>文件清晰</th><th>複雜度</th><th>初篩判定</th></tr></thead><tbody>
       ${e.pass.map(x => {
         const u = ocrDocUnitCost(x);
         const secTxt = String(x.expectedSeconds ?? '').trim() !== '' && Number.isFinite(Number(x.expectedSeconds))
@@ -520,25 +520,25 @@
     return `<table class="trail"><tbody>${N.wwwww.sections.map(sec => {
       if (sec.key === 'who') {
         const uText = S.users.map(u => `${u.unit ? `${esc(u.unit)}／` : ''}${esc(u.role)} (${esc(u.count)}人): ${esc(u.task)}`).join('<br>');
-        return `<tr><td style="width:72px;font-weight:700;background:#f8fafc;color:var(--ink)">${esc(sec.label)}｜${esc(sec.title)}</td>
-          <td style="width:28%;background:#fafbfc">使用者與工作職掌</td><td>${uText || '（未載明）'}</td></tr>`;
+        return `<tr><td style="width:72px;font-weight:700;background:#f7f6f3;color:var(--ink)">${esc(sec.label)}｜${esc(sec.title)}</td>
+          <td style="width:28%;background:#faf9f6">使用者與工作職掌</td><td>${uText || '（未載明）'}</td></tr>`;
       }
       if (sec.key === 'when') {
-        return `<tr><td style="width:72px;font-weight:700;background:#f8fafc;color:var(--ink)">${esc(sec.label)}｜${esc(sec.title)}</td>
-          <td style="width:28%;background:#fafbfc">發生情境與頻率</td><td>${nl2br(situationsSummaryText())}</td></tr>`;
+        return `<tr><td style="width:72px;font-weight:700;background:#f7f6f3;color:var(--ink)">${esc(sec.label)}｜${esc(sec.title)}</td>
+          <td style="width:28%;background:#faf9f6">發生情境與頻率</td><td>${nl2br(situationsSummaryText())}</td></tr>`;
       }
       if (sec.key === 'where') {
-        return `<tr><td rowspan="2" style="width:72px;font-weight:700;background:#f8fafc;color:var(--ink)">${esc(sec.label)}｜${esc(sec.title)}</td>
-          <td style="width:28%;background:#fafbfc">${esc(sec.fields[0].label)}</td><td>${nl2br(S.form.channel || '')}</td></tr>
-          <tr><td style="width:28%;background:#fafbfc">資料源清單</td><td>${esc(dataSourcesSummaryText() || '（未載明）')}</td></tr>`;
+        return `<tr><td rowspan="2" style="width:72px;font-weight:700;background:#f7f6f3;color:var(--ink)">${esc(sec.label)}｜${esc(sec.title)}</td>
+          <td style="width:28%;background:#faf9f6">${esc(sec.fields[0].label)}</td><td>${nl2br(S.form.channel || '')}</td></tr>
+          <tr><td style="width:28%;background:#faf9f6">資料源清單</td><td>${esc(dataSourcesSummaryText() || '（未載明）')}</td></tr>`;
       }
       return sec.fields.map((f, j) => {
         const val = (f.key === 'output' && !(S.form.output || '').trim())
           ? (S.form.aiPoint || '')
           : (S.form[f.key] || '');
         return `<tr>
-        ${j === 0 ? `<td rowspan="${sec.fields.length}" style="width:72px;font-weight:700;background:#f8fafc;color:var(--ink)">${esc(sec.label)}｜${esc(sec.title)}</td>` : ''}
-        <td style="width:28%;background:#fafbfc">${esc(f.label)}</td><td>${nl2br(val)}</td></tr>`;
+        ${j === 0 ? `<td rowspan="${sec.fields.length}" style="width:72px;font-weight:700;background:#f7f6f3;color:var(--ink)">${esc(sec.label)}｜${esc(sec.title)}</td>` : ''}
+        <td style="width:28%;background:#faf9f6">${esc(f.label)}</td><td>${nl2br(val)}</td></tr>`;
       }).join('');
     }).join('')}</tbody></table>`;
   }

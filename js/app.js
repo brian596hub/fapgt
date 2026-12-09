@@ -983,9 +983,9 @@
   function back() { S.history.pop(); if (!S.history.length) introMode = true; save(); render(true); }
   function ensureWorkflowStageExpanded(targetEl) {
     if (!targetEl) return;
-    const card = targetEl.classList?.contains('workflow-stage-card')
+    const card = targetEl.classList?.contains('workflow-stage-card') || targetEl.classList?.contains('v4-flow-canvas-card')
       ? targetEl
-      : targetEl.closest?.('.workflow-stage-card');
+      : targetEl.closest?.('.workflow-stage-card, .v4-flow-canvas-card');
     if (card && card.classList.contains('is-collapsed')) {
       const sNum = card.dataset.workflowStage;
       if (sNum) {
@@ -995,6 +995,25 @@
       card.classList.remove('is-collapsed');
       const toggleBtn = card.querySelector('[data-act="toggle-w-stage"]');
       if (toggleBtn) toggleBtn.textContent = '收合';
+      const studio = card.closest?.('.v3-flow-studio');
+      studio?.querySelectorAll('.is-panel-collapsed').forEach(p => p.classList.remove('is-panel-collapsed'));
+    }
+    const sec = targetEl.classList?.contains('v5-collapsible-sec')
+      ? targetEl
+      : targetEl.closest?.('.v5-collapsible-sec');
+    if (sec && sec.classList.contains('is-collapsed')) {
+      const grp = sec.dataset.secGroup;
+      const key = sec.dataset.secKey;
+      if (grp && key) {
+        S._secCollapsed = S._secCollapsed || {};
+        S._secCollapsed[grp] = S._secCollapsed[grp] || {};
+        S._secCollapsed[grp][key] = false;
+      }
+      sec.classList.remove('is-collapsed');
+      const btn = sec.querySelector('[data-act="toggle-sec-collapse"]');
+      if (btn) btn.textContent = '收合';
+      const studio = sec.closest?.('.v3-section-studio');
+      studio?.querySelectorAll('.is-panel-collapsed').forEach(p => p.classList.remove('is-panel-collapsed'));
     }
     const det = targetEl.tagName === 'DETAILS' ? targetEl : targetEl.closest?.('details');
     if (det && !det.open) det.open = true;
@@ -2010,7 +2029,7 @@
     const o = typeof opts === 'string' ? { backLabel: opts } : (opts || {});
     return `<div class="nav">
       <div class="nav-left-group">
-        <button class="btn btn-ghost" data-act="back" type="button">${esc(o.backLabel || (S.history.length <= 1 ? '← 回首頁' : '← 上一步'))}</button>
+        <button class="btn btn-ghost" data-act="back" type="button">${esc(o.backLabel || '← 上一步')}</button>
       </div>
       <div class="v5-nav-right-group">
         <div class="v5-nav-status" id="v5NavStatus" aria-live="polite" hidden></div>
@@ -2048,7 +2067,7 @@
   const {
     renderOcrApiCostBoxHtml, expansionDocsComplete, expansionDocsText, ocrExpansionFteText, updateOcrGuidedStepDom, needsOcrVerifyStep, viewOcr, viewOcrVerify, updateOcrStatus
   } = window.FAPGT_MODS.createViewOcr({
-    N, $, $$, esc, fmtN, getState: () => S, openDetailsSet, current, renderSidebarOutline,
+    N, $, $$, esc, fmtN, getState: () => S, getWEntering: () => wEntering, openDetailsSet, current, renderSidebarOutline,
     head, navBar, usersHtml, benefitHtml,
     MAX_OCR_DOC_VOL, isStrictPositiveIntStr, totalUserFte,
     ocrDocUnitCost, totalOcrCost, docPass, ocrDocCategory, ocrDocCompletionInfo, ocrEval
@@ -2358,7 +2377,7 @@
             && (!priv || Boolean((row.owner || '').trim() && (row.audience || '').trim() && (row.frequency || '').trim()));
           card.classList.toggle('is-done', ok);
           const numEl = card.querySelector('.ocr-gs-num');
-          if (numEl) numEl.textContent = ok ? '✓' : String(idx + 1);
+          if (numEl) numEl.textContent = ok ? '✓' : `#${idx + 1}`;
           const stEl = card.querySelector('.u-hint-tag, .ocr-gs-status');
           if (stEl) {
             stEl.textContent = ok ? '✓ 已填妥' : '填寫中';
@@ -2544,7 +2563,7 @@
       if (card) {
         card.classList.toggle('is-done', isDone);
         const numEl = card.querySelector('.ocr-gs-num');
-        if (numEl) numEl.textContent = isDone ? '✓' : String(+el.dataset.b + 1);
+        if (numEl) numEl.textContent = isDone ? '✓' : `#${+el.dataset.b + 1}`;
       }
       if (card && b.peopleCount && b.frequencyCount && b.frequencyUnit) $('.benefit-legacy-note', card)?.remove();
       updateFteSummaryCard(el.closest('.benefit-section') || root);
@@ -3521,6 +3540,33 @@
         if (num) {
           S._wCollapsed = S._wCollapsed || {};
           S._wCollapsed[num] = !S._wCollapsed[num];
+          render();
+        }
+      }
+      else if (a === 'toggle-sec-collapse') {
+        const grp = el.dataset.secGroup;
+        const key = el.dataset.secKey;
+        if (grp && key) {
+          S._secCollapsed = S._secCollapsed || {};
+          S._secCollapsed[grp] = S._secCollapsed[grp] || {};
+          S._secCollapsed[grp][key] = !S._secCollapsed[grp][key];
+          render();
+        }
+      }
+      else if (a === 'toggle-all-sec') {
+        const grp = el.dataset.secGroup;
+        if (grp) {
+          S._secCollapsed = S._secCollapsed || {};
+          const keysMap = {
+            km: ['1', '2'],
+            ocrNew: ['newDocs', 'newSummary', 'newFlow', 'newBenefit'],
+            ocrExp: ['expDocs', 'expBenefit'],
+            ocrVerify: ['1']
+          };
+          const keys = keysMap[grp] || [];
+          S._secCollapsed[grp] = S._secCollapsed[grp] || {};
+          const anyCol = keys.some(k => S._secCollapsed[grp][k]);
+          keys.forEach(k => { S._secCollapsed[grp][k] = !anyCol; });
           render();
         }
       }
@@ -4985,7 +5031,7 @@
       const missingList = e.secs.filter(sec => sec.status !== 'ok')
         .flatMap(sec => (sec.missing || []).map(m => `<li><a href="#" class="gate-missing-link" data-scroll-sec="${sec.key}">${esc(m)}</a></li>`)).join('');
       const gate = $('#wGate');
-      gate.innerHTML = `<details class="notice warn nav-gate-details" open><summary class="nav-gate-summary">⚠ 上方還有 ${missingCount} 個資訊尚未填寫完整（點擊項目快速補齊，或點此收合）</summary><ul class="nav-gate-list">${missingList}</ul></details>`;
+      gate.innerHTML = `<details class="notice warn nav-gate-details" open><summary class="nav-gate-summary">⚠ 上方還有 ${missingCount} 個資訊尚未填寫完整（點擊項目快速補齊）</summary><ul class="nav-gate-list">${missingList}</ul></details>`;
       gate.hidden = false;
     }
   }

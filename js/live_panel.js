@@ -541,12 +541,10 @@
   }
 
   /* ---------- 4. P3-R1 下半（步驟 4～5）右側效益與資源看板 ---------- */
-  function buildWorkflowBenefitPanel(keepSlide2Open = false) {
+  /* ---------- 4A. P3-R1 第 3 區專屬：即時效益結算看板 ---------- */
+  function buildWorkflowBenefitPanel() {
     const S = C.getState();
     const fm = S.form || {};
-    const extCost = C.totalExternalSystemCost();
-    const sysList = (S.systems || []).filter(x => (x.name || '').trim());
-    const piiList = (S.piiItems || []).filter(x => (x.type || '').trim());
     const users = (S.users || []).filter(u => (u.role || '').trim());
     const flat = C.flattenWorkflowSteps(S.workflowSteps || [], S.workflowEntryBranch);
     const aiCount = flat.filter(x => (x.step.isAiAssisted || x.step.stage === 'asis_only') && (x.step.name || '').trim()).length;
@@ -556,15 +554,62 @@
     const oCost = Number(fm.outsourceUnitCost) || 0;
     const oCases = Number(fm.outsourceMonthlyCases) || 0;
     const oYearly = (oCost > 0 && oCases > 0) ? (oCost * oCases * 12) : 0;
-    if (!tot.validRows && !oYearly && (fm.benefit || '').trim().length < 10) missing.push('第 3 區：請填寫量化時間試算、委外省費或質化效益說明');
-    if (!fm.hasSys) missing.push('第 4 區：尚未選擇是否涉及系統串接');
-    if (!fm.hasPII) missing.push('第 4 區：尚未選擇是否涉及個人資料');
+    if (!tot.validRows && !oYearly && (fm.benefit || '').trim().length < 10) missing.push('請填寫量化時間試算、委外省費或質化效益說明');
 
     const rolesPreview = users.length
       ? users.map(u => `${u.role}${u.count ? ` ${u.count}人` : ''}`).join('、')
       : '尚未填寫角色';
 
-    // 與 PPTX 第 2 頁左表共用同一份資料組裝邏輯，確保預覽與下載 100% 一致
+    const wHints = [];
+    const totalPeople = users.reduce((sum, u) => sum + (Number(u.count) || 0), 0);
+    if (totalPeople > 0 && tot.totalMonthly > totalPeople * 168) {
+      wHints.push(`預估每月省時（${fmtN(tot.totalMonthly)} 小時）已超過 ${totalPeople} 人全月工時上限（${totalPeople * 168} 小時），建議再確認數字單位。`);
+    }
+
+    return `
+      <div class="lp-head">
+        <div>
+          <div class="lp-eyebrow">即時結算看板（第 3 區）</div>
+          <h3 class="lp-title">即時效益結算</h3>
+        </div>
+        <span class="lp-live-dot">即時同步</span>
+      </div>
+
+      <div class="lp-section">
+        <div class="lp-section-title">承接第 1～2 區範圍</div>
+        <div class="lp-kv-line"><span>使用角色</span><b>${users.length ? `${users.length} 類（${esc(rolesPreview)}）` : '未填'}</b></div>
+        <div class="lp-kv-line"><span>AI 改善步驟</span><b>${aiCount} 個步驟</b></div>
+      </div>
+
+      ${renderBenefitKpiBlock(false, { showQuality: true })}
+      ${oYearly > 0 ? `<div class="lp-section"><div class="lp-section-title">委外按件計酬省費</div><div class="lp-kv-line"><span>${esc(fm.outsourceLabel || '委外費用節省')}</span><b>約 $${fmtN(Math.round(oYearly), 0)} 元／年</b></div></div>` : ''}
+
+      ${wHints.length
+        ? `<div class="lp-section"><div class="v5-logic-hints" role="note" aria-label="填寫溫和提醒">${wHints.map(h => `<div class="v5-logic-hint-item"><span aria-hidden="true">💡</span><span>${esc(h)}</span></div>`).join('')}</div></div>`
+        : ''}
+
+      <div class="lp-section lp-status-foot">
+        ${missing.length
+          ? `<div class="lp-missing-title">第 3 區尚待補齊</div><ul class="lp-missing-list">${missing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
+          : '<div class="lp-all-ok">✓ 第 3 區預期效益已填妥</div>'}
+      </div>`;
+  }
+
+  /* ---------- 4B. P3-R1 第 4 區專屬：系統與資源檢核看板 ---------- */
+  function buildWorkflowMetaPanel(keepSlide2Open = false) {
+    const S = C.getState();
+    const fm = S.form || {};
+    const extCost = C.totalExternalSystemCost();
+    const sysList = (S.systems || []).filter(x => (x.name || '').trim());
+    const piiList = (S.piiItems || []).filter(x => (x.type || '').trim());
+    const users = (S.users || []).filter(u => (u.role || '').trim());
+    const flat = C.flattenWorkflowSteps(S.workflowSteps || [], S.workflowEntryBranch);
+    const tot = C.totalUserFte();
+
+    const missing = [];
+    if (!fm.hasSys) missing.push('尚未選擇是否涉及系統串接');
+    if (!fm.hasPII) missing.push('尚未選擇是否涉及個人資料');
+
     const s2 = typeof C.buildSlide2LeftSummary === 'function' ? C.buildSlide2LeftSummary(1) : null;
     const unitPreview = (s2?.unitFull) || '（下一步填寫提案單位）';
     const goalPreview = s2?.projectGoal || '';
@@ -583,23 +628,26 @@
       ? [s2.benefitVal, s2.benefitSub, s2.benefitQual].filter(Boolean)
       : [];
 
+    const mHints = [];
+    if (fm.hasPII === '有個資') {
+      const hasReview = flat.some(x => {
+        const r1 = String(x.step.asIsReview || '').trim();
+        const r2 = String(x.step.manualWork || '').trim();
+        return Boolean(r1 || (r2 && r2 !== '無須人工'));
+      });
+      if (!hasReview) {
+        mHints.push('已勾選涉及個人資料，建議於關鍵步驟補充「人員覆核／把關」說明，送審更順利。');
+      }
+    }
+
     return `
       <div class="lp-head">
         <div>
-          <div class="lp-eyebrow">即時結算看板（第 3～4 區）</div>
-          <h3 class="lp-title">效益與資源總覽</h3>
+          <div class="lp-eyebrow">即時檢核看板（第 4 區）</div>
+          <h3 class="lp-title">系統與資源檢核</h3>
         </div>
         <span class="lp-live-dot">即時同步</span>
       </div>
-
-      <div class="lp-section">
-        <div class="lp-section-title">承接第 1～2 區範圍</div>
-        <div class="lp-kv-line"><span>使用角色</span><b>${users.length ? `${users.length} 類（${esc(rolesPreview)}）` : '未填'}</b></div>
-        <div class="lp-kv-line"><span>AI 改善步驟</span><b>${aiCount} 個步驟</b></div>
-      </div>
-
-      ${renderBenefitKpiBlock(false, { showQuality: true })}
-      ${oYearly > 0 ? `<div class="lp-section"><div class="lp-section-title">委外按件計酬省費</div><div class="lp-kv-line"><span>${esc(fm.outsourceLabel || '委外費用節省')}</span><b>約 $${fmtN(Math.round(oYearly), 0)} 元／年</b></div></div>` : ''}
 
       <div class="lp-section">
         <div class="lp-section-title">系統、個資與預算</div>
@@ -623,31 +671,14 @@
         </div>
       </details>
 
-      ${(() => {
-        const wHints = [];
-        const totalPeople = users.reduce((sum, u) => sum + (Number(u.count) || 0), 0);
-        if (totalPeople > 0 && tot.totalMonthly > totalPeople * 168) {
-          wHints.push(`預估每月省時（${fmtN(tot.totalMonthly)} 小時）已超過 ${totalPeople} 人全月工時上限（${totalPeople * 168} 小時），建議再確認數字單位。`);
-        }
-        if (fm.hasPII === '有個資') {
-          const hasReview = flat.some(x => {
-            const r1 = String(x.step.asIsReview || '').trim();
-            const r2 = String(x.step.manualWork || '').trim();
-            return Boolean(r1 || (r2 && r2 !== '無須人工'));
-          });
-          if (!hasReview) {
-            wHints.push('已勾選涉及個人資料，建議於關鍵步驟補充「人員覆核／把關」說明，送審更順利。');
-          }
-        }
-        return wHints.length
-          ? `<div class="lp-section"><div class="v5-logic-hints" role="note" aria-label="填寫溫和提醒">${wHints.map(h => `<div class="v5-logic-hint-item"><span aria-hidden="true">💡</span><span>${esc(h)}</span></div>`).join('')}</div></div>`
-          : '';
-      })()}
+      ${mHints.length
+        ? `<div class="lp-section"><div class="v5-logic-hints" role="note" aria-label="填寫溫和提醒">${mHints.map(h => `<div class="v5-logic-hint-item"><span aria-hidden="true">💡</span><span>${esc(h)}</span></div>`).join('')}</div></div>`
+        : ''}
 
       <div class="lp-section lp-status-foot">
         ${missing.length
-          ? `<div class="lp-missing-title">第 3～4 區尚待補齊</div><ul class="lp-missing-list">${missing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
-          : '<div class="lp-all-ok">✓ 第 3～4 區皆已填妥</div>'}
+          ? `<div class="lp-missing-title">第 4 區尚待補齊</div><ul class="lp-missing-list">${missing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
+          : '<div class="lp-all-ok">✓ 第 4 區系統與個資已填妥</div>'}
       </div>`;
   }
 
@@ -765,8 +796,12 @@
       }
       const wPanel = document.getElementById('wLiveBenefitPanel');
       if (wPanel) {
-        const prevOpen = Boolean(wPanel.querySelector('.lp-slide2-preview')?.open);
-        wPanel.innerHTML = buildWorkflowBenefitPanel(prevOpen);
+        wPanel.innerHTML = buildWorkflowBenefitPanel();
+      }
+      const mPanel = document.getElementById('wLiveMetaPanel');
+      if (mPanel) {
+        const prevOpen = Boolean(mPanel.querySelector('.lp-slide2-preview')?.open);
+        mPanel.innerHTML = buildWorkflowMetaPanel(prevOpen);
       }
       return;
     }

@@ -50,7 +50,7 @@
       return `<div class="km-doc-card ${isDone ? 'is-done' : ''}" data-km-doc-card="${i}">
         <div class="ocr-gs-head">
           <div class="ocr-gs-head-left">
-            <span class="ocr-gs-num">${isDone ? '✓' : (i + 1)}</span>
+            <span class="ocr-gs-num">${isDone ? '✓' : `#${i + 1}`}</span>
             <span class="ocr-gs-title">檢索文件 #${i + 1}</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
@@ -113,13 +113,13 @@
       </div>`;
     }).join('');
     return `<section class="km-documents resource-detail" aria-labelledby="kmDocumentsTitle">
-      <div class="resource-detail-head"><h3 id="kmDocumentsTitle"><span class="num-badge">1</span>檢索文件清單 <span class="badge-req-inline">必填</span></h3><button type="button" class="btn btn-secondary btn-sm" data-act="add-km-doc">＋ 新增文件</button></div>
+      <div class="resource-detail-head"><h3 id="kmDocumentsTitle"><span class="num-badge">1</span>檢索文件清單</h3><button type="button" class="btn btn-secondary btn-sm" data-act="add-km-doc">＋ 新增文件</button></div>
       <div class="km-doc-cards-list">${cards}</div>
     </section>`;
   }
   function kmInterfaceHtml() {
     const chosenInterface = S.form.kmInterface || 'KM 知識檢索平台';
-    return `<div class="field km-interface-confirmed" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px 16px;margin:12px 0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+    return `<div class="field km-interface-confirmed" style="background:#f7f6f3;border:1px solid #e5e3df;border-radius:10px;padding:12px 16px;margin:12px 0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">
       <div>
         <div style="font-size:12px;color:#64748b;font-weight:600">預計使用介面</div>
         <div style="font-size:15px;font-weight:700;color:#0f172a;margin-top:2px">${esc(chosenInterface)}</div>
@@ -128,29 +128,75 @@
     </div>`;
   }
   function viewKmBenefit(node) {
+    S._secCollapsed = S._secCollapsed || {};
+    if (ctx.getWEntering() || !S._secCollapsed.km) {
+      S._secCollapsed.km = { 1: true, 2: true };
+    }
+    const kmCol = S._secCollapsed.km;
+    const km1Col = !!kmCol[1];
+    const km2Col = !!kmCol[2];
+    const docsFilled = (S.kmDocuments || []).filter(d => (d.name || '').trim()).length;
+    const docsOk = kmDocumentsValid();
+    const tot = totalUserFte();
+    const benOk = tot.validRows > 0 || (S.form.benefit || '').trim().length >= 10;
+    const benSummary = tot.validRows
+      ? `預估年度效益：${fmtN(tot.totalFte, 2)} FTE（每月 ${fmtN(tot.totalMonthly)} 小時）`
+      : ((S.form.benefit || '').trim() ? '已填寫質化效益說明' : '尚未填寫使用角色與效益');
     return head(node) + `
+      <div class="v5-sec-toggle-bar">
+        <button type="button" class="btn btn-secondary btn-sm v5-topbar-tool-btn" data-act="toggle-all-sec" data-sec-group="km">展開／收合全部段落</button>
+      </div>
       <div class="v3-section-studio" id="v3-km-docs">
         <div class="v3-section-studio-left">
-          ${kmInterfaceHtml()}
-          <details class="v5-opt-fold" ${(S.form.kmCurrentPain || '').trim() ? 'open' : ''} style="margin:0 0 14px">
-            <summary>＋ 補充現行查找方式與主要痛點 <span class="badge-opt">選填，可略過</span></summary>
-            <div class="field" style="margin:8px 0 0">
-              <textarea class="auto-grow-ta" rows="1" data-k="kmCurrentPain" placeholder="例：現行分散在 EIP／Mail／各 PM 電腦，每次查找耗時 15–30 分鐘且常需致電總行詢問">${esc(S.form.kmCurrentPain || '')}</textarea>
+          <div class="form-section-card v5-collapsible-sec ${km1Col ? 'is-collapsed' : ''}" data-sec-group="km" data-sec-key="1" style="margin-top:0">
+            <div class="v5-sec-head-bar">
+              <h3 id="kmDocumentsTitle" style="margin:0;font-size:15px"><span class="num-badge">1</span>檢索文件清單</h3>
+              <div class="v5-sec-head-actions">
+                ${docsOk ? '<span class="v5-stage-ok-txt">✓ 已填妥</span>' : ''}
+                ${!km1Col ? '<button type="button" class="btn btn-secondary btn-sm" data-act="add-km-doc">＋ 新增文件</button>' : ''}
+                <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="km" data-sec-key="1">${km1Col ? '展開' : '收合'}</button>
+              </div>
             </div>
-          </details>
-          ${kmDocumentsHtml()}
+            <div class="v5-collapsible-summary ${docsOk ? 'is-ok' : ''}">
+              ${docsFilled ? `已建立 ${docsFilled} 類檢索文件（介面：${esc(S.form.kmInterface || 'KM 知識檢索平台')}）` : '尚未填寫檢索文件清單'}
+            </div>
+            <div class="v5-collapsible-body" style="margin-top:10px">
+              ${kmInterfaceHtml()}
+              <details class="v5-opt-fold" ${(S.form.kmCurrentPain || '').trim() ? 'open' : ''} style="margin:0 0 14px">
+                <summary>＋ 補充現行查找方式與主要痛點 <span class="badge-opt">選填，可略過</span></summary>
+                <div class="field" style="margin:8px 0 0">
+                  <textarea class="auto-grow-ta" rows="1" data-k="kmCurrentPain" placeholder="例：現行分散在 EIP／Mail／各 PM 電腦，每次查找耗時 15–30 分鐘且常需致電總行詢問">${esc(S.form.kmCurrentPain || '')}</textarea>
+                </div>
+              </details>
+              ${kmDocumentsHtml().replace(/<div class="resource-detail-head">[\s\S]*?<\/div>/, '')}
+            </div>
+          </div>
         </div>
         <aside class="v3-section-studio-right">
-          <div class="live-panel-card v3-sticky-preview" id="kmLiveDocsPanel" aria-live="polite"></div>
+          <div class="live-panel-card v3-sticky-preview ${km1Col ? 'is-panel-collapsed' : ''}" id="kmLiveDocsPanel" aria-live="polite"></div>
         </aside>
       </div>
       <div class="v3-section-studio v3-benefit-studio" id="v3-km-benefit">
-        <div class="v3-section-studio-left"><div class="form-section-card" style="margin-top:0"><div class="resource-detail-head" style="margin-bottom:10px"><h3><span class="num-badge">2</span>使用角色與效益 <span class="badge-req-inline">必填</span></h3></div>${usersHtml()}${benefitHtml(true, { isKm: true })}</div></div>
+        <div class="v3-section-studio-left">
+          <div class="form-section-card v5-collapsible-sec ${km2Col ? 'is-collapsed' : ''}" data-sec-group="km" data-sec-key="2" style="margin-top:0">
+            <div class="v5-sec-head-bar">
+              <h3 style="margin:0;font-size:15px"><span class="num-badge">2</span>使用角色與效益</h3>
+              <div class="v5-sec-head-actions">
+                ${benOk ? '<span class="v5-stage-ok-txt">✓ 已填妥</span>' : ''}
+                <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="km" data-sec-key="2">${km2Col ? '展開' : '收合'}</button>
+              </div>
+            </div>
+            <div class="v5-collapsible-summary ${benOk ? 'is-ok' : ''}">${esc(benSummary)}</div>
+            <div class="v5-collapsible-body" style="margin-top:10px">
+              ${usersHtml()}${benefitHtml(true, { isKm: true })}
+            </div>
+          </div>
+        </div>
         <aside class="v3-section-studio-right">
-          <div class="live-panel-card v3-sticky-preview" id="kmLiveBenefitPanel" aria-live="polite"></div>
+          <div class="live-panel-card v3-sticky-preview ${km2Col ? 'is-panel-collapsed' : ''}" id="kmLiveBenefitPanel" aria-live="polite"></div>
         </aside>
       </div>
-    ` + navBar(node.nextLabel);
+    ` + navBar(node.nextLabel || '下一步 →');
   }
 
   function situationsHtml() {
@@ -2234,12 +2280,12 @@
       : Boolean((s.name || '').trim() && (s.stage === 'asis_only' || !s.isAiAssisted || (s.aiHelp || '').trim())));
     const s3Ok = tot.validRows > 0 || (S.form.benefit || '').trim().length >= 10;
     const s4Ok = Boolean(S.form.hasSys && S.form.hasPII);
-    // 剛進入 P3-R1 時：未填完的段落一律預設展開，已填妥才預設收合成單行綠卡
+    // 剛進入 P3-R1 時：4 個大區塊預設全部收合（右側摘要同步收合）
     if (ctx.getWEntering()) {
-      S._wCollapsed[1] = s1Ok;
-      S._wCollapsed[2] = s2Ok;
-      S._wCollapsed[3] = s3Ok;
-      S._wCollapsed[4] = s4Ok;
+      S._wCollapsed[1] = true;
+      S._wCollapsed[2] = true;
+      S._wCollapsed[3] = true;
+      S._wCollapsed[4] = true;
     }
 
     const aiPartBannerHtml = (S.form.aiPart || '').trim()
@@ -2251,7 +2297,8 @@
           <div class="unsure-context-text">${esc(S.form.aiPart.trim())}</div>
         </div>`
       : '';
-    const flowMode = S._flowViewMode || 'both';
+    S._flowViewMode = 'both';
+    const flowMode = 'both';
     const stepSummaryText = formatWorkflowSummaryText(S.workflowSteps || []) || '尚未填寫';
     const curStepCount = (S.workflowSteps || []).length;
 
@@ -2269,7 +2316,7 @@
           <div class="workflow-stage-header-actions">
             ${isOk ? '<span class="v5-stage-ok-txt">✓ 已填妥</span>' : ''}
             <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-w-stage" data-stage-num="${stageNum}">
-              ${collapsed ? (isOk ? '修改' : '展開') : '收合'}
+              ${collapsed ? '展開' : '收合'}
             </button>
           </div>
         </div>
@@ -2300,9 +2347,10 @@
           </button>
         </div>
         <div class="v4-mode-bar-right">
+          <button type="button" class="btn btn-secondary btn-sm v5-topbar-tool-btn" data-act="toggle-all-w-stages">展開／收合全部段落</button>
           <div class="v4-ppt-quick-actions">
-            <button type="button" class="btn btn-secondary btn-sm v4-ppt-quick-btn" data-act="pptx-preview-draft" title="立刻依目前填寫內容產出一份 PPT 草稿">📄 下載預覽 PPT</button>
-            <button type="button" class="btn btn-ghost btn-sm v4-ppt-quick-btn" data-act="pptx-blank-template" title="下載空白 PPT 提案範本">📋 空白範本</button>
+            <button type="button" class="btn btn-secondary btn-sm v5-topbar-tool-btn v4-ppt-quick-btn" data-act="pptx-preview-draft" title="立刻依目前填寫內容產出一份 PPT 草稿">📄 下載預覽 PPT</button>
+            <button type="button" class="btn btn-secondary btn-sm v5-topbar-tool-btn v4-ppt-quick-btn" data-act="pptx-blank-template" title="下載空白 PPT 提案範本">📋 空白範本</button>
           </div>
         </div>
       </div>
@@ -2320,7 +2368,7 @@
           </section>
         </div>
         <aside class="v3-flow-studio-right is-flow-inspector-col">
-          <div class="v4-inspector-card v5-role-summary-card" id="flowRoleSummaryWrap" aria-live="polite">
+          <div class="v4-inspector-card v5-role-summary-card ${S._wCollapsed[1] ? 'is-panel-collapsed' : ''}" id="flowRoleSummaryWrap" aria-live="polite">
             ${renderFlowRoleSummaryPanelHtml()}
           </div>
         </aside>
@@ -2329,7 +2377,7 @@
       <!-- 第 2 區雙欄：左「2. 流程圖編輯畫布」與右「流程即時摘要（含步驟與痛點一覽）」頂部 100% 水平對齊 -->
       <div class="v3-flow-studio is-flow-first">
         <div class="v3-flow-studio-left is-flow-canvas-col">
-          <div class="workflow-diagram-preview-card v4-flow-canvas-card" id="flowDiagramPreviewWrap" data-workflow-stage="2">
+          <div class="workflow-diagram-preview-card v4-flow-canvas-card ${S._wCollapsed[2] ? 'is-collapsed' : ''}" id="flowDiagramPreviewWrap" data-workflow-stage="2">
             <div class="workflow-diagram-header v4-canvas-header-slim" id="v3-sec-2">
               <div class="workflow-diagram-title v5-canvas-title-with-badge">
                 <span class="stage-num-badge ${s2Ok ? 'is-ok' : ''}">${s2Ok ? '✓' : '2'}</span>
@@ -2339,34 +2387,38 @@
                 </div>
               </div>
               <div class="v4-canvas-toolbar">
-                <div class="v4-step-count-mini" title="快速設定主線步驟數">
-                  <span>步驟</span>
-                  ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="v4-step-num-pill ${curStepCount === n ? 'is-active' : ''}" data-act="set-step-count" data-count="${n}">${n}</button>`).join('')}
+                <div class="v4-canvas-toolbar-tools" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <div class="v4-step-count-mini" title="快速設定主線步驟數">
+                    <span>步驟</span>
+                    ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="v4-step-num-pill ${curStepCount === n ? 'is-active' : ''}" data-act="set-step-count" data-count="${n}">${n}</button>`).join('')}
+                  </div>
+                  <div class="flow-mode-switch flow-density-switch" role="group" aria-label="流程卡片顯示密度">
+                    <button type="button" class="flow-mode-btn ${(S._flowDensity || 'full') !== 'bird' ? 'is-active' : ''}" data-flow-density="full" title="顯示角色、系統、痛點與覆核細節">完整</button>
+                    <button type="button" class="flow-mode-btn ${S._flowDensity === 'bird' ? 'is-active' : ''}" data-flow-density="bird" title="僅顯示步驟編號、名稱與 AI 標籤，一眼看清長流程全貌">鳥瞰</button>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm flow-fs-open-btn" data-act="open-flow-fullscreen" title="以 100% 原始大字全螢幕檢視完整痛點與覆核細節">放大檢視</button>
                 </div>
-                <div class="flow-mode-switch" role="group" aria-label="流程預覽檢視模式">
-                  <button type="button" class="flow-mode-btn ${flowMode === 'both' ? 'is-active' : ''}" data-flow-mode="both">雙欄</button>
-                  <button type="button" class="flow-mode-btn ${flowMode === 'asis' ? 'is-active' : ''}" data-flow-mode="asis">現行</button>
-                  <button type="button" class="flow-mode-btn ${flowMode === 'tobe' ? 'is-active' : ''}" data-flow-mode="tobe">AI 後</button>
-                </div>
-                <div class="flow-mode-switch flow-density-switch" role="group" aria-label="流程卡片顯示密度">
-                  <button type="button" class="flow-mode-btn ${(S._flowDensity || 'full') !== 'bird' ? 'is-active' : ''}" data-flow-density="full" title="顯示角色、系統、痛點與覆核細節">完整</button>
-                  <button type="button" class="flow-mode-btn ${S._flowDensity === 'bird' ? 'is-active' : ''}" data-flow-density="bird" title="僅顯示步驟編號、名稱與 AI 標籤，一眼看清長流程全貌">鳥瞰</button>
-                </div>
-                <button type="button" class="btn btn-primary btn-sm flow-fs-open-btn" data-act="open-flow-fullscreen" title="以 100% 原始大字全螢幕檢視完整痛點與覆核細節">🔍 放大檢視</button>
+                ${s2Ok ? '<span class="v5-stage-ok-txt">✓ 已填妥</span>' : ''}
+                <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-w-stage" data-stage-num="2">
+                  ${S._wCollapsed[2] ? '展開' : '收合'}
+                </button>
               </div>
+            </div>
+            <div class="v5-canvas-collapsed-summary ${s2Ok ? 'is-ok' : ''}">
+              已建立 ${validSteps.length} 個主線步驟：${esc(stepSummaryText)}
             </div>
             <div id="wFlowScenarioStrip" class="live-scenario-strip" hidden></div>
             ${renderWorkflowDiagramPreview({ detail: false })}
           </div>
           ${(() => {
             const inlineHtml = renderFlowEditModalInnerHtml();
-            return `<div id="v5FlowEditModal" class="v5-flow-inline-editor" role="region" aria-label="編輯流程項目" ${inlineHtml ? '' : 'hidden'}>
+            return `<div id="v5FlowEditModal" class="v5-flow-inline-editor" role="region" aria-label="編輯流程項目" ${(inlineHtml && !S._wCollapsed[2]) ? '' : 'hidden'}>
               <div class="v5-flow-inline-dialog" id="v5FlowEditModalDialog">${inlineHtml}</div>
             </div>`;
           })()}
         </div>
         <aside class="v3-flow-studio-right is-flow-inspector-col">
-          <div class="v4-inspector-card v3-sticky-preview" id="flowRightInspectorWrap" aria-live="polite">
+          <div class="v4-inspector-card v3-sticky-preview ${S._wCollapsed[2] ? 'is-panel-collapsed' : ''}" id="flowRightInspectorWrap" aria-live="polite">
             ${renderFlowRightPanelHtml()}
           </div>
         </aside>
@@ -2391,19 +2443,14 @@
         </section>
         </div>
         <aside class="v3-flow-studio-right">
-          <div class="workflow-diagram-preview-card v3-sticky-preview" id="flowDiagramPreviewWrap">
+          <div class="workflow-diagram-preview-card v3-sticky-preview ${(S._wCollapsed[1] && S._wCollapsed[2]) ? 'is-panel-collapsed' : ''}" id="flowDiagramPreviewWrap">
             <div class="workflow-diagram-header">
               <div class="workflow-diagram-title">
                 <strong>即時流程圖預覽</strong>
                 <span class="diagram-sub">點卡片編輯・點 ＋ 加步驟或分支</span>
               </div>
               <div class="v4-canvas-toolbar">
-                <div class="flow-mode-switch" role="group" aria-label="流程預覽檢視模式">
-                  <button type="button" class="flow-mode-btn ${flowMode === 'both' ? 'is-active' : ''}" data-flow-mode="both">雙欄</button>
-                  <button type="button" class="flow-mode-btn ${flowMode === 'asis' ? 'is-active' : ''}" data-flow-mode="asis">現行</button>
-                  <button type="button" class="flow-mode-btn ${flowMode === 'tobe' ? 'is-active' : ''}" data-flow-mode="tobe">AI 後</button>
-                </div>
-                <button type="button" class="btn btn-primary btn-sm flow-fs-open-btn" data-act="open-flow-fullscreen" title="以 100% 原始大字全螢幕檢視完整痛點與覆核細節">🔍 放大檢視</button>
+                <button type="button" class="btn btn-secondary btn-sm flow-fs-open-btn" data-act="open-flow-fullscreen" title="以 100% 原始大字全螢幕檢視完整痛點與覆核細節">放大檢視</button>
               </div>
             </div>
             <div id="wFlowScenarioStrip" class="live-scenario-strip" hidden></div>
@@ -2417,38 +2464,44 @@
       <div class="workflow-container">
         ${upperStudioHtml}
 
-        <!-- 下半工作室：第 3～4 段 左填寫 ＋ 右側黏底即時效益與資源結算看板 -->
-        <div class="v3-flow-studio v3-benefit-studio">
-        <div class="v3-flow-studio-left">
-        <!-- 第 3 段：預期效益 -->
-        <section id="v3-sec-4" class="workflow-stage-card ${S._wCollapsed[3] ? 'is-collapsed' : ''}" data-workflow-stage="3">
-          ${stageHeader(3, '預期效益', '', s3Ok, tot.validRows ? `預估年度效益：${fmtN(tot.totalFte, 2)} FTE（每月 ${fmtN(tot.totalMonthly)} 小時）` : ((S.form.benefit || '').trim() ? '已填寫質化效益說明' : '尚未填寫效益'))}
-          <div class="workflow-stage-body">
-            <div class="workflow-benefit-actions">
-              <button type="button" class="btn btn-primary btn-sm" data-act="import-workflow-benefits">
-                一鍵由改善步驟帶入
-              </button>
-              <span class="help">同批人參與多步驟時請分開估耗時</span>
-            </div>
-            ${benefitHtml(true)}
+        <!-- 第 3 區獨立雙欄：左「3. 預期效益」⇄ 右「即時效益結算看板」 -->
+        <div class="v3-flow-studio is-flow-first v3-benefit-studio">
+          <div class="v3-flow-studio-left">
+            <section id="v3-sec-4" class="workflow-stage-card ${S._wCollapsed[3] ? 'is-collapsed' : ''}" data-workflow-stage="3">
+              ${stageHeader(3, '預期效益', '', s3Ok, tot.validRows ? `預估年度效益：${fmtN(tot.totalFte, 2)} FTE（每月 ${fmtN(tot.totalMonthly)} 小時）` : ((S.form.benefit || '').trim() ? '已填寫質化效益說明' : '尚未填寫效益'))}
+              <div class="workflow-stage-body">
+                <div class="workflow-benefit-actions">
+                  <button type="button" class="btn btn-secondary btn-sm v5-accent-outline-btn" data-act="import-workflow-benefits">
+                    一鍵由改善步驟帶入
+                  </button>
+                  <span class="help">同批人參與多步驟時請分開估耗時</span>
+                </div>
+                ${benefitHtml(true)}
+              </div>
+            </section>
           </div>
-        </section>
-
-        <!-- 第 4 段：系統、個資、操作入口與預算檢核 -->
-        <section id="v3-sec-5" class="workflow-stage-card ${S._wCollapsed[4] ? 'is-collapsed' : ''}" data-workflow-stage="4">
-          ${stageHeader(4, '系統、個資、操作入口與預算檢核', '', s4Ok, `系統：${S.form.hasSys || '未選'} ｜ 個資：${S.form.hasPII || '未選'} ｜ 預算：${S.form.hasBudget || '未選'}`)}
-          <div class="workflow-stage-body">
-            ${metaInfoInnerHtml()}
-          </div>
-        </section>
+          <aside class="v3-flow-studio-right">
+            <div class="live-panel-card v3-sticky-preview ${S._wCollapsed[3] ? 'is-panel-collapsed' : ''}" id="wLiveBenefitPanel" aria-live="polite"></div>
+          </aside>
         </div>
-        <aside class="v3-flow-studio-right">
-          <div class="live-panel-card v3-sticky-preview" id="wLiveBenefitPanel" aria-live="polite"></div>
-        </aside>
+
+        <!-- 第 4 區獨立雙欄：左「4. 系統、個資、操作入口與預算檢核」⇄ 右「系統與資源檢核看板」 -->
+        <div class="v3-flow-studio is-flow-first v3-meta-studio">
+          <div class="v3-flow-studio-left">
+            <section id="v3-sec-5" class="workflow-stage-card ${S._wCollapsed[4] ? 'is-collapsed' : ''}" data-workflow-stage="4">
+              ${stageHeader(4, '系統、個資、操作入口與預算檢核', '', s4Ok, `系統：${S.form.hasSys || '未選'} ｜ 個資：${S.form.hasPII || '未選'} ｜ 預算：${S.form.hasBudget || '未選'}`)}
+              <div class="workflow-stage-body">
+                ${metaInfoInnerHtml()}
+              </div>
+            </section>
+          </div>
+          <aside class="v3-flow-studio-right">
+            <div class="live-panel-card v3-sticky-preview ${S._wCollapsed[4] ? 'is-panel-collapsed' : ''}" id="wLiveMetaPanel" aria-live="polite"></div>
+          </aside>
         </div>
 
       </div>
-    ` + navBar(node.nextLabel || '下一步：填寫專案名稱與聯絡資訊 →', { missingGate: true });
+    ` + navBar(node.nextLabel || '下一步 →', { missingGate: true });
   }
 
   function updateW() {
@@ -2481,7 +2534,7 @@
           .reduce((count, sec) => count + sec.missing.length, 0);
         const missingList = e.secs.filter(sec => sec.status !== 'ok')
           .flatMap(sec => (sec.missing || []).map(m => `<li><a href="#" class="gate-missing-link" data-scroll-sec="${sec.key}">${esc(m)}</a></li>`)).join('');
-        gate.innerHTML = `<details class="notice warn nav-gate-details" ${wasOpen ? 'open' : ''}><summary class="nav-gate-summary">⚠ 尚有 ${missingCount} 個項目未填寫完整（點擊項目快速跳轉，或點此收合）</summary><ul class="nav-gate-list">${missingList}</ul></details>`;
+        gate.innerHTML = `<details class="notice warn nav-gate-details" ${wasOpen ? 'open' : ''}><summary class="nav-gate-summary">⚠ 尚有 ${missingCount} 個項目未填寫完整（點擊項目快速跳轉）</summary><ul class="nav-gate-list">${missingList}</ul></details>`;
       }
     }
     if ((S._wLayoutMode || 'flow') === 'flow') {

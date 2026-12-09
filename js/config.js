@@ -14,7 +14,7 @@ window.FLOW = {
   meta: {
     title: 'AI專案提案導引',
     org: '智能金融處 智能應用科',
-    version: 'v5.0.18（2026/12/08）',
+    version: 'v5.0.23（2026/12/09）',
     fteBase: 1612.8, // 6.4h/日 × 21日/月 × 12月
     fteBaseText: '6.4h/日 × 21日/月 × 12月 = 1612.8h/年',
     fteUrl: ''
@@ -316,7 +316,7 @@ window.FLOW = {
       pageId: 'P3-KM2',
       title: '檢索文件與效益試算（KM2.0）',
       desc: '填文件大類與大約份數即可，免逐一列檔名。',
-      nextLabel: '下一步：專案名稱與聯絡窗口 →'
+      nextLabel: '下一步 →'
     },
 
     /* ---- OCR 快速驗測檢核（Fast-Track） ---- */
@@ -342,7 +342,7 @@ window.FLOW = {
       title: '作業流程與效益說明（一般需求申請表）',
       desc: '',
       next: 'start',
-      nextLabel: '下一步：專案名稱與聯絡窗口 →',
+      nextLabel: '下一步 →',
       sections: [
         {
           key: 'who', label: '人', title: '需求使用者與工作職掌',
@@ -382,7 +382,7 @@ window.FLOW = {
       title: '系統與個資檢核',
       desc: '',
       next: 'out_propose',
-      nextLabel: '下一步：專案名稱與聯絡窗口 →',
+      nextLabel: '下一步 →',
       fields: [
         {
           key: 'hasSys', label: '需要架設或串接現有系統嗎？', type: 'radio', required: true,

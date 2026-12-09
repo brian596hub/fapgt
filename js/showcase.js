@@ -29,7 +29,7 @@
       });
       view.querySelectorAll('button, [role="checkbox"], [data-opt]').forEach(el => {
         const act = el.dataset?.act || '';
-        const keepActs = ['home', 'back', 'next', 'copy-page-id', 'v3-scroll-to', 'pptx-preview-draft', 'pptx-blank-template', 'download-pptx', 'download-bundle', 'print', 'toggle-w-stage', 'toggle-all-w-stages', 'open-flow-inspector'];
+        const keepActs = ['home', 'back', 'next', 'copy-page-id', 'v3-scroll-to', 'pptx-preview-draft', 'pptx-blank-template', 'download-pptx', 'download-bundle', 'print', 'toggle-w-stage', 'toggle-all-w-stages', 'toggle-sec-collapse', 'toggle-all-sec', 'open-flow-inspector'];
         if (keepActs.includes(act) || el.closest('.result-actions') || el.classList.contains('v5-top-home-btn')) return;
         if (el.tagName === 'BUTTON') {
           el.setAttribute('data-demo-was-disabled', el.disabled ? '1' : '0');

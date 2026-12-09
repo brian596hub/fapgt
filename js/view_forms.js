@@ -28,10 +28,7 @@
     const stepTitle = curStepNode ? (curStepNode.title || '填寫階段') : '初始階段';
     const shortStep = stepTitle.length > 18 ? stepTitle.slice(0, 18) + '…' : stepTitle;
     const savedTime = fmtTime(S.updatedAt);
-    const resumeMeta = [
-      savedTime ? `自動暫存 ${savedTime}` : '',
-      pName || shortStep
-    ].filter(Boolean).join(' ・ ');
+    const resumeMeta = savedTime ? `自動暫存 ${savedTime}` : '';
     return `<div class="hero v5-hero">
       <div class="eyebrow">智能金融處｜AI專案提案導引</div>
       <h1>這項工作適合用 AI 協助嗎？</h1>
@@ -64,7 +61,7 @@
     let recTitle = '請依序點選左側 3 題';
     let recDesc = '選完後會自動顯示推薦方案。';
     let targetAction = '';
-    let btnText = '請依序完成上方選項以繼續';
+    let btnText = '下一步 →';
     let canProceed = false;
     let drawioAlertHtml = '';
 
@@ -102,7 +99,7 @@
               <div>1. 整理預計提供的標準化 FAQ 問答清冊（Excel）<br>2. 逕洽資訊總部 IT 確認富幫手申請、建置及驗測方式</div>
             </div>`;
             targetAction = 'go_out_faq';
-            btnText = '完成評估，查看完整指引 ➔';
+            btnText = '下一步 →';
             canProceed = true;
           } else if (userScope === 'all' && (docType === 'docs_multi' || docType === 'docs_with_web') && platform === 'fubon_teams') {
             recTitle = '推薦方案：KM2.0 需求評估表';
@@ -111,35 +108,35 @@
               : '因包含長篇規章或手冊，需掛載進 KM2.0 檢索模型後再介接富幫手。後續需填：文件清單、使用角色與效益；產出：KM2.0 需求評估表（仍須送智金處評估）。';
             drawioAlertHtml = webAlertHtml;
             targetAction = 'go_km_benefit';
-            btnText = '確認方案，繼續填寫文件與效益 ➔';
+            btnText = '下一步 →';
             canProceed = true;
           } else if (userScope === 'all' && platform === 'km_platform') {
             recTitle = '推薦方案：KM2.0 需求評估表';
             recDesc = '全行於 KM 知識檢索平台使用。後續需填：文件清單、使用角色與效益；產出：KM2.0 需求評估表（仍須送智金處評估）。';
             drawioAlertHtml = webAlertHtml;
             targetAction = 'go_km_benefit';
-            btnText = '確認方案，繼續填寫文件與效益 ➔';
+            btnText = '下一步 →';
             canProceed = true;
           } else if (userScope === 'dept' && platform === 'km_platform') {
             recTitle = '推薦方案：KM2.0 需求評估表（特定同仁專用）';
             recDesc = '於 KM 知識檢索平台設定專用權限。後續需填：文件清單（含文件管理者、誰可以看到與更新頻率）、使用角色與效益；產出：KM2.0 需求評估表（須送智金處評估）。';
             drawioAlertHtml = `<div class="km-decision-alert info"><b>送案受理提醒</b>：本案為特定同仁專用，送件後將由智能金融處確認由對應科別評估受理。</div>` + webAlertHtml;
             targetAction = 'go_km_benefit';
-            btnText = '確認方案，繼續填寫文件與效益 ➔';
+            btnText = '下一步 →';
             canProceed = true;
           } else if (userScope === 'dept' && platform === 'dept_teams') {
             recTitle = '推薦方案：KM2.0 需求評估表（專用 TEAMS）';
             recDesc = '掛載於處部專屬 TEAMS 頻道，需進行通道介接與權限控管。後續需填：文件清單、使用角色與效益；產出：KM2.0 需求評估表（須送智金處評估）。';
             drawioAlertHtml = `<div class="km-decision-alert warn">⚠ <b>權限與系統串接提醒</b>：後續需另行提報權限設計與系統串接。</div>` + webAlertHtml;
             targetAction = 'go_km_benefit';
-            btnText = '確認方案，繼續填寫文件與效益 ➔';
+            btnText = '下一步 →';
             canProceed = true;
           } else if (userScope === 'dept' && platform === 'core_sys') {
             recTitle = '推薦方案：KM2.0 需求評估表（嵌入行內系統）';
             recDesc = '嵌入既有核心作業系統並透過 API 串接。後續需填：文件清單、使用角色與效益；產出：KM2.0 需求評估表（須送智金處評估）。';
             drawioAlertHtml = `<div class="km-decision-alert warn">⚠ <b>權限與系統串接提醒</b>：後續需另行提報權限設計與系統串接。</div>` + webAlertHtml;
             targetAction = 'go_km_benefit';
-            btnText = '確認方案，繼續填寫文件與效益 ➔';
+            btnText = '下一步 →';
             canProceed = true;
           } else if (platform === 'other') {
             const customName = platformOther.trim();
@@ -147,13 +144,8 @@
             recDesc = `預計介接自訂入口${customName ? `「${customName}」` : ''}。後續需填：文件清單、使用角色與效益；產出：KM2.0 需求評估表（須送智金處評估）。`;
             drawioAlertHtml = `<div class="km-decision-alert warn">⚠ <b>權限與系統串接提醒</b>：後續需另行提報權限設計與系統串接。</div>` + webAlertHtml;
             targetAction = 'go_km_benefit';
-            if (customName) {
-              btnText = '確認方案，繼續填寫文件與效益 ➔';
-              canProceed = true;
-            } else {
-              btnText = '請先於上方填寫自訂介面名稱';
-              canProceed = false;
-            }
+            btnText = '下一步 →';
+            canProceed = Boolean(customName);
           }
         }
       }
@@ -254,7 +246,7 @@
             `}
           </div>
 
-          <div class="field km-platform-other" id="kmPlatformOtherField" ${platform === 'other' ? '' : 'hidden'} style="margin-top:14px;background:#f8fafc;padding:14px 16px;border-radius:8px;border:1px solid #cbd5e1">
+          <div class="field km-platform-other" id="kmPlatformOtherField" ${platform === 'other' ? '' : 'hidden'} style="margin-top:14px;background:#f7f6f3;padding:14px 16px;border-radius:8px;border:1px solid #e5e3df">
             <label class="lbl" for="kmPlatformOtherInput" style="font-weight:600;color:#1e293b">其他使用入口介面名稱<span class="req">*</span></label>
             <input id="kmPlatformOtherInput" type="text" value="${esc(platformOther)}" placeholder="例：客訴管理專用系統">
             <div class="field-example">範例：客訴管理專用系統、理賠自動化工作站、行動業務平板 App</div>
@@ -733,30 +725,24 @@
     })() : '';
 
     let guideHtml = '';
-    let nextBtnLabel = '下一步：進入評估 →';
+    const nextBtnLabel = '下一步 →';
     let disableNext = false;
 
     if (selected.length === 0) {
       guideHtml = '';
-      nextBtnLabel = '請點選場景 →';
       disableNext = true;
     } else if (selected.length === 1) {
       const opt = node.options.find(o => o.id === selected[0]) || {};
       if (opt.id === 'km') {
         guideHtml = `<div class="notice tip" id="scenarioNotice"><b>✓ ${esc(opt.label)}</b>：下一步回答 3 題，判斷知識庫方案。</div>`;
-        nextBtnLabel = '下一步：知識檢索評估 →';
       } else if (opt.id === 'ocr') {
         guideHtml = `<div class="notice tip" id="scenarioNotice"><b>✓ ${esc(opt.label)}</b>：下一步填寫文件規格與傳遞路徑。</div>`;
-        nextBtnLabel = '下一步：文件辨識快速申請 →';
       } else if (opt.id === 'call') {
         guideHtml = `<div class="notice tip" id="scenarioNotice"><b>✓ 專責窗口：</b>請洽「作服總部 作業智能規劃科」辦理，免填本系統提案表。</div>`;
-        nextBtnLabel = '查看辦理方式 →';
       } else if (opt.id === 'unknown') {
         guideHtml = `<div class="notice tip" id="scenarioNotice">將引導聯繫窗口協助評估，或改填一般需求申請表。</div>`;
-        nextBtnLabel = '查看諮詢窗口 →';
       } else {
         guideHtml = `<div class="notice tip" id="scenarioNotice"><b>✓ ${esc(opt.label)}</b>：下一步填寫作業流程與效益。</div>`;
-        nextBtnLabel = '下一步：一般需求申請表 →';
       }
     } else {
       const selectedOpts = node.options.filter(o => selected.includes(o.id));
@@ -768,7 +754,6 @@
           ${lostFast.length ? `<br>提醒：「${esc(lostFast.join('、'))}」需單選才能走快速通道。` : ''}
         </div>
       `;
-      nextBtnLabel = `下一步：一般需求申請表（複合型） →`;
     }
 
     return head(node) +
@@ -1052,7 +1037,7 @@
           </div>
         </details>${navBar(null, {
           right: sel && actionable.some(o => o.id === sel)
-            ? `<button type="button" class="btn btn-primary" data-opt="${esc(sel)}">繼續下一步 →</button>`
+            ? `<button type="button" class="btn btn-primary" data-opt="${esc(sel)}">下一步 →</button>`
             : ''
         })}`;
     }
@@ -1084,7 +1069,7 @@
     }
     const selOpt = sel ? (node.options || []).find(o => o.id === sel && !o.disabled) : null;
     return head(node) + unsureContextHtml + body + navBar(null, {
-      right: selOpt ? `<button type="button" class="btn btn-primary" data-opt="${esc(selOpt.id)}">繼續下一步 →</button>` : ''
+      right: selOpt ? `<button type="button" class="btn btn-primary" data-opt="${esc(selOpt.id)}">下一步 →</button>` : ''
     });
   }
 
@@ -1292,7 +1277,7 @@
       return `<div class="benefit-card pro-benefit-card ${isDone ? 'is-done' : ''}" data-benefit-card="${i}">
         <div class="pro-benefit-head">
           <div class="pro-benefit-title-row" style="flex:1">
-            <span class="ocr-gs-num">${isDone ? '✓' : (i + 1)}</span>
+            <span class="ocr-gs-num">${isDone ? '✓' : `#${i + 1}`}</span>
             <textarea class="auto-grow-ta pro-benefit-task-input" rows="1" data-b="${i}" data-bk="task" placeholder="工作項目 #${i + 1}（例：文件登打與覆核、早報資料彙整）" aria-label="第 ${i + 1} 項工作內容">${esc(b.task || '')}</textarea>
           </div>
           <div class="pro-benefit-head-right">

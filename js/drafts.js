@@ -280,8 +280,8 @@
               <div class="draft-progress-bar"><div class="draft-progress-fill" style="width:${Math.min(100, Math.max(0, Number(it.progressPct) || 0))}%"></div></div>
               <div class="draft-item-actions">
                 ${active ? '' : `<button type="button" class="btn btn-primary" data-draft-act="switch" data-draft-id="${CORE.esc(it.id)}">切換至此草稿</button>`}
-                <button type="button" class="btn btn-secondary" data-draft-act="rename" data-draft-id="${CORE.esc(it.id)}">改名</button>
-                <button type="button" class="btn btn-secondary" data-draft-act="duplicate" data-draft-id="${CORE.esc(it.id)}">複製一份</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-draft-act="rename" data-draft-id="${CORE.esc(it.id)}">改名</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-draft-act="duplicate" data-draft-id="${CORE.esc(it.id)}">複製一份</button>
                 <button type="button" class="btn btn-ghost danger" data-draft-act="delete" data-draft-id="${CORE.esc(it.id)}">刪除</button>
               </div>
             </div>`;

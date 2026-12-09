@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AI專案提案導引 營運工具 — 離線提案彙整與維護中心</title>
-  <link rel="stylesheet" href="css/style.css?v=20261208-v500">
-  <link rel="stylesheet" href="css/notion-theme.css?v=20261208-v500">
+  <link rel="stylesheet" href="css/style.css?v=20261208-v518">
+  <link rel="stylesheet" href="css/notion-theme.css?v=20261208-v518">
   <style>
     body { background: var(--sidebar-bg); color: var(--ink); margin: 0; }
     .admin-shell { max-width: 1080px; margin: 0 auto; padding: 24px 20px 60px; }
@@ -152,12 +152,12 @@
     <section class="admin-panel" id="tab-projects" role="tabpanel" hidden>
       <h2 style="margin:0 0 6px;font-size:17px">免寫程式更新「既有專案名稱名單」</h2>
       <p style="margin:0 0 14px;font-size:13.5px;color:#787671">
-        從 Excel 直接複製「專案名稱」（或「專案名稱、單位、年度」三欄）貼到左側，系統會自動去重並產生新版 <code>existing_projects.js</code>，如需在受權限保護的內部版本使用，下載後覆蓋 <code>js/existing_projects.js</code> 即可生效。
+        從 Excel 直接複製「專案名稱」（或「專案名稱、單位、年度」三欄）貼到左側，系統會自動去重並產生新版 <code>existing_projects.js</code>，下載後直接覆蓋 <code>js/existing_projects.js</code> 即可生效。
       </p>
       <div class="maint-grid">
         <div>
           <label for="projectsRawInput" style="display:block;font-weight:600;font-size:13.5px;margin-bottom:6px">貼上名單（一行一筆；支援 Excel 三欄貼上或「｜」分隔）</label>
-          <textarea id="projectsRawInput" class="code-box" placeholder="例如：&#10;示範專案 A&#9;示範單位&#9;2025&#10;示範專案 B｜示範單位｜2025"></textarea>
+          <textarea id="projectsRawInput" class="code-box" placeholder="例如：&#10;授信人員 徵審報告智能生成&#9;個金徵審處&#9;2025&#10;放款經辦 產權謄本文件辨識｜作業服務總部｜2025"></textarea>
           <div class="admin-actions">
             <button type="button" class="btn btn-secondary btn-sm" id="btnLoadCurrentProjects">載入目前系統名單</button>
             <button type="button" class="btn btn-primary btn-sm" id="btnGenerateProjectsJs">產生新版 existing_projects.js</button>
@@ -199,9 +199,9 @@
   <div class="toast" id="toast" hidden></div>
 
   <script src="js/jszip.min.js"></script>
-  <script src="js/existing_projects.js?v=20261208-v500"></script>
-  <script src="js/config.js?v=20261208-v500"></script>
-  <script src="js/xlsx_writer.js?v=20261208-v500"></script>
-  <script src="js/admin.js?v=20261208-v500"></script>
+  <script src="js/existing_projects.js?v=20261208-v518"></script>
+  <script src="js/config.js?v=20261208-v518"></script>
+  <script src="js/xlsx_writer.js?v=20261208-v518"></script>
+  <script src="js/admin.js?v=20261208-v518"></script>
 </body>
 </html>

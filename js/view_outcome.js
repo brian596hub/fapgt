@@ -227,10 +227,10 @@
     ]);
     const isDirectReferral = noPptOutcomes.has(id);
     const downloadLabel = node.kind === 'FAST_OCR'
-      ? (S.ocr.isExpansion === '是' ? '⬇ 下載《OCR既有案件擴充申請表》（.pptx 橫式）' : '⬇ 下載《OCR案件申請表》（.pptx 橫式）')
+      ? (S.ocr.isExpansion === '是' ? '⬇ 下載 OCR 擴充申請表 (.pptx)' : '⬇ 下載 OCR 案件申請表 (.pptx)')
       : (id === 'out_km_interview' || id === 'out_km2g' || node.kind === 'KM_EVALUATION')
-        ? '⬇ 下載《KM2.0 需求評估表》（.pptx 橫式）'
-        : '⬇ 下載《一般需求申請表》（.pptx 橫式）';
+        ? '⬇ 下載 KM2.0 需求評估表 (.pptx)'
+        : '⬇ 下載提案簡報 (.pptx)';
     const tr = trail();
     const rows = resultRows(d, node);
     // 轉介類結果頁不收基本資料，不顯示聯絡欄位與系統/個資判斷，避免出現「（未填）」
@@ -253,7 +253,7 @@
           <div class="result-steps-card-head">接下來怎麼做</div>
           <ol class="result-steps-compact result-steps-h">
             <li><div><b>下載並完成簽核</b><div style="font-size:12px;color:var(--muted)">下載《${formDocName}》PPTX，依單位流程簽核。</div></div></li>
-            <li><div><b>備妥樣本送智金處</b><div style="font-size:12px;color:var(--muted);margin-top:2px">送件先附 <b>5 份樣本</b>（派案後寄給窗口），核准後補齊 <b>30 份</b>。</div></div></li>
+            <li><div><b>備妥樣本送智金處</b><div style="font-size:12px;color:var(--muted);margin-top:2px">送件前先備妥 <b>5 份樣本</b>（派案後寄給窗口），核准後補齊 <b>30 份</b>。</div></div></li>
           </ol>
         </section>
       `;
@@ -269,23 +269,46 @@
     }
 
     let confirmRowsHtml = '';  // 下方 IIFE 填入，放進「您填寫的內容」收合區
-    return `<div class="result-page k-${node.kind}">
-      <!-- 頂部精簡結論列 (Header Bar) -->
-      <header class="result-header-bar">
-        <div class="result-header-title">
+    const ocrQuickNoteHtml = node.kind === 'FAST_OCR'
+      ? `<div class="v5-result-ocr-note">
+          <span><strong>OCR 送案提醒：</strong>送件前每種文件須先備妥至少 <b>5 份代表性樣本</b>（派案後寄給負責窗口，核准後補齊 <b>30 份</b>），可搭配</span>
+          <a class="btn-link" href="OCR自我檢核暨驗測表_空白.xlsx" download="OCR自我檢核暨驗測表_空白.xlsx">⬇ 下載官方 Excel 檢核表範本</a>
+        </div>`
+      : '';
+    return `<div class="result-page v5-result-page k-${node.kind}">
+      <!-- 第 1 層｜結論與統一行動區 -->
+      <section class="v5-result-hero">
+        <div class="v5-result-hero-head">
           <div class="eyebrow">STEP ${visibleStep(node)}｜結果建議</div>
           <h2 id="result-conclusion" class="result-conclusion">${esc(node.title)}${pendingTag(node.pending)}</h2>
-          ${(!isDirectReferral || S.form.projectName) ? `<div class="result-project-pill">專案名稱：<strong>${esc(S.form.projectName || '未命名專案')}</strong></div>` : ''}
         </div>
+
+        <div class="v5-result-meta-strip">
+          ${(!isDirectReferral || S.form.projectName) ? `<div class="v5-result-meta-item"><span>專案名稱</span><b>${esc(S.form.projectName || '未命名專案')}</b></div>` : ''}
+          ${d.route ? `<div class="v5-result-meta-item"><span>建議辦理方式</span><b>${esc(d.route)}</b></div>` : ''}
+          ${node.unit && node.unit !== '—' ? `<div class="v5-result-meta-item"><span>建議受理單位</span><b>${esc(node.unit)}</b></div>` : ''}
+          ${node.tools ? `<div class="v5-result-meta-item"><span>行內現成可用工具</span><b>${node.tools.map(esc).join('、')}</b></div>` : ''}
+        </div>
+
+        ${summaryText ? `<div class="result-summary-box"><p style="margin:0">${esc(summaryText)}</p></div>` : ''}
+
         ${isDirectReferral ? '' : `
-          <div class="result-header-action">
-            <button class="btn btn-accent btn-lg result-download" data-act="pptx" type="button" title="供主管審閱與會議報告使用">${downloadLabel}</button>
-            <div class="help" style="margin:2px 0 6px;font-size:11.5px;color:#475569">▲ <b>主管簽核／報告用</b>（單獨簡報）；寄給智金處／營運彙整請下載下方 <b>.zip 送案完整包</b></div>
-            <button class="btn btn-secondary btn-sm result-report-btn" data-act="proposal-report-mailto" type="button" title="帶入標準信件草稿，開啟後請手動夾帶 .zip 送案完整包">✉ 開啟 Outlook 寄送窗口（請附 .zip）</button>
-            ${F.integrations?.proposalReportWebhookUrl ? '<div class="help" style="margin-top:4px">下載簡報時將同步留存提案摘要供智金處統計分析。</div>' : ''}
+          <div class="v5-result-action-bar" id="v5ResultActionBar">
+            <div class="v5-result-action-primary">
+              <button class="btn btn-primary btn-lg result-download" data-act="pptx" type="button" title="供主管審閱與會議報告使用">${downloadLabel}</button>
+              <span id="v5ResultBundleSlot" class="v5-result-bundle-slot"></span>
+              <button class="btn btn-secondary result-report-btn" data-act="proposal-report-mailto" type="button" title="帶入標準信件草稿，開啟後請手動夾帶 .zip 送案完整包">✉ 開啟 Outlook 寄送</button>
+            </div>
+            <div class="v5-result-action-hint">
+              <span>主管簽核／報告用 <code>.pptx</code>；正式寄送智金處或營運彙整建議下載 <code>.zip</code> 送案完整包（含簡報、續編草稿 <code>.json</code> 與一頁摘要）。${F.integrations?.proposalReportWebhookUrl ? '下載簡報時將同步留存提案摘要。' : ''}</span>
+              <span id="v5ResultExtraToolsSlot" class="v5-result-extra-tools"></span>
+            </div>
+            ${ocrQuickNoteHtml}
           </div>
         `}
-      </header>
+
+        ${faqSop || extra ? `<div class="result-core-output">${faqSop}${extra}</div>` : ''}
+      </section>
 
       ${(() => {
         if (isDirectReferral) return '';
@@ -344,21 +367,99 @@
               <button type="button" class="btn-link" data-act="v3-jump-edit" data-target="${pendingList.some(x => x.includes('窗口')) ? 'start' : workEditNode}">補充</button>
             </div>` : ''}
           </div>`;
-        return '';
+
+        // v5.0.11：結果頁成品一頁視覺預覽卡（免開 PowerPoint 即可當場核對封面、核心方案與效益大數字）
+        const unitLabel = [S.form.division, S.form.dept, S.form.section].filter(Boolean).join('／') || '未填提案單位';
+        const targetUsersLabel = S.form.useSameUnit === 'all'
+          ? '全行使用'
+          : (S.form.useSameUnit === 'no'
+            ? ((S.form.useUnits || []).map(u => u.unit).filter(Boolean).join('、') || '跨單位使用')
+            : '提案單位自用');
+        let scopePreviewHtml = '';
+        if (node.kind === 'FAST_OCR') {
+          if (S.ocr.isExpansion === '是') {
+            scopePreviewHtml = `<div class="v5-sp-line"><strong>擴充類型：</strong>${esc(S.ocr.expansionMode === 'cross_unit' ? '跨單位共用擴充' : '既有案件擴充')}</div>
+              <div class="v5-sp-line"><strong>前案編號：</strong>${esc(S.ocr.previousCaseNo || '待補')}</div>`;
+          } else {
+            const allNamedDocs = (S.ocr.docs || []).filter(x => (x.name || '').trim());
+            const validDocs = allNamedDocs.filter(docPass);
+            const excludedCount = allNamedDocs.length - validDocs.length;
+            const topDocs = validDocs.slice(0, 4);
+            scopePreviewHtml = topDocs.length
+              ? `<ul class="v5-sp-list">${topDocs.map((doc, di) => `<li><span>${di + 1}. ${esc(doc.name)}</span>${doc.volume ? `<small>${esc(doc.volume)}件/月</small>` : ''}</li>`).join('')}${validDocs.length > 4 ? `<li class="v5-sp-more">…等共 ${validDocs.length} 種合格文件</li>` : ''}${excludedCount > 0 ? `<li class="v5-sp-more">（另有 ${excludedCount} 種未通過快篩，未列入送案）</li>` : ''}</ul>`
+              : '<div class="v5-sp-empty">待補充合格辨識文件</div>';
+          }
+        } else if (S.history.includes('km_benefit')) {
+          const validKm = (S.kmDocuments || []).filter(x => (x.name || '').trim());
+          const topKm = validKm.slice(0, 4);
+          scopePreviewHtml = topKm.length
+            ? `<ul class="v5-sp-list">${topKm.map((doc, di) => `<li><span>${di + 1}. ${esc(doc.name)}</span>${doc.location ? `<small>${esc(doc.location)}</small>` : ''}</li>`).join('')}${validKm.length > 4 ? `<li class="v5-sp-more">…等共 ${validKm.length} 份檢索文件</li>` : ''}</ul>`
+            : '<div class="v5-sp-empty">待補充檢索文件</div>';
+        } else {
+          const validSt = (S.workflowSteps || []).filter(s => (s.name || '').trim());
+          const topSt = validSt.slice(0, 4);
+          scopePreviewHtml = topSt.length
+            ? `<ul class="v5-sp-list">${topSt.map((st, si) => {
+                const tag = st.stage === 'asis_only' ? '<em class="is-omit">省略</em>' : (st.isAiAssisted ? '<em class="is-ai">AI 協助</em>' : '<em class="is-keep">現況</em>');
+                return `<li><span>2.${si + 1} ${esc(st.name)}</span>${tag}</li>`;
+              }).join('')}${validSt.length > 4 ? `<li class="v5-sp-more">…等共 ${validSt.length} 個主線步驟</li>` : ''}</ul>`
+            : `<div class="v5-sp-empty">${esc(workDesc)}</div>`;
+        }
+
+        let kpiMain = '質化改善';
+        let kpiSub = (S.form.benefit || '').trim() ? `${S.form.benefit.trim().slice(0, 46)}${S.form.benefit.trim().length > 46 ? '…' : ''}` : '尚無量化數字';
+        if (node.kind === 'FAST_OCR' && S.ocr.isExpansion === '是') {
+          kpiMain = 'OCR 擴充效益';
+          kpiSub = ocrExpansionFteText();
+        } else if (totC.validRows) {
+          kpiMain = `${fmtN(totC.totalFte, 2)} FTE`;
+          kpiSub = `每月省約 ${fmtN(totC.totalMonthly)} 小時（年約 ${fmtN(totC.totalYearly, 0)} 小時）${oYearly > 0 ? `＋委外年省 $${oYearly.toLocaleString('en-US')}` : ''}`;
+        } else if (oYearly > 0) {
+          kpiMain = `$${oYearly.toLocaleString('en-US')}`;
+          kpiSub = '預估委外費用年節省';
+        }
+
+        return `
+          <section class="v5-slide-preview-card" aria-label="提案成品濃縮預覽">
+            <div class="v5-slide-preview-head">
+              <div class="v5-slide-preview-title">
+                <span class="v5-sp-badge">簡報預覽</span>
+                <strong>${esc(S.form.projectName || '未命名專案')}</strong>
+                ${d.route ? `<span class="v5-sp-route">${esc(d.route)}</span>` : ''}
+              </div>
+              <div class="v5-slide-preview-links">
+                <button type="button" class="btn-link" data-act="v3-jump-edit" data-target="start">修改封面</button>
+                <span class="v5-stat-sep">｜</span>
+                <button type="button" class="btn-link" data-act="v3-jump-edit" data-target="${workEditNode}">修改需求</button>
+              </div>
+            </div>
+            <div class="v5-slide-preview-grid">
+              <div class="v5-sp-col">
+                <div class="v5-sp-col-label">提案背景與對象</div>
+                <div class="v5-sp-line"><strong>單位：</strong>${esc(unitLabel)}</div>
+                <div class="v5-sp-line"><strong>窗口：</strong>${esc(S.form.name || '未填')}${S.form.ext ? `（${esc(S.form.ext)}）` : ''}</div>
+                <div class="v5-sp-line"><strong>對象：</strong>${esc(targetUsersLabel)}</div>
+                ${(S.form.projectGoal || '').trim() ? `<div class="v5-sp-line v5-sp-goal"><strong>目標：</strong>${esc(S.form.projectGoal.trim())}</div>` : ''}
+              </div>
+              <div class="v5-sp-col">
+                <div class="v5-sp-col-label">${node.kind === 'FAST_OCR' ? 'OCR 辨識範圍' : (S.history.includes('km_benefit') ? '知識檢索範圍' : '核心流程與 AI 介入')}</div>
+                ${scopePreviewHtml}
+              </div>
+              <div class="v5-sp-col is-kpi">
+                <div class="v5-sp-col-label">預估核心效益</div>
+                <div class="v5-sp-kpi-val">${esc(kpiMain)}</div>
+                <div class="v5-sp-kpi-sub">${esc(kpiSub)}</div>
+              </div>
+            </div>
+          </section>`;
       })()}
 
-      <!-- 單欄：辦理窗口（結論）→ 說明 → 其他去向 → 接下來怎麼做 → 收合的填寫內容 -->
+      <!-- 第 2 層｜接下來怎麼做 ＋ 第 3 層｜次要資訊全部折疊 -->
       <div class="result-flow">
-        ${d.route || (node.unit && node.unit !== '—') || node.tools ? `<div class="result-route-line">
-          ${d.route ? `<div><span>建議辦理方式</span><b>${esc(d.route)}</b></div>` : ''}
-          ${node.unit && node.unit !== '—' ? `<div><span>建議受理單位</span><b>${esc(node.unit)}</b></div>` : ''}
-          ${node.tools ? `<div><span>行內現成可用工具</span><b>${node.tools.map(esc).join('、')}</b></div>` : ''}
-        </div>` : ''}
-        ${summaryText ? `<div class="result-summary-box"><p style="margin:0">${esc(summaryText)}</p></div>` : ''}
-        ${faqSop || extra ? `<div class="result-core-output">${faqSop}${extra}</div>` : ''}
         ${stepsCardHtml}
+        <div class="v5-result-accordions" id="v5ResultAccordions">
           <details class="result-record result-filled">
-            <summary>${isDirectReferral ? '剛剛填寫的評估紀錄（點擊展開查閱）' : '您填寫的內容（點擊展開核對，需調整可點「修改」）'}</summary>
+            <summary>${isDirectReferral ? '剛剛填寫的評估紀錄（點擊展開查閱）' : '您填寫的內容核對（點擊展開，需調整可點「修改」）'}</summary>
             <div class="result-record-body">
               ${confirmRowsHtml}
               ${ocrDetailHtml}
@@ -372,14 +473,13 @@
               ${otherRows.length ? `<h4 class="result-record-subtitle">系統、個資與預算</h4><dl class="kv">${otherRows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>` : ''}
             </div>
           </details>
-        ${flowDetails}
-      </div>
-      <div class="nav result-nav">
-        ${id === 'out_unclear' && d.w ? '<span></span>' /* 內文已有「回到人事時地物繼續補充」 */ : '<button class="btn btn-ghost" data-act="back" type="button">← 上一步修改</button>'}
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-secondary" data-act="new-proposal" type="button" title="保留本案草稿於草稿匣，直接開始填寫另一筆新提案">＋ 新增另一筆提案（保留本案）</button>
-          <button class="btn btn-ghost result-restart" data-act="reevaluate" type="button">清除並重填本案</button>
+          ${flowDetails}
         </div>
+      </div>
+
+      <div class="nav result-nav">
+        ${id === 'out_unclear' && d.w ? '<span></span>' : '<button class="btn btn-ghost" data-act="back" type="button">← 返回修改</button>'}
+        <button class="btn btn-secondary" data-act="new-proposal" type="button" title="保留本案草稿於草稿匣，直接開始填寫另一筆新提案">＋ 開始新提案</button>
       </div>
     </div>`;
   }
@@ -388,10 +488,13 @@
     const pending = e.docs.filter(doc => !e.pass.includes(doc));
     const costInfo = totalOcrCost();
     const hasCost = costInfo.hasData;
-    return `<div class="table-wrap"><table class="ocr-table"><thead><tr style="background:#f1f5f9"><th>順序</th><th>文件名稱</th><th>串接系統與儲存位置（A ➔ B1/B2 ➔ C ➔ D）</th><th>每月件數</th><th>每份辨識參考成本</th><th>擷取欄位字體</th><th>文件清晰</th><th>複雜度</th><th>初篩判定</th></tr></thead><tbody>
+    return `<div class="table-wrap"><table class="ocr-table"><thead><tr style="background:#f1f5f9"><th>順序</th><th>文件名稱</th><th>串接系統與儲存位置（A ➔ B1/B2 ➔ C ➔ D）</th><th>每月件數</th><th>每份辨識參考成本</th><th>預計辨識秒數</th><th>擷取欄位字體</th><th>文件清晰</th><th>複雜度</th><th>初篩判定</th></tr></thead><tbody>
       ${e.pass.map(x => {
         const u = ocrDocUnitCost(x);
-        return `<tr><td>${S.ocr.docs.indexOf(x) + 1}</td><td>${esc(x.name)}</td><td style="font-size:12px;line-height:1.45">${esc(ocrDocSystemSummary(x))}</td><td>${esc(x.volume)} 件/月</td><td>${u > 0 ? `$${fmtN(u, 0)} 元／份（月估 $${fmtN(Math.round(u * Number(x.volume)), 0)} 元）` : '待驗測評估（未填頁數／單價）'}</td><td>${esc(x.printed)}</td><td>${esc(x.clear)}</td><td>${esc(x.complexity)}</td><td>✓ 符合適用</td></tr>`;
+        const secTxt = String(x.expectedSeconds ?? '').trim() !== '' && Number.isFinite(Number(x.expectedSeconds))
+          ? `${fmtN(Number(x.expectedSeconds), 1)} 秒／份`
+          : '—';
+        return `<tr><td>${S.ocr.docs.indexOf(x) + 1}</td><td>${esc(x.name)}</td><td style="font-size:12px;line-height:1.45">${esc(ocrDocSystemSummary(x))}</td><td>${esc(x.volume)} 件/月</td><td>${u > 0 ? `$${fmtN(u, 0)} 元／份（月估 $${fmtN(Math.round(u * Number(x.volume)), 0)} 元）` : '待驗測評估（未填頁數／單價）'}</td><td>${esc(secTxt)}</td><td>${esc(x.printed)}</td><td>${esc(x.clear)}</td><td>${esc(x.complexity)}</td><td>✓ 符合適用</td></tr>`;
       }).join('')}
       </tbody></table></div>
       <div class="notice info" style="margin-top:8px;font-size:12.5px"><b>辨識成本涵蓋範圍說明：</b>${esc(ocrCostCoverageText(costInfo))}｜系統 API 串接費用：${esc(ocrApiCostSummaryText())}</div>
@@ -411,16 +514,6 @@
       <dt>新增文件成本與串接費</dt><dd>${esc(ocrCostCoverageText(costInfo))}｜API 串接費用：${esc(ocrApiCostSummaryText())}</dd>
       <dt>FTE 效益</dt><dd>${esc(ocrExpansionFteText())}</dd>
     </dl>${excludedNew.length ? `<div class="notice warn" style="margin-top:8px" role="alert"><b>未列入本次擴充申請表之新增文件（共 ${excludedNew.length} 種）：</b><ul>${excludedNew.map(x => `<li>「${esc(x.name || '未命名')}」：${x.isOcr === '否' ? '非文件辨識（已排除於本次擴充申請表與成本試算外）' : '未符合成熟 OCR 快篩標準（已排除於本次擴充申請表與成本試算外）'}</li>`).join('')}</ul></div>` : ''}`;
-  }
-
-  function ocrSubmissionHtml(showDownload = true) {
-    return `<section class="ocr-submission">
-      <div class="ocr-output"><div><span class="ocr-output-kicker">步驟 1</span><h3>產出 OCR 快速申請表</h3><p>完成後請先依單位流程簽核。${F.integrations?.proposalReportWebhookUrl ? '（下載時將同步留存提案摘要供智金處統計分析）' : ''}</p></div>${showDownload ? '<button class="btn btn-accent btn-lg" data-act="pptx" type="button">⬇ 產出 OCR 快速申請表 PPTX</button>' : ''}</div>
-      <div class="ocr-checklist"><div class="ocr-checklist-head"><span class="ocr-output-kicker">步驟 2</span><h3>送案備查清單</h3></div>
-        <ol><li>本 OCR 快速技術驗測申請表 PPTX（簽核完成）</li><li>自我檢核暨驗測表（填妥欄位清單） <a class="btn btn-secondary btn-sm" href="OCR自我檢核暨驗測表_空白.xlsx" download="OCR自我檢核暨驗測表_空白.xlsx" style="text-decoration:none">⬇ 下載官方 Excel 檢核表範本</a></li><li>每種文件具代表性之樣本（填寫申請表時至少需先備妥 <b>5 份樣本</b>，派案後以信件提供予負責窗口；全案經核准後須備齊 <b>30 份</b>）</li></ol>
-        <p>提醒：樣本不可後補，送案前請確認已備妥初期檢核所需之每種至少 5 份代表性樣本。</p>
-      </div>
-    </section>`;
   }
 
   function wTableHtml() {

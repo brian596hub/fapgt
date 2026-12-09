@@ -115,7 +115,7 @@
 
     const today = new Date();
     const dateStr = `${today.getFullYear()}／${String(today.getMonth() + 1).padStart(2, '0')}／${String(today.getDate()).padStart(2, '0')}`;
-    const pName = fm.projectName || '未命名專案';
+    const pName = String(fm.projectName || '').trim() || '未命名專案';
     const deptFull = [fm.division, fm.dept, fm.section].filter(Boolean).join(' ') || '未填寫需求單位';
 
     const isExp = ocr.isExpansion === '是';
@@ -304,7 +304,7 @@
       const titleSuffix = totalS5Pages > 1 ? ` (第 ${p + 1} 頁，共 ${totalS5Pages} 頁)` : '';
       const slide5Xml = buildPptTableSlideXml(
         `2-1、OCR驗測表 (驗測所需欄位清單)${titleSuffix}`,
-        `專案名稱：${pName} ｜ 需求單位：${deptFull} ｜ 填表時至少先備妥 5 份樣本寄交窗口檢核；全案核准後備齊 30 份代表性樣本`,
+        `專案名稱：${pName} ｜ 需求單位：${deptFull} ｜ 送件前先備妥 5 份代表性樣本（派案後寄交負責窗口）；全案核准後補齊 30 份`,
         cols2,
         [h2, ...pageBatch]
       );
@@ -439,7 +439,7 @@
 
     const today = new Date();
     const dateStr = `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}`;
-    const pName = fm.projectName || '知識檢索專案';
+    const pName = String(fm.projectName || '').trim() || '知識檢索專案';
     const deptFull = [fm.division, fm.dept, fm.section].filter(Boolean).join(' ') || '未填寫需求單位';
     const tot = totalUserFte();
 
@@ -573,7 +573,7 @@
 
     const today = new Date();
     const dateStr = `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}`;
-    const pName = fm.projectName || 'AI專案需求';
+    const pName = String(fm.projectName || '').trim() || 'AI專案需求';
     const deptFull = [fm.division, fm.dept, fm.section].filter(Boolean).join(' ') || '未填寫需求單位';
     const tot = totalUserFte();
 
@@ -1061,7 +1061,7 @@
       }
 
       activeMain.forEach((s, idx) => {
-        const stepCode = `1.${seq++}`;
+        const stepCode = `2.${seq++}`;
         const pNum = painMap?.byStep?.get(s) || 0;
         if (kind === 'asis' && s.stage === 'tobe_only') {
           blocks.push({ type: 'placeholder', code: stepCode, variant: 'asis_empty', painNum: 0, weight: 1.0 });
@@ -1226,7 +1226,9 @@
             const visSteps = (p.steps || []).filter(bs => kind === 'asis' ? bs.stage !== 'tobe_only' : bs.stage !== 'asis_only');
             const rawLbl = (p.label || '').trim();
             const firstStepName = (visSteps[0]?.name || '').trim();
-            const skipParallelLbl = !rawLbl || (firstStepName && rawLbl === firstStepName);
+            const firstStepAiHelp = (visSteps[0]?.aiHelp || '').trim();
+            const promoteLabelToStep = Boolean(rawLbl && visSteps.length === 1 && !firstStepName && !firstStepAiHelp);
+            const skipParallelLbl = !rawLbl || promoteLabelToStep || (firstStepName && rawLbl === firstStepName);
             const lblH = skipParallelLbl ? 0 : Math.max(155000, Math.min(180000, Math.round(innerH * 0.22)));
             if (!skipParallelLbl) {
               pushBox({
@@ -1237,7 +1239,8 @@
             }
             const renderItems = [];
             visSteps.forEach((bs, bi) => {
-              renderItems.push({ kind: 'step', bs, bi });
+              const effBs = (promoteLabelToStep && bi === 0) ? Object.assign({}, bs, { name: rawLbl }) : bs;
+              renderItems.push({ kind: 'step', bs: effBs, bi });
               if (bs.branch && Array.isArray(bs.branch.paths) && bs.branch.paths.length) {
                 renderItems.push({ kind: 'subbranch', subBr: bs.branch });
               }
@@ -1710,7 +1713,10 @@
     const bodyRows = pageObj.rows.map(({ item: d, rowH }, idx) => {
       const bg = idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
       const seq = String(pageObj.startIdx + idx + 1);
-      const specText = `${d.volume || '—'} 件/月\n字體:${d.printed || '—'}｜清晰:${d.clear || '—'}｜複雜:${d.complexity || '—'}`;
+      const rawSec = String(d.expectedSeconds ?? '').trim();
+      const secNum = Number(rawSec);
+      const secLine = (rawSec !== '' && Number.isFinite(secNum) && secNum >= 0) ? `\n預計辨識秒數：${secNum} 秒／份` : '';
+      const specText = `${d.volume || '—'} 件/月\n字體:${d.printed || '—'}｜清晰:${d.clear || '—'}｜複雜:${d.complexity || '—'}${secLine}`;
       const uc = ocrDocUnitCost(d);
       const costText = uc > 0 && isStrictPositiveIntStr(d.volume, MAX_OCR_DOC_VOL)
         ? `${d.avgPages}頁×$${d.unitCostPerPage}＝$${fmtN(uc, 0)}/份\n月估 $${fmtN(Math.round(uc * Number(d.volume)), 0)} 元`
@@ -1968,10 +1974,13 @@
     const metaLines = [];
     if (extraMeta.channel) metaLines.push(`• 使用入口／通路：${extraMeta.channel}`);
     if (extraMeta.output) metaLines.push(`• 整體預期 AI 產出格式與內容：${extraMeta.output}`);
+    if (extraMeta.fullBenefit) metaLines.push(`• 完整質化效益說明：${extraMeta.fullBenefit}`);
     const hMerge5 = '<a:tc hMerge="1"><a:txBody><a:bodyPr/><a:lstStyle/><a:p/></a:txBody><a:tcPr/></a:tc>'.repeat(5);
     if (isLastPage && metaLines.length) {
-      metaRow = `<a:tr h="560000">
-        ${makeKmCell('入口與產出', true, 950, 'ctr', 'EFF6FF', '1E3A8A')}
+      const metaEstLines = metaLines.reduce((sum, l) => sum + Math.max(1, Math.ceil(l.length / 44)), 0);
+      const metaRowH = Math.min(1800000, Math.max(560000, metaEstLines * 220000 + 180000));
+      metaRow = `<a:tr h="${metaRowH}">
+        ${makeKmCell('補充說明', true, 950, 'ctr', 'EFF6FF', '1E3A8A')}
         <a:tc gridSpan="6"><a:txBody><a:bodyPr/><a:lstStyle/>${metaLines.map(line =>
           `<a:p><a:pPr algn="l"><a:lnSpc><a:spcPct val="105000"/></a:lnSpc></a:pPr><a:r><a:rPr sz="950" b="0"><a:solidFill><a:srgbClr val="1F2937"/></a:solidFill><a:latin typeface="微軟正黑體"/><a:ea typeface="微軟正黑體"/><a:cs typeface="微軟正黑體"/></a:rPr><a:t>${xmlEscape(line)}</a:t></a:r></a:p>`
         ).join('')}</a:txBody><a:tcPr marL="64800" marR="64800" marT="21600" marB="21600" anchor="ctr"><a:lnL w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="93C5FD"/></a:solidFill><a:prstDash val="solid"/></a:lnL><a:lnR w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="93C5FD"/></a:solidFill><a:prstDash val="solid"/></a:lnR><a:lnT w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="93C5FD"/></a:solidFill><a:prstDash val="solid"/></a:lnT><a:lnB w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="93C5FD"/></a:solidFill><a:prstDash val="solid"/></a:lnB><a:solidFill><a:srgbClr val="F8FAFC"/></a:solidFill></a:tcPr></a:tc>${hMerge5}
@@ -2407,16 +2416,16 @@
     };
     let seq = 1;
     if (branchOn && entryBr && Array.isArray(entryBr.paths) && entryBr.paths.length) {
-      pushBrLines(entryBr, `1.${seq++}`);
+      pushBrLines(entryBr, `2.${seq++}`);
     }
     (stepsArr || []).forEach(s => {
-      const code = `1.${seq++}`;
+      const code = `2.${seq++}`;
       const nm = oneLine(s.name || '');
       if (s.stage !== 'tobe_only' && nm) {
         lines.push(`${code} ${nm}`);
       }
       if (branchOn && s.branch && Array.isArray(s.branch.paths) && s.branch.paths.length) {
-        pushBrLines(s.branch, `1.${seq++}`);
+        pushBrLines(s.branch, `2.${seq++}`);
       }
     });
     return lines.join('\n');
@@ -2465,12 +2474,16 @@
       summaryRoles = `${briefLines.join('\n')}\n（※ 共 ${validRolesList.length} 類角色，完整職掌見附件《業務現況與角色職掌明細表》）`;
     }
 
+    const hasLongBenefit = String(fm.benefit || '').replace(/\s+/g, ' ').trim().length > 58;
     const needsRolesSlide = isSplitRoles;
-    const needsWorkflowSlide = typeId === 1 && (hasDetailedSteps || hasLongPain);
+    const needsWorkflowSlide = typeId === 1 && (hasDetailedSteps || hasLongPain || hasLongBenefit);
 
     let flowDesc = buildAsIsFlowDesc(S.workflowSteps, S.workflowEntryBranch);
     if (!flowDesc && fm.flow) flowDesc = fm.flow;
     if (!flowDesc) flowDesc = '待確認現行作業流程（待填寫）';
+    if (flowDesc.length > 180) {
+      flowDesc = truncatePptxText(flowDesc, 165) + '\n（※ 完整步驟詳見附件《現行流程步驟與 AI 改善方案明細表》）';
+    }
 
     const painMapForLeft = typeof computeWorkflowPainMap === 'function'
       ? computeWorkflowPainMap(S.workflowSteps || [], S.workflowEntryBranch)
@@ -2486,19 +2499,23 @@
 
     let displayPain = '待填寫現行作業痛點';
     let painDropped = 0;
+    let painTruncated = false;
     if (painBulletList.length) {
       const kept = [];
       let len = 0;
-      for (const item of painBulletList) {
-        if (kept.length > 0 && len + item.length > 220) break;
+      for (const rawItem of painBulletList) {
+        const item = rawItem.length > 90 ? (painTruncated = true, truncatePptxText(rawItem, 90)) : rawItem;
+        if (kept.length > 0 && len + item.length > 180) break;
         kept.push(item);
         len += item.length + 1;
       }
       painDropped = painBulletList.length - kept.length;
       displayPain = kept.join('\n');
-      if (painDropped > 0) {
+      if (painDropped > 0 || painTruncated) {
         const targetContName = needsWorkflowSlide ? '附件《現行流程步驟與 AI 改善方案明細表》' : '附件《業務現況與角色職掌明細表》';
-        displayPain += `\n（※ 其餘 ${painDropped} 項痛點詳見${targetContName}）`;
+        displayPain += painDropped > 0
+          ? `\n（※ 其餘 ${painDropped} 項痛點詳見${targetContName}）`
+          : `\n（※ 完整痛點全文詳見${targetContName}）`;
       }
     }
 
@@ -2606,7 +2623,7 @@
       const id = current();
       const node = N[id] || {};
       const tot = totalUserFte();
-      const pName = fm.projectName || 'AI專案需求評估';
+      const pName = String(fm.projectName || '').trim() || 'AI專案需求評估';
       const deptFull = [fm.division, fm.dept, fm.section].filter(Boolean).join(' ') || '未填寫需求單位';
       const useDeptFull = (fm.useSameUnit === 'no')
         ? [fm.useDivision, fm.useDept].filter(Boolean).join(' ')
@@ -2777,6 +2794,12 @@
       if (typeId === 3 || typeId === 4) {
         detailNotes.push(`【OCR 辨識參考成本】${ocrCostCoverageText(ocrCostPpt)}`);
         detailNotes.push(`【系統 API 串接費】${ocrApiCostSummaryText()}`);
+        const secItems = ocrQualifiedSpecDocs
+          .filter(d => String(d.expectedSeconds ?? '').trim() !== '' && Number.isFinite(Number(d.expectedSeconds)) && Number(d.expectedSeconds) >= 0)
+          .map(d => `${d.name || '文件'} ${Number(d.expectedSeconds)} 秒／份`);
+        if (secItems.length) {
+          detailNotes.push(`【預計辨識秒數】${truncatePptxText(secItems.join('；'), 65)}`);
+        }
       }
 
       // OCR 擴充案資訊補充 (D02 + 跨單位共用擴充)
@@ -2804,7 +2827,7 @@
       };
 
       const flatWfForPptx = flattenWorkflowSteps(workflowSteps, S.workflowEntryBranch).map(({ step, code, isBranch, branchCondition, branchLabel, branchKind, endsFlow }) => {
-        const normCode = String(code || '').startsWith('1.') ? String(code) : `1.${code}`;
+        const normCode = String(code || '').startsWith('2.') ? String(code) : `2.${code}`;
         return {
           ...step,
           _code: normCode,
@@ -2814,8 +2837,14 @@
             : `${step.name || `步驟 ${normCode}`}${step.stage === 'tobe_only' ? '（AI後新增）' : (step.stage === 'asis_only' ? '（AI後省略）' : '')}`
         };
       });
-      const wfExtraMeta = { channel: String(fm.channel || '').trim(), output: String(fm.output || '').trim() };
-      const wfPages = paginateWorkflowSteps(flatWfForPptx, (wfExtraMeta.channel || wfExtraMeta.output) ? 560000 : 0);
+      const fullQualBenefit = String(fm.benefit || '').replace(/\s+/g, ' ').trim();
+      const wfExtraMeta = {
+        channel: String(fm.channel || '').trim(),
+        output: String(fm.output || '').trim(),
+        fullBenefit: fullQualBenefit.length > 58 ? fullQualBenefit : ''
+      };
+      const wfExtraReserve = (wfExtraMeta.channel || wfExtraMeta.output || wfExtraMeta.fullBenefit) ? 900000 : 0;
+      const wfPages = paginateWorkflowSteps(flatWfForPptx, wfExtraReserve);
 
       // 2. 處理保留的投影片
       for (let i = 0; i < activeSlides.length; i++) {
@@ -3022,9 +3051,11 @@
               : `A→B1:${d.transferAB1 || '未填'}｜B1:${d.storageB1 || '未填'}`;
             const stage1 = `A來源:${d.sourceA || d.inputSystem || '未填'}\nA→B2:${d.transferAB2 || '未填'}｜B2:${d.storageB2 || '未填'}\n${b1Text}`;
             const stage2 = `B2→C:${d.transferB2C || '未填'}\nC→D:${d.transferCD || '未填'}\nD接收:${d.storageD || d.outputSystem || '未填'}`;
+            const rawSec = String(d.expectedSeconds ?? '').trim();
+            const secLine = (rawSec !== '' && Number.isFinite(Number(rawSec)) && Number(rawSec) >= 0) ? `\n預計辨識秒數：${Number(rawSec)} 秒／份` : '';
             return estimatePptRowHeight([
               { text: safePptCellText(d.name, 90), colW: spColW[1], sz: 900 },
-              { text: `${d.volume || '—'} 件/月\n字體:${d.printed || '—'}｜清晰:${d.clear || '—'}｜複雜:${d.complexity || '—'}`, colW: spColW[2], sz: 850 },
+              { text: `${d.volume || '—'} 件/月\n字體:${d.printed || '—'}｜清晰:${d.clear || '—'}｜複雜:${d.complexity || '—'}${secLine}`, colW: spColW[2], sz: 850 },
               { text: '2頁×$1＝$2/份\n月估 $1,000 元', colW: spColW[3], sz: 850 },
               { text: safePptCellText(stage1, 180), colW: spColW[4], sz: 850 },
               { text: safePptCellText(stage2, 180), colW: spColW[5], sz: 850 }
@@ -3096,7 +3127,11 @@
         zip.file(sp, sXml);
       }
       const blob = await zip.generateAsync({ type: 'blob' });
-      const cleanPName = (pName || 'AI專案需求').replace(/[\\/:*?"<>|]/g, '_');
+      const cleanPName = (String(pName || '').trim() || 'AI專案需求')
+        .replace(/[\\/:*?"<>|]/g, '_')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/^_+|_+$/g, '') || 'AI專案需求';
       const filename = opts.blankTemplate
         ? `AI專案提案申請表_空白範本.pptx`
         : (opts.draftPreview ? `${cleanPName}_${cfg.formType}_草稿預覽.pptx` : `${cleanPName}_${cfg.formType}.pptx`);

@@ -21,11 +21,11 @@
     const sum = CORE.computeExportSummary();
     const isOcr = node.kind === 'FAST_OCR';
     const lines = [
-      `主旨：【AI 提案送件】${sum.projectName || '未命名專案'}（${sum.dept || '提案單位'}）`,
+      `主旨：【AI 提案送件】${String(sum.projectName || '').trim() || '未命名專案'}（${sum.dept || '提案單位'}）`,
       '',
       '您好，以下為本單位整理完成的 AI 需求提案摘要，完整簡報與草稿檔詳如附件：',
       '',
-      `一、專案名稱：${sum.projectName || '未命名專案'}`,
+      `一、專案名稱：${String(sum.projectName || '').trim() || '未命名專案'}`,
       `二、提案單位：${sum.unit || '（未填）'}`,
       `三、聯絡窗口：${sum.contact || '（未填）'}`,
       `四、AI 場景分類：${sum.scenario || '一般 AI 專案需求'}`,
@@ -47,7 +47,7 @@
     );
     if (isOcr) {
       lines.push('4. OCR 待驗測文件與欄位清單（.xlsx，已依系統填寫內容預先整理）');
-      lines.push('5. 各類文件代表性樣本（填寫申請表時每種至少先備妥 5 份，核准後備齊 30 份）');
+      lines.push('5. 各類文件代表性樣本（送件前每種至少先備妥 5 份、派案後寄給負責窗口，核准後補齊 30 份）');
     }
     lines.push('', `（本通知由 ${CORE.FLOW.meta.title} ${CORE.FLOW.meta.version} 產生）`);
     return lines.join('\n');
@@ -61,10 +61,11 @@
       ? (S.ocr.newDocuments || []).filter(CORE.docPass)
       : (S.ocr?.docs || []).filter(CORE.docPass);
 
-    const docHeaders = ['順序', '文件名稱', '每月件數', '擷取欄位字體', '清晰度', '版面複雜度', '平均頁數', '參考單價/頁', '提案提供(A)', '分流儲存(B1)', '辨識暫存(B2)', 'B2→C傳輸', 'C→D取回', '最終儲存(D)'];
+    const docHeaders = ['順序', '文件名稱', '每月件數', '擷取欄位字體', '清晰度', '版面複雜度', '平均頁數', '參考單價/頁', '預計辨識秒數(秒/份)', '提案提供(A)', '分流儲存(B1)', '辨識暫存(B2)', 'B2→C傳輸', 'C→D取回', '最終儲存(D)'];
     const docRows = docs.map((d, i) => [
       i + 1, d.name || '', Number(d.volume) || d.volume || '', d.printed || '', d.clear || '',
       d.complexity || '', Number(d.avgPages) || '', Number(d.unitCostPerPage) || '',
+      String(d.expectedSeconds ?? '').trim() !== '' && Number.isFinite(Number(d.expectedSeconds)) ? Number(d.expectedSeconds) : '',
       d.sourceA || '', d.noBranchB1 ? '無' : `${d.transferAB1 || ''} / ${d.storageB1 || ''}`,
       `${d.transferAB2 || ''} / ${d.storageB2 || ''}`, d.transferB2C || '', d.transferCD || '', d.storageD || ''
     ]);
@@ -82,9 +83,9 @@
     });
 
     return window.FAPGT_XLSX.buildWorkbookBlob([
-      { name: 'OCR文件規格與串接', headers: docHeaders, rows: docRows, colWidths: [8, 22, 12, 14, 10, 12, 10, 12, 18, 20, 22, 16, 16, 20] },
+      { name: 'OCR文件規格與串接', headers: docHeaders, rows: docRows, colWidths: [8, 22, 12, 14, 10, 12, 10, 12, 18, 18, 20, 22, 16, 16, 20] },
       { name: '欲擷取欄位清單', headers: fieldHeaders, rows: fieldRows, colWidths: [22, 10, 22, 16, 18, 22, 24] }
-    ], { title: `${S.form?.projectName || 'OCR'} 驗測文件與欄位清單` });
+    ], { title: `${String(S.form?.projectName || '').trim() || 'OCR'} 驗測文件與欄位清單` });
   }
 
   async function downloadSubmissionBundle(id, node) {
@@ -128,33 +129,50 @@
 
   function renderBundleCard(id, node, view) {
     if (!node || node.type !== 'outcome' || NO_PPT_OUTCOMES.has(id)) return;
+    const bundleSlot = view.querySelector('#v5ResultBundleSlot');
+    const extraSlot = view.querySelector('#v5ResultExtraToolsSlot');
+    if (bundleSlot && !bundleSlot.querySelector('#btnDownloadBundle')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btnDownloadBundle';
+      btn.className = 'btn btn-secondary btn-lg';
+      btn.title = '含正式簡報 .pptx、續編草稿 .json、一頁式主管摘要 .html 與標準送案信件文稿';
+      btn.textContent = '📦 下載送案完整包 (.zip)';
+      btn.addEventListener('click', () => downloadSubmissionBundle(id, node));
+      bundleSlot.appendChild(btn);
+
+      if (extraSlot && !extraSlot.querySelector('#btnCopyNoticeText')) {
+        extraSlot.innerHTML = `
+          <button type="button" class="btn-link" id="btnCopyNoticeText">📋 複製送案信件</button>
+          <span aria-hidden="true">・</span>
+          <button type="button" class="btn-link" id="btnPrintExecSummary">🖨 列印一頁摘要</button>
+        `;
+        extraSlot.querySelector('#btnCopyNoticeText')?.addEventListener('click', () => {
+          CORE.copyTextToClipboard(buildNoticeText(id, node), '已複製標準送案通知文稿（可直接貼上 Outlook 或 Teams）');
+        });
+        extraSlot.querySelector('#btnPrintExecSummary')?.addEventListener('click', () => {
+          window.FAPGT_QUALITY?.printExecutiveSummary();
+        });
+      }
+      return;
+    }
+
+    // 向下相容 fallback（若外部未提供 v5 插槽）
     const grid = window.FAPGT_QUALITY?.ensureProResultContainer(view);
     if (!grid || grid.querySelector('#submissionBundleCard')) return;
-
     const isOcr = node.kind === 'FAST_OCR';
     const card = document.createElement('section');
     card.id = 'submissionBundleCard';
     card.className = 'bundle-card';
     card.innerHTML = `
-      <div class="bundle-head">
-        <h3>送案交接與營運彙整（寄給智金處請附這包）</h3>
-      </div>
-      <p class="bundle-desc"><strong>怎麼選檔案？</strong>單純給主管簽核可下載上方 <code>.pptx</code>；要<strong>正式寄給智金處或營運彙整</strong>，請直接下載此 <code>.zip</code> 完整包（內含簡報＋彙整專用 <code>.json</code> 資料檔），並於 Outlook 夾帶寄出即可免補寄。</p>
-      <div class="bundle-contents">
-        <span class="bundle-chip">主管簽核簡報 (.pptx)</span>
-        <span class="bundle-chip">營運彙整／續編資料檔 (.json)</span>
-        <span class="bundle-chip">一頁式主管摘要 (.html)</span>
-        ${isOcr ? '<span class="bundle-chip">OCR 文件與欄位清單 (.xlsx)</span>' : ''}
-        <span class="bundle-chip">標準送案信件文稿 (.txt)</span>
-      </div>
+      <div class="bundle-head"><h3>送案交接與營運彙整</h3></div>
       <div class="bundle-actions">
-        <button type="button" class="btn btn-primary" id="btnDownloadBundle">📦 下載送案完整包（.zip・送件彙整用）</button>
+        <button type="button" class="btn btn-primary" id="btnDownloadBundle">📦 下載送案完整包 (.zip)</button>
         <button type="button" class="btn btn-secondary" id="btnCopyNoticeText">📋 複製標準送案通知文稿</button>
         <button type="button" class="btn btn-secondary" id="btnPrintExecSummary">🖨 列印／存成 PDF（一頁式主管摘要）</button>
       </div>
     `;
     grid.appendChild(card);
-
     card.querySelector('#btnDownloadBundle')?.addEventListener('click', () => downloadSubmissionBundle(id, node));
     card.querySelector('#btnCopyNoticeText')?.addEventListener('click', () => {
       CORE.copyTextToClipboard(buildNoticeText(id, node), '已複製標準送案通知文稿（可直接貼上 Outlook 或 Teams）');

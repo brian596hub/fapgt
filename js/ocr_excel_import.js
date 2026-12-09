@@ -227,6 +227,8 @@
         if (map.avgPages === undefined) map.avgPages = idx;
       } else if (h.includes('參考單價') || h.includes('辨識單價')) {
         if (map.unitCostPerPage === undefined) map.unitCostPerPage = idx;
+      } else if (h.includes('預計辨識秒數') || h.includes('辨識秒數')) {
+        if (map.expectedSeconds === undefined) map.expectedSeconds = idx;
       } else if (h.includes('1.文件來源') || h.includes('文件來源A') || h.includes('串接輸入系統')) {
         if (map.inputSystem === undefined) map.inputSystem = idx;
       } else if (h.includes('4.接收儲存位置') || h.includes('接收儲存位置D') || h.includes('串接輸出系統')) {
@@ -307,6 +309,20 @@
       return { empty: false, ok: false, value: '', reason: `數值「${raw}」須為大於 0 的正整數（不可填 0 或負數）` };
     }
     return { empty: false, ok: false, value: '', reason: `內容「${raw}」不是有效的阿拉伯數字正整數` };
+  }
+
+  function parseExcelNonNegNumberCell(rawVal, maxVal = 3600) {
+    const raw = String(rawVal ?? '').trim();
+    if (!raw) return { empty: true, ok: true, value: '' };
+    const cleaned = raw.replace(/,/g, '').replace(/秒.*$/, '').trim();
+    if (/^\d+(\.\d+)?$/.test(cleaned)) {
+      const n = Number(cleaned);
+      if (Number.isFinite(n) && n >= 0 && n <= maxVal) {
+        return { empty: false, ok: true, value: String(n) };
+      }
+      return { empty: false, ok: false, value: '', reason: `數值「${raw}」超出上限（最高 ${fmtN(maxVal, 0)}）` };
+    }
+    return { empty: false, ok: false, value: '', reason: `內容「${raw}」須為 0 以上的數字` };
   }
 
   function extractOcrExcelData(sheets) {
@@ -449,6 +465,13 @@
         warnings.push(`「${statSheetTitle}」第 ${rowNum} 列（儲存格 ${costCell.coord}）「${docCell.val}」：每頁參考單價填寫「${costCell.val}」不在允許選項內（僅支援 1 或 3 元），已留白待選`);
       }
 
+      const secCell = getCell(rec, 'expectedSeconds');
+      const secParsed = parseExcelNonNegNumberCell(secCell.val, 3600);
+      const expectedSeconds = secParsed.ok ? secParsed.value : '';
+      if (!secParsed.ok) {
+        warnings.push(`「${statSheetTitle}」第 ${rowNum} 列（儲存格 ${secCell.coord}）「${docCell.val}」：預計辨識秒數${secParsed.reason}，已留白`);
+      }
+
       const inputSystem = getCell(rec, 'inputSystem').val;
       const outputSystem = getCell(rec, 'outputSystem').val;
       const transferAB2 = getCell(rec, 'transferAB2').val;
@@ -475,7 +498,7 @@
 
       const rowSignature = JSON.stringify([
         division, dept, testerName, legacySection, legacyContactName, docCell.val,
-        isOcr, volume, printed, clear, complexity, avgPages, unitCostPerPage,
+        isOcr, volume, printed, clear, complexity, avgPages, unitCostPerPage, expectedSeconds,
         inputSystem, outputSystem, transferAB2, storageB2, transferAB1, storageB1, transferB2C, transferCD
       ]);
 
@@ -495,6 +518,7 @@
         complexity,
         avgPages,
         unitCostPerPage,
+        expectedSeconds,
         inputSystem,
         outputSystem,
         transferAB2,
@@ -688,6 +712,7 @@
           complexity: r.complexity,
           avgPages: r.avgPages,
           unitCostPerPage: r.unitCostPerPage,
+          expectedSeconds: r.expectedSeconds,
           targetFields: fields.length ? fields : [blankOcrField()],
           _collapsed: true
         });
@@ -735,6 +760,7 @@
         complexity: hardestComplexity || firstNonEmpty('complexity'),
         avgPages: firstNonEmpty('avgPages'),
         unitCostPerPage: rows.some(r => r.unitCostPerPage === '3') ? '3' : firstNonEmpty('unitCostPerPage'),
+        expectedSeconds: firstNonEmpty('expectedSeconds'),
         targetFields: fields.length ? fields : [blankOcrField()],
         _collapsed: true
       }));
@@ -887,6 +913,7 @@
               <th>月處理量</th>
               <th>印刷/清晰/複雜度</th>
               <th>單面頁數/單價</th>
+              <th>預計秒數</th>
               <th>擷取欄位數</th>
             </tr>
           </thead>
@@ -899,10 +926,11 @@
                 <td>${doc.volume ? `${fmtN(doc.volume, 0)} 份` : (doc.isOcr === '是' ? '<span style="color:#b91c1c">⚠待補整數</span>' : '—')}</td>
                 <td>${[doc.printed || '—', doc.clear || '—', doc.complexity || '—'].join(' / ')}</td>
                 <td>${doc.avgPages ? `${doc.avgPages}頁` : '—'} / ${doc.unitCostPerPage ? `$${doc.unitCostPerPage}` : '—'}</td>
+                <td>${String(doc.expectedSeconds ?? '').trim() !== '' ? `${esc(doc.expectedSeconds)}秒` : '—'}</td>
                 <td>${doc.targetFields.filter(f => f.name).length} 個</td>
               </tr>
             `).join('')}
-            ${previewDocs.length > 100 ? `<tr><td colspan="7" style="text-align:center;color:#64748b">…預覽僅顯示前 100 筆，確認寫入時將完整匯入全部 ${previewDocs.length} 種文件…</td></tr>` : ''}
+            ${previewDocs.length > 100 ? `<tr><td colspan="8" style="text-align:center;color:#64748b">…預覽僅顯示前 100 筆，確認寫入時將完整匯入全部 ${previewDocs.length} 種文件…</td></tr>` : ''}
           </tbody>
         </table>
       </div>

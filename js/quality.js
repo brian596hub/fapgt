@@ -75,7 +75,7 @@
           if (incomplete.length) {
             items.push({ status: 'bad', title: `有 ${incomplete.length} 種文件欄位未填完`, detail: `待補：${incomplete.map(d => d.name || '未命名').join('、')}。`, target: 'ocr', selector: '#v3-ocr-flows, #v3-ocr-docs' });
           } else {
-            items.push({ status: 'ok', title: `OCR 規格與串接位置完整（${docs.length} 種文件）`, detail: `${CORE.ocrCostCoverageText(costInfo)}；送案前請確認每種文件已備妥至少 5 份代表性樣本。` });
+            items.push({ status: 'ok', title: `OCR 規格與串接位置完整（${docs.length} 種文件）`, detail: `${CORE.ocrCostCoverageText(costInfo)}；送件前請先備妥每種文件至少 5 份代表性樣本（派案後寄給負責窗口）。` });
           }
         }
       } else {
@@ -99,14 +99,36 @@
         selector: '#v3-km-docs'
       });
     } else {
+      const flatSteps = CORE.flattenWorkflowSteps
+        ? CORE.flattenWorkflowSteps(S.workflowSteps || [], S.workflowEntryBranch)
+        : (S.workflowSteps || []).map(step => ({ step }));
+      const asIsSteps = flatSteps.filter(({ step }) => step && step.stage !== 'tobe_only');
+      const aiSteps = flatSteps.filter(({ step }) => step && step.isAiAssisted && step.stage !== 'asis_only');
+      const hasPain = asIsSteps.some(({ step }) => String(step.pain || '').trim()) || Boolean(String(fm.pain || '').trim());
+      const hasManualReview = aiSteps.length === 0 || aiSteps.some(({ step }) => String(step.manualWork || '').trim());
+      const hasDeliverable = Boolean(String(fm.output || '').trim()) || aiSteps.some(({ step }) => String(step.aiHelp || '').trim().length >= 10);
+      const evalMissing = [];
+      if (!hasPain) evalMissing.push('現況痛點');
+      if (!hasDeliverable) evalMissing.push('預期交付物／具體 AI 處理說明');
+      if (!hasManualReview) evalMissing.push('人工覆核方式');
+      if (evalMissing.length) {
+        items.push({
+          status: 'warn',
+          title: '評估資訊建議補強',
+          detail: `流程尚未填寫：${evalMissing.join('、')}（建議補齊以利智金處評估）。`,
+          target: 'wwwww',
+          selector: '#v3-sec-2'
+        });
+      }
+
       const pending = [];
       if (!fm.hasSys || fm.hasSys.includes('不確定')) pending.push('系統串接');
       if (!fm.hasPII || fm.hasPII.includes('不確定')) pending.push('個人資料');
-      if (!fm.hasBudget || fm.hasBudget.includes('不確定')) pending.push('專案預算');
+      if (fm.hasBudget && fm.hasBudget.includes('不確定')) pending.push('專案預算');
       if (pending.length) {
         items.push({ status: 'warn', title: '部分資源條件待後續確認', detail: `待與窗口確認：${pending.join('、')}（仍可先下載申請表提案）。`, target: 'wwwww', selector: '#v3-sec-5' });
       } else {
-        items.push({ status: 'ok', title: '系統、個資與預算條件皆已明確', detail: `系統：${fm.hasSys}｜個資：${fm.hasPII}｜預算：${fm.hasBudget}` });
+        items.push({ status: 'ok', title: '系統、個資與預算條件皆已明確', detail: `系統：${fm.hasSys}｜個資：${fm.hasPII}${fm.hasBudget ? `｜預算：${fm.hasBudget}` : ''}` });
       }
     }
 
@@ -251,31 +273,35 @@
 
   function renderQualityCard(id, node, view) {
     if (!node || node.type !== 'outcome' || NO_PPT_OUTCOMES.has(id)) return;
-    const grid = ensureProResultContainer(view);
-    if (!grid || grid.querySelector('#qualityCheckCard')) return;
+    if (view.querySelector('#qualityCheckCard')) return;
+    const accordions = view.querySelector('#v5ResultAccordions');
+    const host = accordions || ensureProResultContainer(view);
+    if (!host) return;
     const q = evaluateQuality(id, node);
 
-    const card = document.createElement('section');
+    const card = document.createElement('details');
     card.id = 'qualityCheckCard';
-    card.className = 'quality-card';
+    card.className = 'result-record v5-quality-details';
     card.innerHTML = `
-      <div class="quality-head">
-        <h3>送案前提案品質健檢</h3>
+      <summary class="v5-quality-summary">
+        <span class="v5-quality-summary-title">提案完整度檢核（點擊展開明細）</span>
         <span class="quality-score-pill is-${q.overall}">${CORE.esc(q.badgeText)}</span>
+      </summary>
+      <div class="result-record-body">
+        <ul class="quality-list">
+          ${q.items.map(it => `
+            <li class="quality-item is-${it.status}">
+              <div class="quality-item-main">
+                <div class="quality-item-title">${it.status === 'ok' ? '✓' : (it.status === 'warn' ? '△' : '✕')} ${CORE.esc(it.title)}</div>
+                <div class="quality-item-detail">${CORE.esc(it.detail)}</div>
+              </div>
+              ${it.target ? `<button type="button" class="btn-link" data-quality-jump="${CORE.esc(it.target)}" data-quality-sel="${CORE.esc(it.selector || '')}">去補充</button>` : ''}
+            </li>
+          `).join('')}
+        </ul>
       </div>
-      <ul class="quality-list">
-        ${q.items.map(it => `
-          <li class="quality-item is-${it.status}">
-            <div class="quality-item-main">
-              <div class="quality-item-title">${it.status === 'ok' ? '✓' : (it.status === 'warn' ? '△' : '✕')} ${CORE.esc(it.title)}</div>
-              <div class="quality-item-detail">${CORE.esc(it.detail)}</div>
-            </div>
-            ${it.target ? `<button type="button" class="btn-link" data-quality-jump="${CORE.esc(it.target)}" data-quality-sel="${CORE.esc(it.selector || '')}">去補充</button>` : ''}
-          </li>
-        `).join('')}
-      </ul>
     `;
-    grid.prepend(card);
+    host.prepend(card);
 
     card.querySelectorAll('[data-quality-jump]').forEach(btn => {
       btn.addEventListener('click', () => {

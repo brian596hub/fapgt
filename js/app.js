@@ -92,12 +92,14 @@
       complexity: '',
       avgPages: '',
       unitCostPerPage: '',
+      expectedSeconds: '',
       targetFields: [blankOcrField()],
       layoutImages: []
     };
   }
   function normalizeDoc(doc) {
     const normalized = Object.assign(blankDoc(), doc);
+    normalized.expectedSeconds = normalized.expectedSeconds == null ? '' : String(normalized.expectedSeconds).trim();
     if (!String(normalized.sourceA || '').trim() && String(normalized.inputSystem || '').trim()) {
       normalized.sourceA = String(normalized.inputSystem).trim();
     }
@@ -131,10 +133,11 @@
   }
   function blankExpansionField(change = '保留') { return { name: '', change, newName: '' }; }
   function blankExpansionDoc() {
-    return { name: '', fields: '', fieldItems: [blankExpansionField()], targetFields: [blankOcrField()], layoutImages: [] };
+    return { name: '', fields: '', expectedSeconds: '', fieldItems: [blankExpansionField()], targetFields: [blankOcrField()], layoutImages: [] };
   }
   function normalizeExpansionDoc(doc) {
     const normalized = Object.assign(blankExpansionDoc(), doc);
+    normalized.expectedSeconds = normalized.expectedSeconds == null ? '' : String(normalized.expectedSeconds).trim();
     if (Array.isArray(doc.fieldItems) && doc.fieldItems.length) {
       normalized.fieldItems = doc.fieldItems.map(item => Object.assign(blankExpansionField(), item));
     } else {
@@ -403,6 +406,7 @@
       hasBudget: '',
       budgetInfo: '',
       annualFteCost: '',
+      actualMonthlyCases: '',
       kmOtherSource: '',
       kmInterface: '',
       kmPlatformOther: '',
@@ -1206,7 +1210,7 @@
 
   /* ================= 效益試算與核心檢核引擎（已抽離至 js/calc_validation.js） ================= */
   const {
-    benefitPeriods, overallPeriods, MAX_OCR_DOC_VOL, MAX_OCR_PAGES, MAX_FTE_UNIT_COST, MAX_API_COST, MAX_PRIOR_FTE, isStrictPositiveIntStr, isFiniteNonNeg, isFinitePositive, benefitCalc, benefitPptRowTexts, totalUserFte, ocrDocUnitCost, totalOcrCost, ocrCostCoverageText, totalExternalSystemCost, totalMonthlyCases, ocrApiCostSummaryText, ocrDocSystemSummary, buildStructuredBenefitText, fteImpactText, fteStatusInfo, userRowsMissing, validateUserRows, validateBenefitRows, docPass, ocrDocCategory, ocrDocCompletionInfo, validateOcrDocs, validateOcrVerify, validateOcrExpansionFields, ocrEval, selectedKmSources, selectedKmSourceLabels, kmSourceLabel, kmDocumentsText, isValidExternalUrl, kmDocumentsValid, situationsSummaryText, workflowStepsEval, wEval, lampText, initStepFormGuidance
+    benefitPeriods, overallPeriods, MAX_OCR_DOC_VOL, MAX_OCR_PAGES, MAX_FTE_UNIT_COST, MAX_API_COST, MAX_PRIOR_FTE, isStrictPositiveIntStr, isFiniteNonNeg, isFinitePositive, benefitCalc, benefitPptRowTexts, totalUserFte, ocrDocUnitCost, totalOcrCost, ocrCostCoverageText, totalExternalSystemCost, monthlyCasesState, totalMonthlyCases, ocrApiCostSummaryText, ocrDocSystemSummary, buildStructuredBenefitText, fteImpactText, fteStatusInfo, userRowsMissing, validateUserRows, validateBenefitRows, docPass, ocrDocCategory, ocrDocCompletionInfo, validateOcrDocs, validateProjectNameValue, getResourceMissingItems, getOcrVerifyIssues, validateOcrVerify, validateOcrExpansionFields, ocrEval, selectedKmSources, selectedKmSourceLabels, kmSourceLabel, kmDocumentsText, isValidExternalUrl, kmDocumentsValid, situationsSummaryText, workflowStepsEval, wEval, lampText, initStepFormGuidance
   } = window.FAPGT_MODS.createCalcValidation({
     F, N, $, $$, fmtN, getState: () => S, getIntroMode: () => introMode,
     flattenWorkflowSteps, current, dataSourcesStatus: () => dataSourcesStatus(), toast
@@ -1228,15 +1232,19 @@
     const pageId = !node ? '' : visiblePageId(id, node);
     window.FAPGT_INTEGRATIONS?.trackPage?.(pageId || 'HOME');
     updateAutosaveHint();
-    const pageIdBadge = (SHOW_PAGE_ID && pageId)
-      ? `<div class="page-id-badge" title="點擊可複製頁面代號 [${pageId}]" data-act="copy-page-id">[${pageId}]</div>`
-      : '';
     const topHomeBtn = node
       ? `<button class="btn-ghost v5-top-home-btn" data-act="home" type="button" title="回到首頁（目前填寫進度會自動保留）">🏠 回首頁</button>`
       : '';
-    const badgeHtml = (pageIdBadge || topHomeBtn)
-      ? `<div class="v5-top-right-tools">${topHomeBtn}${pageIdBadge}</div>`
+    const badgeHtml = topHomeBtn
+      ? `<div class="v5-top-right-tools">${topHomeBtn}</div>`
       : '';
+    const footerEl = $('#footer');
+    if (footerEl) {
+      const pidHtml = (SHOW_PAGE_ID && pageId)
+        ? ` ｜ <span class="v5-footer-pid" title="點擊可複製頁面代號 [${esc(pageId)}]" data-act="copy-page-id">${esc(pageId)}</span>`
+        : '';
+      footerEl.innerHTML = `${esc(F.meta.org)}｜${esc(F.meta.version)}${pidHtml}`;
+    }
     
     clearPreviewUrls();
     if (!node) view.innerHTML = badgeHtml + viewIntro();
@@ -1404,7 +1412,7 @@
 
   function autoGrowTextarea(el) {
     if (!el || el.tagName !== 'TEXTAREA') return;
-    const minH = el.classList.contains('auto-grow-ta') ? 36 : 60;
+    const minH = el.classList.contains('auto-grow-ta') ? 34 : 56;
     el.style.height = 'auto';
     el.style.height = Math.max(minH, Math.min(el.scrollHeight + 2, 420)) + 'px';
   }
@@ -1421,7 +1429,10 @@
       let _rt = null;
       window.addEventListener('resize', () => {
         clearTimeout(_rt);
-        _rt = setTimeout(() => window.FAPGT_FIT_FLOW_PREVIEW?.(), 120);
+        _rt = setTimeout(() => {
+          $$('textarea', $('#view') || document).forEach(autoGrowTextarea);
+          window.FAPGT_FIT_FLOW_PREVIEW?.();
+        }, 120);
       });
     }
     if (!root._hasAutoGrowListener) {
@@ -1526,7 +1537,7 @@
         { target: 'v3-sec-1', num: '1', label: '誰做這件事', done: validUsers.length > 0 && validUsers.every(u => u.unit && u.role && u.count && u.task) },
         { target: 'v3-sec-2', num: '2', label: '現況與 AI 協助', done: validSteps.length > 0 && validSteps.every(s => s.stage === 'tobe_only' ? Boolean((s.name || '').trim()) : Boolean((s.name || '').trim() && (s.stage === 'asis_only' || !s.isAiAssisted || (s.aiHelp || '').trim()))) },
         { target: 'v3-sec-4', num: '3', label: '預期效益', done: tot.validRows > 0 || (S.form.benefit || '').trim().length >= 10 },
-        { target: 'v3-sec-5', num: '4', label: '系統、個資與預算', done: Boolean(S.form.hasSys && S.form.hasPII) }
+        { target: 'v3-sec-5', num: '4', label: '系統、個資與預算', done: getResourceMissingItems().length === 0 }
       ];
     } else if (curId === 'ocr') {
       const o = S.ocr || {};
@@ -1587,8 +1598,7 @@
         { target: 'v3-km-benefit', num: '2', label: '使用角色與效益', done: usersOk && benefitOk }
       ];
     } else if (curId === 'start') {
-      const pName = (S.form.projectName || '').trim();
-      const nameOk = Boolean(pName) && pName.length <= 15;
+      const nameOk = validateProjectNameValue(S.form.projectName).ok;
       const contactOk = Boolean((S.form.division || '').trim() && (S.form.dept || '').trim() && (S.form.section || '').trim() && (S.form.name || '').trim() && (S.form.ext || '').trim());
       const unitOk = S.form.useSameUnit === 'yes' || S.form.useSameUnit === 'all' ||
         (S.form.useSameUnit === 'no' && (S.form.useUnits || []).length > 0 && (S.form.useUnits || []).every(u => (u.division || '').trim() && (u.dept || '').trim() && (u.testerName || '').trim()));
@@ -1621,9 +1631,8 @@
     if (!curId || introMode) return null;
     const missing = [];
     if (curId === 'start') {
-      const pName = (S.form.projectName || '').trim();
-      if (!pName) missing.push({ label: '專案名稱', selector: '[data-k="projectName"]' });
-      else if (pName.length > 15) missing.push({ label: '專案名稱超過 15 字', selector: '[data-k="projectName"]' });
+      const pNameCheck = validateProjectNameValue(S.form.projectName);
+      if (!pNameCheck.ok) missing.push({ label: pNameCheck.message, selector: '[data-k="projectName"]' });
       if (!(S.form.division || '').trim()) missing.push({ label: '提案總處／總部', selector: '[data-k="division"]' });
       if (!(S.form.dept || '').trim()) missing.push({ label: '處部', selector: '[data-k="dept"]' });
       if (!(S.form.section || '').trim()) missing.push({ label: '科別', selector: '[data-k="section"]' });
@@ -1648,8 +1657,7 @@
       if (!(tot.validRows > 0 || (S.form.benefit || '').trim().length >= 10)) {
         missing.push({ label: '預期效益', selector: '#v3-sec-4' });
       }
-      if (!S.form.hasSys) missing.push({ label: '系統串接評估', selector: '#v3-sec-5' });
-      if (!S.form.hasPII) missing.push({ label: '個資評估', selector: '#v3-sec-5' });
+      getResourceMissingItems().forEach(item => missing.push(item));
       return missing;
     }
     if (curId === 'km_benefit') {
@@ -1671,17 +1679,11 @@
     }
     if (curId === 'ocr_verify') {
       const o = S.ocr || {};
-      const verifyDocs = o.isExpansion === '是'
-        ? [
-            ...(o.expansionMode === 'cross_unit' ? [] : (o.previousDocuments || [])),
-            ...(o.newDocuments || []).filter(docPass)
-          ]
-        : (o.docs || []).filter(docPass);
-      const hasUnnamedField = verifyDocs.some(d => (d.targetFields || []).some(f => {
-        const hasOther = Boolean((f.hasPii && f.hasPii !== '') || (f.exampleAnswer || '').trim() || (f.notes || '').trim());
-        return hasOther && !(f.name || '').trim();
-      }));
-      if (hasUnnamedField) missing.push({ label: '驗測欄位名稱', selector: '.ocr-verify-card' });
+      const { missingRequiredDocs, unnamedFields } = getOcrVerifyIssues();
+      missingRequiredDocs.forEach(it => {
+        missing.push({ label: `「${it.name}」至少填 1 個辨識欄位`, selector: `#ocr-verify-card-${it.kind}-${it.idx}` });
+      });
+      if (unnamedFields.length > 0) missing.push({ label: '驗測欄位名稱', selector: '.ocr-doc-card' });
       if (!o.sampleAck) missing.push({ label: '5 份／30 份樣本規範確認', selector: '#ocrSampleAckWrap' });
       return missing;
     }
@@ -1746,10 +1748,10 @@
     }
     slot.hidden = false;
     if (missing.length === 0) {
-      slot.innerHTML = `<span class="v5-nav-pill is-ok">✓ 本頁已填妥，可前往下一步</span>`;
+      slot.innerHTML = `<span class="v5-nav-text-status is-ok">✓ 本頁已填妥</span>`;
     } else {
       const first = missing[0];
-      slot.innerHTML = `<button type="button" class="v5-nav-pill is-warn" data-act="v5-jump-missing" data-selector="${esc(first.selector || '')}" data-flow-sec="${esc(first.flowSec || '')}" title="點擊直接前往第一個待補欄位">本頁還差 <strong>${missing.length}</strong> 項必填（${esc(first.label)}）→ 帶我去填</button>`;
+      slot.innerHTML = `<span class="v5-nav-text-status is-warn">尚缺 <strong>${missing.length}</strong> 項必填（${esc(first.label)}）</span><button type="button" class="v5-nav-jump-link" data-act="v5-jump-missing" data-selector="${esc(first.selector || '')}" data-flow-sec="${esc(first.flowSec || '')}" title="點擊直接前往第一個待補欄位">帶我去填 →</button>`;
     }
   }
 
@@ -1995,11 +1997,13 @@
     const showReqNote = FORM_REQ_NOTE_PAGES.has(curId);
     const scopeHint = V5_PAGE_SCOPE_HINTS[curId] || '';
     const stageName = F.stages[node.stage] || F.stages[F.stages.length - 1] || '';
+    const combinedNote = scopeHint
+      ? `${scopeHint}${showReqNote ? '。（除標示「選填」外皆為必填）' : ''}`
+      : (showReqNote ? '除標示「選填」外，其餘欄位皆為必填。' : '');
     return `<div class="eyebrow">${esc(eyebrow || ('STEP ' + visibleStep(node) + '｜' + stageName))}</div>
       <h2 class="view-title">${esc(node.title)}</h2>
-      ${scopeHint ? `<div class="v5-scope-hint">${esc(scopeHint)}</div>` : ''}
-      ${node.desc ? `<p class="view-desc">${esc(node.desc)}</p>` : ''}
-      ${showReqNote ? `<div class="v3-form-req-note">※ 除標示「選填」外，其餘欄位皆為必填。</div>` : ''}`;
+      ${combinedNote ? `<p class="v5-scope-line">${esc(combinedNote)}</p>` : ''}
+      ${node.desc ? `<p class="view-desc">${esc(node.desc)}</p>` : ''}`;
   }
   const pendingTag = (p) => p ? `<span class="tag tag-pending">${esc(p)}</span>` : '';
   const navBar = (nextLabel, opts = {}) => {
@@ -2024,8 +2028,9 @@
     openDetailsSet, current, go, back,
     head, pendingTag, navBar, trail: () => trail(), fmtTime, toast,
     benefitPeriods, overallPeriods, MAX_FTE_UNIT_COST, isFinitePositive,
-    benefitCalc, totalUserFte, totalExternalSystemCost, totalMonthlyCases,
-    fteStatusInfo, renderOcrApiCostBoxHtml: () => renderOcrApiCostBoxHtml()
+    benefitCalc, totalUserFte, totalExternalSystemCost, monthlyCasesState, totalMonthlyCases,
+    fteStatusInfo, renderOcrApiCostBoxHtml: () => renderOcrApiCostBoxHtml(),
+    loadLastContact: () => loadLastContact()
   });
 
   /* ================= OCR Excel 批次匯入（已抽離至 js/ocr_excel_import.js） ================= */
@@ -2129,11 +2134,12 @@
       const evt = el.type === 'radio' ? 'change' : 'input';
       el.addEventListener(evt, () => {
         S.form[el.dataset.k] = el.value; save();
+        if (['division', 'dept', 'section', 'name', 'ext'].includes(el.dataset.k)) saveLastContactFromForm();
         const f = el.closest('.field');
         if (f && f.classList.contains('invalid')) { f.classList.remove('invalid'); const er = $('.err', f); er && er.remove(); }
         if (el.dataset.k === 'projectName') updateProjectNameCounter();
         if (el.dataset.k === 'email') updateEmailDomainSuggestions(el.value);
-        if (el.dataset.k === 'annualFteCost') updateFteSummaryCard(el.closest('.benefit-section') || view);
+        if (el.dataset.k === 'annualFteCost' || el.dataset.k === 'actualMonthlyCases') updateFteSummaryCard(el.closest('.benefit-section') || view);
         if (el.dataset.w || (id === 'wwwww' && el.dataset.k === 'benefit')) updateW();
         if ((id === 'meta_info' || id === 'wwwww') && (el.dataset.k === 'hasSys' || el.dataset.k === 'hasPII' || el.dataset.k === 'hasBudget')) {
           const secName = el.dataset.k === 'hasSys' ? 'system' : (el.dataset.k === 'hasPII' ? 'pii' : 'budget');
@@ -2147,7 +2153,11 @@
     });
 
     if (id === 'meta_info' || id === 'wwwww') {
-      $$('[data-resource][data-key]', view).forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+      $$('[data-resource][data-key]', view).forEach(el => el.addEventListener((el.tagName === 'SELECT' || el.type === 'radio') ? 'change' : 'input', () => {
+        if (el.type === 'radio') {
+          el.closest('.v5-seg-group')?.querySelectorAll('.v5-seg-opt').forEach(lb => lb.classList.remove('is-active'));
+          el.closest('.v5-seg-opt')?.classList.add('is-active');
+        }
         const rows = el.dataset.resource === 'system' ? S.systems : S.piiItems;
         const idx = +el.dataset.index;
         const row = rows[idx];
@@ -2233,30 +2243,42 @@
       }));
     }
 
-    // [P2-1] AI 場景卡片點擊（支援單選與複選；切換確認統一於按下一步時執行，避免點卡片時重複彈窗）
+    // [P2-1] AI 場景卡片點擊與鍵盤（Enter / Space）操作
     if (id === 'scenario') {
+      const toggleScenarioOpt = (optId, restoreFocus = false) => {
+        let selected = Array.isArray(S.choices.scenario)
+          ? [...S.choices.scenario]
+          : (S.choices.scenario ? [S.choices.scenario] : []);
+
+        let nextSelected;
+        if (optId === 'unknown') {
+          if (selected.includes('unknown')) nextSelected = [];
+          else nextSelected = ['unknown'];
+        } else {
+          nextSelected = selected.filter(x => x !== 'unknown');
+          const idx = nextSelected.indexOf(optId);
+          if (idx >= 0) nextSelected.splice(idx, 1);
+          else nextSelected.push(optId);
+        }
+
+        S.choices.scenario = nextSelected;
+        save();
+        render(false);
+        if (restoreFocus) {
+          $(`[data-scenario-opt="${optId}"]`, $('#view'))?.focus?.();
+        }
+      };
       $$('[data-scenario-opt]', view).forEach(card => {
         card.addEventListener('click', (e) => {
           if (e.target.closest('.scenario-more-details')) return;
-          const optId = card.dataset.scenarioOpt;
-          let selected = Array.isArray(S.choices.scenario)
-            ? [...S.choices.scenario]
-            : (S.choices.scenario ? [S.choices.scenario] : []);
-
-          let nextSelected;
-          if (optId === 'unknown') {
-            if (selected.includes('unknown')) nextSelected = [];
-            else nextSelected = ['unknown'];
-          } else {
-            nextSelected = selected.filter(x => x !== 'unknown');
-            const idx = nextSelected.indexOf(optId);
-            if (idx >= 0) nextSelected.splice(idx, 1);
-            else nextSelected.push(optId);
+          toggleScenarioOpt(card.dataset.scenarioOpt, false);
+        });
+        card.addEventListener('keydown', (e) => {
+          if (e.target.closest('.scenario-more-details')) return;
+          if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+            e.preventDefault();
+            toggleScenarioOpt(card.dataset.scenarioOpt, true);
           }
-
-          S.choices.scenario = nextSelected;
-          save();
-          render();
         });
       });
     }
@@ -2427,9 +2449,10 @@
     const pName = S.form.projectName || '';
     const counter = $('#pNameCounter');
     if (counter) {
-      const len = pName.length;
-      counter.className = 'char-counter' + (len > 15 ? ' over' : (len >= 13 ? ' warn' : ''));
-      counter.textContent = `${len} / 15 字${len > 15 ? '（超過 15 字將無法繼續）' : ''}`;
+      const len = pName.trim().length;
+      counter.className = 'char-counter' + ((len > 15 || len === 1) ? ' over' : (len >= 13 ? ' warn' : ''));
+      const suffix = len > 15 ? '（超過 15 字將無法繼續）' : (len === 1 ? '（至少需 2 個字）' : '');
+      counter.textContent = `${pName.length} / 15 字${suffix}`;
     }
     const dupEl = $('#pNameDupCheck');
     if (dupEl) dupEl.innerHTML = renderProjectNameDupHtml(pName);
@@ -2480,11 +2503,16 @@
     $$('[data-deluser]', root).forEach(el => el.addEventListener('click', () => {
       const idx = +el.dataset.deluser;
       const u = S.users[idx];
-      const hasData = u && [u.unit, u.role, u.count, u.task].some(v => String(v || '').trim());
-      if (hasData && !confirm(`確定要刪除「角色 ${idx + 1}${u.role ? '：' + u.role : ''}」嗎？`)) return;
+      if (!u) return;
+      const snap = JSON.parse(JSON.stringify(S.users));
+      const label = u.role ? `角色「${u.role}」` : `角色 ${idx + 1}`;
       S.users.splice(idx, 1);
       save();
       render();
+      showUndoToast(`已移除${label}`, () => {
+        S.users = snap;
+        save(); render();
+      });
     }));
   }
 
@@ -2496,6 +2524,8 @@
       el.classList.remove('invalid');
       if (el.dataset.bk === 'calcMode') { save(); render(); return; }
       const card = el.closest('.benefit-card') || el.closest('tr');
+      el.classList.remove('invalid');
+      el.removeAttribute('aria-invalid');
       if (el.dataset.bk === 'frequencyCount') {
         const invalid = el.value !== '' && (!Number.isFinite(Number(el.value)) || Number(el.value) <= 0);
         el.setAttribute('aria-invalid', invalid ? 'true' : 'false');
@@ -2536,9 +2566,12 @@
       const c = Number(isOcrSec ? S.ocr.ocrAnnualFteCost : S.form.annualFteCost);
       if (c > 0 && tot.validRows) {
         const yrAmt = tot.totalFte * c;
-        const mc = totalMonthlyCases();
-        const perCase = mc > 0 ? (tot.currentMonthly * (c / F.meta.fteBase)) / mc : null;
-        unitCostRes.innerHTML = `<span>換算年效益：<b>$${fmtN(Math.round(yrAmt), 0)} 元/年</b>${perCase != null ? ` ｜ 現行每案處理成本約 <b>$${fmtN(Math.round(perCase), 0)}</b>` : ''}</span>`;
+        const mcInfo = monthlyCasesState();
+        const perCase = mcInfo.cases > 0 ? (tot.currentMonthly * (c / F.meta.fteBase)) / mcInfo.cases : null;
+        const perCaseHtml = mcInfo.needsActualConfirm
+          ? ' ｜ <span style="color:#b45309">多步驟請先填「全案每月實際件數」再換算每案成本</span>'
+          : (perCase != null ? ` ｜ 現行每案處理成本約 <b>$${fmtN(Math.round(perCase), 0)}</b>` : '');
+        unitCostRes.innerHTML = `<span>換算年效益：<b>$${fmtN(Math.round(yrAmt), 0)} 元/年</b>${perCaseHtml}</span>`;
       } else {
         unitCostRes.innerHTML = '<span>填寫量化時間後可自動換算年度人力金額與「現行每案處理成本」</span>';
       }
@@ -2734,7 +2767,14 @@
                 };
               }
               syncWorkflowToState(); save(); render();
-              if (!isFlowFirst) focusLeftWorkflowInput(`input[data-b-step="${bInsertOwner}|${bInsertPath}|${safeIdx}"][data-b-field="name"]`);
+              if (isFlowFirst) {
+                requestAnimationFrame(() => {
+                  const panel = $('#v5FlowEditModal');
+                  if (panel && !panel.hidden) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                  const firstIn = $('#v5FlowEditModalDialog')?.querySelector('input:not([type="checkbox"]):not([type="radio"]):not([disabled]), textarea:not([disabled])');
+                  if (firstIn) { try { firstIn.focus({ preventScroll: true }); } catch { firstIn.focus(); } }
+                });
+              } else focusLeftWorkflowInput(`input[data-b-step="${bInsertOwner}|${bInsertPath}|${safeIdx}"][data-b-field="name"]`);
             }
           } else {
             S.workflowSteps = Array.isArray(S.workflowSteps) ? S.workflowSteps : [];
@@ -2744,7 +2784,14 @@
               S._flowInspector = { type: 'step', ownerKey: String(safeIdx), stepIdx: safeIdx, pathIdx: -1, bStepIdx: -1, displayCode: '' };
             }
             syncWorkflowToState(); save(); render();
-            if (!isFlowFirst) focusLeftWorkflowInput(`input[data-step-idx="${safeIdx}"][data-step-field="name"]`);
+            if (isFlowFirst) {
+              requestAnimationFrame(() => {
+                const panel = $('#v5FlowEditModal');
+                if (panel && !panel.hidden) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                const firstIn = $('#v5FlowEditModalDialog')?.querySelector('input:not([type="checkbox"]):not([type="radio"]):not([disabled]), textarea:not([disabled])');
+                if (firstIn) { try { firstIn.focus({ preventScroll: true }); } catch { firstIn.focus(); } }
+              });
+            } else focusLeftWorkflowInput(`input[data-step-idx="${safeIdx}"][data-step-field="name"]`);
           }
         } else if (act === 'branch-decision' || act === 'branch-parallel') {
           const kind = act === 'branch-parallel' ? 'parallel' : 'decision';
@@ -2796,6 +2843,10 @@
       }
       if (sel && opts.focusInput !== false) {
         requestAnimationFrame(() => {
+          const panel = $('#v5FlowEditModal');
+          if (panel && !panel.hidden) {
+            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
           const dialog = $('#v5FlowEditModalDialog');
           const firstInput = dialog?.querySelector('input:not([type="checkbox"]):not([type="radio"]):not([disabled]), textarea:not([disabled])');
           if (firstInput) { try { firstInput.focus({ preventScroll: true }); } catch { firstInput.focus(); } }
@@ -2805,13 +2856,25 @@
     if (!window._fapgtFlowModalEscBound) {
       window._fapgtFlowModalEscBound = true;
       document.addEventListener('keydown', (kev) => {
-        if (kev.key !== 'Escape') return;
-        const modal = document.getElementById('v5FlowEditModal');
-        if (modal && !modal.hidden) {
-          S._flowInspector = null;
-          updateFlowEditModal();
-          updateFlowRightPanel();
-          updateWorkflowDiagramPreview();
+        if (kev.key === 'Escape') {
+          const modal = document.getElementById('v5FlowEditModal');
+          if (modal && !modal.hidden) {
+            S._flowInspector = null;
+            updateFlowEditModal();
+            updateFlowRightPanel();
+            updateWorkflowDiagramPreview();
+            return;
+          }
+          dismissUndoToast();
+          return;
+        }
+        if ((kev.ctrlKey || kev.metaKey) && !kev.shiftKey && String(kev.key || '').toLowerCase() === 'z') {
+          const tag = document.activeElement?.tagName;
+          const isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable;
+          if (!isEditing && activeUndoFn) {
+            kev.preventDefault();
+            triggerActiveUndo();
+          }
         }
       });
     }
@@ -2902,13 +2965,16 @@
           const br = getBranchOwner(bKey);
           if (br) {
             const isSub = String(bKey).includes(':');
-            const needConfirm = branchHasFilledContent(br);
-            if (!needConfirm || confirm(isSub ? '確定要移除此子分支（含其下已填內容）嗎？' : '確定要移除整個分支（含其下已填內容）嗎？')) {
-              setBranchOwner(bKey, null);
-              S._flowInspector = null;
+            const snapSteps = JSON.parse(JSON.stringify(S.workflowSteps));
+            const snapEntry = JSON.parse(JSON.stringify(S.workflowEntryBranch || null));
+            setBranchOwner(bKey, null);
+            S._flowInspector = null;
+            syncWorkflowToState(); save(); render();
+            showUndoToast(isSub ? '已移除子分支' : '已移除分支', () => {
+              S.workflowSteps = snapSteps;
+              S.workflowEntryBranch = snapEntry;
               syncWorkflowToState(); save(); render();
-              toast(isSub ? '已移除子分支' : '已移除分支');
-            }
+            });
           }
           return;
         }
@@ -2943,14 +3009,16 @@
           const pIdx = Number(delBPathBtn.dataset.pathIdx);
           const br = getBranchOwner(bKey);
           if (br && Array.isArray(br.paths) && br.paths.length > 2 && br.paths[pIdx]) {
-            const targetPath = br.paths[pIdx];
-            const needConfirm = Boolean(String(targetPath.label || '').trim() || (targetPath.steps || []).some(stepHasFilledContent));
-            if (!needConfirm || confirm('確定要移除此支線軌道（含其下已填步驟）嗎？')) {
-              br.paths.splice(pIdx, 1);
-              S._flowInspector = null;
+            const snapSteps = JSON.parse(JSON.stringify(S.workflowSteps));
+            const snapEntry = JSON.parse(JSON.stringify(S.workflowEntryBranch || null));
+            br.paths.splice(pIdx, 1);
+            S._flowInspector = null;
+            syncWorkflowToState(); save(); render();
+            showUndoToast('已移除支線軌道', () => {
+              S.workflowSteps = snapSteps;
+              S.workflowEntryBranch = snapEntry;
               syncWorkflowToState(); save(); render();
-              toast('已移除支線軌道');
-            }
+            });
           }
           return;
         }
@@ -2966,22 +3034,30 @@
           if (pIdx >= 0 && bIdx >= 0) {
             const path = getBranchOwner(ownerKey)?.paths?.[pIdx];
             if (path && Array.isArray(path.steps) && path.steps.length > 1 && path.steps[bIdx]) {
-              const needConfirm = stepHasFilledContent(path.steps[bIdx]);
-              if (!needConfirm || confirm('確定要移除此支線步驟嗎？')) {
-                path.steps.splice(bIdx, 1);
-                S._flowInspector = null;
-                syncWorkflowToState(); save(); render();
-                toast('已移除支線步驟');
-              }
-            }
-          } else if (S.workflowSteps.length > 1 && S.workflowSteps[sIdx]) {
-            const needConfirm = stepHasFilledContent(S.workflowSteps[sIdx]);
-            if (!needConfirm || confirm('確定要移除此步驟嗎？')) {
-              S.workflowSteps.splice(sIdx, 1);
+              const snapSteps = JSON.parse(JSON.stringify(S.workflowSteps));
+              const snapEntry = JSON.parse(JSON.stringify(S.workflowEntryBranch || null));
+              const stName = (path.steps[bIdx].name || '').trim();
+              path.steps.splice(bIdx, 1);
               S._flowInspector = null;
               syncWorkflowToState(); save(); render();
-              toast('已移除步驟');
+              showUndoToast(stName ? `已移除支線步驟「${stName.slice(0, 14)}」` : '已移除支線步驟', () => {
+                S.workflowSteps = snapSteps;
+                S.workflowEntryBranch = snapEntry;
+                syncWorkflowToState(); save(); render();
+              });
             }
+          } else if (S.workflowSteps.length > 1 && S.workflowSteps[sIdx]) {
+            const snapSteps = JSON.parse(JSON.stringify(S.workflowSteps));
+            const snapEntry = JSON.parse(JSON.stringify(S.workflowEntryBranch || null));
+            const stName = (S.workflowSteps[sIdx].name || '').trim();
+            S.workflowSteps.splice(sIdx, 1);
+            S._flowInspector = null;
+            syncWorkflowToState(); save(); render();
+            showUndoToast(stName ? `已移除步驟「${stName.slice(0, 14)}」` : `已移除步驟 2.${sIdx + 1}`, () => {
+              S.workflowSteps = snapSteps;
+              S.workflowEntryBranch = snapEntry;
+              syncWorkflowToState(); save(); render();
+            });
           }
           return;
         }
@@ -3035,7 +3111,16 @@
           ev.preventDefault();
           closeFlowInsertMenu();
           S._flowViewMode = modeBtn.dataset.flowMode || 'both';
-          $$('.flow-mode-btn', previewWrap).forEach(b => b.classList.toggle('is-active', b.dataset.flowMode === S._flowViewMode));
+          $$('[data-flow-mode]', previewWrap).forEach(b => b.classList.toggle('is-active', b.dataset.flowMode === S._flowViewMode));
+          updateWorkflowDiagramPreview();
+          return;
+        }
+        const densityBtn = ev.target.closest('[data-flow-density]');
+        if (densityBtn) {
+          ev.preventDefault();
+          closeFlowInsertMenu();
+          S._flowDensity = densityBtn.dataset.flowDensity || 'full';
+          $$('[data-flow-density]', previewWrap).forEach(b => b.classList.toggle('is-active', b.dataset.flowDensity === S._flowDensity));
           updateWorkflowDiagramPreview();
           return;
         }
@@ -3322,17 +3407,29 @@
           const bIdx = Number(stepForm.dataset.bstepIdx);
           if (pIdx >= 0 && bIdx >= 0) {
             const path = getBranchOwner(ownerKey)?.paths?.[pIdx];
-            if (path && path.steps.length > 1 && confirm('確定要移除此支線步驟嗎？')) {
+            if (path && path.steps.length > 1) {
+              const snapSteps = JSON.parse(JSON.stringify(S.workflowSteps));
+              const snapEntry = JSON.parse(JSON.stringify(S.workflowEntryBranch || null));
               path.steps.splice(bIdx, 1);
               S._flowInspector = null;
               syncWorkflowToState(); save(); render();
-              toast('已移除支線步驟');
+              showUndoToast('已移除支線步驟', () => {
+                S.workflowSteps = snapSteps;
+                S.workflowEntryBranch = snapEntry;
+                syncWorkflowToState(); save(); render();
+              });
             }
-          } else if (S.workflowSteps.length > 1 && confirm('確定要移除此步驟嗎？')) {
+          } else if (S.workflowSteps.length > 1) {
+            const snapSteps = JSON.parse(JSON.stringify(S.workflowSteps));
+            const snapEntry = JSON.parse(JSON.stringify(S.workflowEntryBranch || null));
             S.workflowSteps.splice(sIdx, 1);
             S._flowInspector = null;
             syncWorkflowToState(); save(); render();
-            toast('已移除步驟');
+            showUndoToast(`已移除步驟 2.${sIdx + 1}`, () => {
+              S.workflowSteps = snapSteps;
+              S.workflowEntryBranch = snapEntry;
+              syncWorkflowToState(); save(); render();
+            });
           }
           return;
         }
@@ -3357,24 +3454,34 @@
           if (delPathBtn) {
             ev.preventDefault();
             const pi = Number(delPathBtn.dataset.fiBrDelPath);
-            if (br.paths.length > 2 && confirm('確定要移除此支線軌道（含其下步驟）嗎？')) {
+            if (br.paths.length > 2) {
+              const snapSteps = JSON.parse(JSON.stringify(S.workflowSteps));
+              const snapEntry = JSON.parse(JSON.stringify(S.workflowEntryBranch || null));
               br.paths.splice(pi, 1);
               syncWorkflowToState(); save();
               updateFlowEditModal();
               updateWorkflowDiagramPreview();
               updateW();
-              toast('已移除支線軌道');
+              showUndoToast('已移除支線軌道', () => {
+                S.workflowSteps = snapSteps;
+                S.workflowEntryBranch = snapEntry;
+                syncWorkflowToState(); save(); render();
+              });
             }
             return;
           }
           if (ev.target.closest('[data-fi-br-del="1"]')) {
             ev.preventDefault();
-            if (confirm('確定要移除整個分支（含其下步驟）嗎？')) {
-              setBranchOwner(bKey, null);
-              S._flowInspector = null;
+            const snapSteps = JSON.parse(JSON.stringify(S.workflowSteps));
+            const snapEntry = JSON.parse(JSON.stringify(S.workflowEntryBranch || null));
+            setBranchOwner(bKey, null);
+            S._flowInspector = null;
+            syncWorkflowToState(); save(); render();
+            showUndoToast('已移除分支', () => {
+              S.workflowSteps = snapSteps;
+              S.workflowEntryBranch = snapEntry;
               syncWorkflowToState(); save(); render();
-              toast('已移除分支');
-            }
+            });
           }
         }
       });
@@ -3684,13 +3791,17 @@
       else if (a === 'step-del') {
         const idx = Number(el.dataset.stepIdx);
         if (S.workflowSteps.length > 1) {
+          const snapSteps = JSON.parse(JSON.stringify(S.workflowSteps));
           const st = S.workflowSteps[idx];
-          const hasData = st && [st.name, st.action, st.pain, st.aiHelp].some(v => String(v || '').trim());
-          if (hasData && !confirm(`確定要刪除「步驟 ${idx + 1}${st.name ? '：' + st.name : ''}」嗎？`)) return;
+          const stName = (st?.name || '').trim();
           S.workflowSteps.splice(idx, 1);
           syncWorkflowToState();
           save();
           render();
+          showUndoToast(stName ? `已移除步驟「${stName.slice(0, 14)}」` : `已移除步驟 2.${idx + 1}`, () => {
+            S.workflowSteps = snapSteps;
+            syncWorkflowToState(); save(); render();
+          });
         }
       }
       else if (a === 'toggle-step-role') {
@@ -4065,17 +4176,43 @@
       else if (a === 'del-km-doc') {
         if (S.kmDocuments.length > 1) {
           const index = +el.dataset.kmDocIndex;
+          const snapDocs = JSON.parse(JSON.stringify(S.kmDocuments));
+          const docName = (S.kmDocuments[index]?.name || '').trim();
           S.kmDocuments.splice(index, 1);
+          save(); render();
+          showUndoToast(docName ? `已移除文件「${docName.slice(0, 14)}」` : `已移除第 ${index + 1} 筆文件`, () => {
+            S.kmDocuments = snapDocs;
+            save(); render();
+          });
         }
-        save(); render();
       }
       else if (a === 'add-resource') {
         const rows = el.dataset.resource === 'system' ? S.systems : S.piiItems;
         rows.push(el.dataset.resource === 'system' ? blankSystem() : blankPiiItem()); save(); render();
       }
       else if (a === 'del-resource') {
-        const rows = el.dataset.resource === 'system' ? S.systems : S.piiItems;
-        if (rows.length > 1) { rows.splice(+el.dataset.index, 1); save(); render(); }
+        const isSys = el.dataset.resource === 'system';
+        const rows = isSys ? S.systems : S.piiItems;
+        if (rows.length > 1) {
+          const snap = JSON.parse(JSON.stringify(rows));
+          rows.splice(+el.dataset.index, 1);
+          save(); render();
+          showUndoToast(isSys ? '已移除系統串接明細' : '已移除個資項目', () => {
+            if (isSys) S.systems = snap;
+            else S.piiItems = snap;
+            save(); render();
+          });
+        }
+      }
+      else if (a === 'apply-last-contact') {
+        const last = loadLastContact();
+        if (last) {
+          ['division', 'dept', 'section', 'name', 'ext'].forEach(k => {
+            if (last[k]) S.form[k] = last[k];
+          });
+          save(); render();
+          toast('已沿用上次填寫的聯絡資訊');
+        }
       }
       else if (a === 'ftefill-users') fteFillUsers();
       else if (a === 'v3-chip') {
@@ -4125,6 +4262,7 @@
         const nextVal = el.dataset.ocrExp === '是' ? '是' : '否';
         if (S.ocr.isExpansion !== nextVal) {
           S.ocr.isExpansion = nextVal;
+          S.ocr.sampleAck = false;
           ensureOcrFlowGroups(S.ocr);
           syncFlowGroupsToDocs();
           save();
@@ -4404,9 +4542,12 @@
       });
     });
     $$('input[name=expansionMode]', view).forEach(el => el.addEventListener('change', () => {
-      S.ocr.expansionMode = el.value;
-      save();
-      render();
+      if (S.ocr.expansionMode !== el.value) {
+        S.ocr.expansionMode = el.value;
+        S.ocr.sampleAck = false;
+        save();
+        render();
+      }
     }));
     $$('input[name=hasNewFte]', view).forEach(el => el.addEventListener('change', () => {
       S.ocr.hasNewFte = el.value;
@@ -4425,7 +4566,7 @@
       });
     }
     $$('[data-ocr-field]', view).forEach(el => {
-      const evt = el.tagName === 'SELECT' ? 'change' : 'input';
+      const evt = (el.tagName === 'SELECT' || el.type === 'radio') ? 'change' : 'input';
       el.addEventListener(evt, () => {
         const key = el.dataset.ocrField;
         S.ocr[key] = el.value;
@@ -4433,12 +4574,14 @@
         el.removeAttribute('aria-invalid');
         if (key === 'apiCostStatus' && el.value !== 'amount') {
           S.ocr.apiCostAmount = '';
+          S.ocr.apiCostPeriod = 'once';
         }
         save();
         if (key === 'ocrAnnualFteCost') {
           updateFteSummaryCard(el.closest('.benefit-section') || view);
-        } else if (key === 'apiCostStatus') {
-          render();
+        } else if (key === 'apiCostStatus' || key === 'apiCostPeriod') {
+          if (key === 'apiCostStatus') render();
+          else updateOcrStatus();
         }
         renderSidebarOutline(N[current()]);
       });
@@ -4461,7 +4604,7 @@
       render();
     }));
     $$('[data-exp-doc]', view).forEach(el => {
-      const evt = el.tagName === 'SELECT' ? 'change' : 'input';
+      const evt = (el.tagName === 'SELECT' || el.type === 'radio') ? 'change' : 'input';
       el.addEventListener(evt, () => {
         const docs = el.dataset.expDoc === 'previous' ? S.ocr.previousDocuments : S.ocr.newDocuments;
         const doc = docs[+el.dataset.expIndex];
@@ -4493,12 +4636,12 @@
       });
     });
     $$('[data-doc]', view).forEach(el => {
-      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+      el.addEventListener((el.tagName === 'SELECT' || el.type === 'radio') ? 'change' : 'input', () => {
         const docIdx = +el.dataset.doc;
         const listKind = el.dataset.docList || 'doc';
         const list = listKind === 'expNew' ? S.ocr.newDocuments : S.ocr.docs;
-        const dk = el.dataset.dk;
-        if (!list || !list[docIdx]) return;
+        const dk = el.dataset.dk || el.dataset.docField;
+        if (!list || !list[docIdx] || !dk) return;
         if (el.dataset.transferSelect === '1') {
           const customInp = el.parentElement?.querySelector(`[data-dk-custom="${dk}"]`);
           if (el.value === '__other__') {
@@ -4550,6 +4693,8 @@
     });
     $$('[data-deldoc]', view).forEach(el => el.addEventListener('click', () => {
       const delIdx = +el.dataset.deldoc;
+      const snapOcr = JSON.parse(JSON.stringify(S.ocr));
+      const docName = (S.ocr.docs[delIdx]?.name || '').trim();
       S.ocr.docs.splice(delIdx, 1);
       if (Array.isArray(S.ocr.flowGroups)) {
         S.ocr.flowGroups.forEach(g => {
@@ -4559,6 +4704,10 @@
       ensureOcrFlowGroups(S.ocr);
       syncFlowGroupsToDocs();
       save(); render();
+      showUndoToast(docName ? `已移除文件「${docName.slice(0, 14)}」` : `已移除第 ${delIdx + 1} 項文件`, () => {
+        S.ocr = snapOcr;
+        save(); render();
+      });
     }));
     $$('[data-fkey]', view).forEach(el => {
       const evt = el.tagName === 'SELECT' ? 'change' : 'input';
@@ -4600,8 +4749,19 @@
 
   function onNext(id, node) {
     if (id === 'start') {
+      const pNameCheck = validateProjectNameValue(S.form.projectName);
+      if (!pNameCheck.ok) {
+        const pEl = $('[data-field="projectName"]');
+        if (pEl) {
+          pEl.classList.add('invalid');
+          $('.err', pEl)?.remove();
+          pEl.insertAdjacentHTML('beforeend', `<div class="err">${esc(pNameCheck.message)}</div>`);
+          pEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          $('[data-k="projectName"]', pEl)?.focus?.();
+        }
+        return toast(pNameCheck.message);
+      }
       const reqs = [
-        { key: 'projectName', label: '專案名稱', minLen: 2 },
         { key: 'division', label: '提案所屬總處' },
         { key: 'dept', label: '提案處部' },
         { key: 'section', label: '提案科別' },
@@ -4609,18 +4769,6 @@
         { key: 'ext', label: '電話／分機' }
       ];
       if (!validateFields(reqs.map(r => Object.assign({ required: true }, r)))) return;
-
-      const pName = (S.form.projectName || '').trim();
-      if (pName.length > 15) {
-        const pEl = $('[data-field="projectName"]');
-        if (pEl) {
-          pEl.classList.add('invalid');
-          $('.err', pEl)?.remove();
-          pEl.insertAdjacentHTML('beforeend', '<div class="err">專案名稱請於 15 個字以內</div>');
-          pEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-        return toast('專案名稱請精簡於 15 個字以內');
-      }
 
       if (!['yes', 'all', 'no'].includes(S.form.useSameUnit)) {
         const uEl = $('[data-field="useSameUnit"]');
@@ -5004,6 +5152,100 @@
   function toast(msg) {
     const el = $('#toast'); el.textContent = msg; el.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+  }
+
+  /* ---------- v5.0.11：5 秒一鍵復原通知條（Undo Toast）與記憶上次聯絡資訊 ---------- */
+  const LAST_CONTACT_KEY = 'fapgt_last_contact_v1';
+  function loadLastContact() {
+    try {
+      const raw = localStorage.getItem(LAST_CONTACT_KEY);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      if (!obj || typeof obj !== 'object') return null;
+      const hasAny = ['division', 'dept', 'section', 'name', 'ext'].some(k => String(obj[k] || '').trim());
+      return hasAny ? obj : null;
+    } catch { return null; }
+  }
+  function saveLastContactFromForm() {
+    if (document.body.classList.contains('is-demo-readonly')) return;
+    const f = S.form || {};
+    if (!(f.name || '').trim() && !(f.dept || '').trim()) return;
+    try {
+      localStorage.setItem(LAST_CONTACT_KEY, JSON.stringify({
+        division: (f.division || '').trim(),
+        dept: (f.dept || '').trim(),
+        section: (f.section || '').trim(),
+        name: (f.name || '').trim(),
+        ext: (f.ext || '').trim()
+      }));
+    } catch {}
+  }
+
+  let undoTimer = null;
+  let activeUndoFn = null;
+  let undoPaused = false;
+  function getOrCreateUndoBar() {
+    let bar = document.getElementById('undoToastBar');
+    if (bar) return bar;
+    bar = document.createElement('div');
+    bar.id = 'undoToastBar';
+    bar.className = 'v5-undo-toast';
+    bar.setAttribute('role', 'status');
+    bar.setAttribute('aria-live', 'polite');
+    bar.hidden = true;
+    bar.innerHTML = `
+      <span class="v5-undo-msg" id="undoToastMsg"></span>
+      <button type="button" class="v5-undo-btn" id="undoToastBtn">復原</button>
+      <button type="button" class="v5-undo-close" id="undoToastClose" aria-label="關閉復原通知" title="關閉 (Esc)">✕</button>
+    `;
+    bar.addEventListener('mouseenter', () => { undoPaused = true; clearTimeout(undoTimer); });
+    bar.addEventListener('mouseleave', () => {
+      undoPaused = false;
+      if (activeUndoFn && !bar.hidden) {
+        clearTimeout(undoTimer);
+        undoTimer = setTimeout(dismissUndoToast, 2600);
+      }
+    });
+    bar.addEventListener('focusin', () => { undoPaused = true; clearTimeout(undoTimer); });
+    bar.addEventListener('focusout', () => {
+      undoPaused = false;
+      if (activeUndoFn && !bar.hidden) {
+        clearTimeout(undoTimer);
+        undoTimer = setTimeout(dismissUndoToast, 2600);
+      }
+    });
+    bar.querySelector('#undoToastBtn').addEventListener('click', () => triggerActiveUndo());
+    bar.querySelector('#undoToastClose').addEventListener('click', () => dismissUndoToast());
+    document.body.appendChild(bar);
+    return bar;
+  }
+  function dismissUndoToast() {
+    clearTimeout(undoTimer);
+    undoTimer = null;
+    activeUndoFn = null;
+    const bar = document.getElementById('undoToastBar');
+    if (bar) bar.hidden = true;
+  }
+  function triggerActiveUndo() {
+    const fn = activeUndoFn;
+    dismissUndoToast();
+    if (typeof fn === 'function') {
+      fn();
+      toast('已復原剛才移除的項目');
+    }
+  }
+  function showUndoToast(msg, undoFn) {
+    if (document.body.classList.contains('is-demo-readonly')) return;
+    const bar = getOrCreateUndoBar();
+    activeUndoFn = undoFn;
+    undoPaused = false;
+    const msgEl = bar.querySelector('#undoToastMsg');
+    if (msgEl) msgEl.textContent = msg;
+    bar.hidden = false;
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => {
+      if (!undoPaused) dismissUndoToast();
+    }, 5200);
   }
   function openFaq() {
     const dd = $('#draftsDrawer'); if (dd) dd.hidden = true;
@@ -5499,6 +5741,8 @@
     kmSourceLabel,
     kmDocumentsValid,
     wEval,
+    validateProjectNameValue,
+    getOcrVerifyIssues,
     flattenWorkflowSteps,
     isFinitePositive,
     MAX_FTE_UNIT_COST,

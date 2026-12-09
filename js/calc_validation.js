@@ -279,23 +279,46 @@
     }, 0);
   }
 
-  function totalMonthlyCases() {
+  function monthlyCasesState() {
+    const actualRaw = String(S.form?.actualMonthlyCases ?? '').trim();
+    const volRowsCount = (S.benefits || []).filter(b => {
+      const r = benefitCalc(b);
+      return r && r.yearlyVolume > 0;
+    }).length;
+    if (actualRaw !== '' && isFinitePositive(actualRaw, MAX_OCR_DOC_VOL * 10)) {
+      return { cases: Number(actualRaw), needsActualConfirm: false, volRowsCount };
+    }
+    if (volRowsCount >= 2) {
+      // 多步驟同批案件未確認全案實際件數前，暫停加總以避免重複計數低估每案成本
+      return { cases: 0, needsActualConfirm: true, volRowsCount };
+    }
     let cases = 0;
     (S.benefits || []).forEach(b => {
       const r = benefitCalc(b);
       if (r && r.yearlyVolume > 0) cases += r.yearlyVolume / 12;
     });
-    if (cases > 0) return cases;
+    if (cases > 0) return { cases, needsActualConfirm: false, volRowsCount };
     if (S.ocr && S.ocr.isExpansion !== '是') {
       const ocrVol = (S.ocr.docs || []).filter(docPass).reduce((sum, d) => sum + (isStrictPositiveIntStr(d.volume, MAX_OCR_DOC_VOL) ? Number(d.volume) : 0), 0);
-      if (ocrVol > 0) return ocrVol;
+      if (ocrVol > 0) return { cases: ocrVol, needsActualConfirm: false, volRowsCount };
     }
-    return 0;
+    return { cases: 0, needsActualConfirm: false, volRowsCount };
+  }
+
+  function totalMonthlyCases() {
+    return monthlyCasesState().cases;
   }
 
   function ocrApiCostSummaryText() {
+    const periodMap = {
+      once: '一次性建置費',
+      monthly: '每月',
+      yearly: '每年',
+      pending: '計價週期待確認'
+    };
+    const pLabel = periodMap[S.ocr?.apiCostPeriod || 'once'] || '計價週期待確認';
     if (S.ocr && S.ocr.apiCostStatus === 'amount' && isFiniteNonNeg(S.ocr.apiCostAmount, MAX_API_COST)) {
-      return `預估 $${fmtN(Math.round(Number(S.ocr.apiCostAmount)), 0)} 元（由需求單位負擔，實際費用待確認）`;
+      return `預估 $${fmtN(Math.round(Number(S.ocr.apiCostAmount)), 0)} 元（${pLabel}；由需求單位負擔，實際費用待確認）`;
     }
     return '待評估（系統串接相關費用由需求單位負擔）';
   }
@@ -470,20 +493,10 @@
       }
     }
 
-    const isQualityOnly = !requireQuant && S.form?.benefitFocus === 'quality';
-    if (!requireQuant && hasQualitativeBenefit && (isQualityOnly || !hasAnyQuantitativeData) && !first) {
-      return true;
-    }
-    if (isQualityOnly && !hasQualitativeBenefit) {
-      const benTa = $('[data-k="benefit"]', scope);
-      if (benTa) {
-        benTa.classList.add('invalid');
-        benTa.setAttribute('aria-invalid', 'true');
-        benTa.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        benTa.focus();
-      }
-      toast('請於「質化效益」欄位詳細填寫至少 10 字的品質或服務改善說明');
-      return false;
+    const totValidNow = totalUserFte();
+    if (!requireQuant && (hasQualitativeBenefit || totValidNow.validRows > 0) && !first) {
+      if (hasQualitativeBenefit && !hasAnyQuantitativeData) return true;
+      if (hasQualitativeBenefit && totValidNow.validRows === 0) return true;
     }
 
     S.benefits.forEach((b, i) => {
@@ -583,7 +596,7 @@
       first.scrollIntoView({ behavior: 'smooth', block: 'center' });
       first.focus();
       toast(overflowOrRangeErr
-        ? '效益或成本欄位含有不合法數值（不得為負數、0 或超出合理上限之極端數值），請修正紅框項目'
+        ? '效益或成本欄位數值不合法：人數／件數／現行耗時須大於 0，AI 後耗時與 API 費用可填 0 但不得為負數，請修正紅框項目'
         : (requireQuant
             ? 'OCR 案件之量化效益（省下的時間）與已選預估金額為必填欄位，請補齊紅框標記項目'
             : '紅框標記之效益評估欄位尚未填妥，請補齊資料（若為純質化效益，請於下方「質化效益」欄位詳細填寫）'));
@@ -828,48 +841,133 @@
     return true;
   }
 
-  function validateOcrVerify() {
-    $$('#view .invalid').forEach(el => { el.classList.remove('invalid'); el.removeAttribute('aria-invalid'); });
-    let first = null;
-    const checkList = (docs, fieldKind) => {
-      (docs || []).forEach((doc, i) => {
-        if ((fieldKind === 'doc' || fieldKind === 'expNew') && !docPass(doc)) return;
-        (doc.targetFields || []).forEach((tf, fIdx) => {
-          const hasOther = Boolean(
-            String(tf.hasPii || '').trim() ||
-            String(tf.maskedContent || '').trim() ||
-            String(tf.exampleAnswer || '').trim() ||
-            String(tf.notes || '').trim()
-          );
-          if (hasOther && !String(tf.name || '').trim()) {
-            const tfInput = $(`[data-field-kind="${fieldKind}"][data-doc-idx="${i}"][data-fidx="${fIdx}"][data-fkey="name"]`);
-            if (tfInput) {
-              tfInput.classList.add('invalid');
-              tfInput.setAttribute('aria-invalid', 'true');
-              const card = tfInput.closest('.ocr-doc-card');
-              if (card && card.classList.contains('is-collapsed')) {
-                card.classList.remove('is-collapsed');
-                const body = $('.ocr-doc-card-body', card);
-                if (body) body.hidden = false;
-              }
-              if (!first) first = tfInput;
-            }
+  /* ================= 單一來源共用驗證（供大綱／頁尾／看板／下一步共用） ================= */
+  function validateProjectNameValue(raw) {
+    const pName = String(raw || '').trim();
+    if (!pName) return { ok: false, code: 'empty', message: '專案名稱（2～15 字）', len: 0 };
+    if (pName.length < 2) return { ok: false, code: 'too_short', message: '專案名稱至少需 2 個字', len: pName.length };
+    if (pName.length > 15) return { ok: false, code: 'too_long', message: '專案名稱超過 15 字', len: pName.length };
+    return { ok: true, code: 'ok', message: '', len: pName.length };
+  }
+
+  function getResourceMissingItems() {
+    const items = [];
+    if (!S.form.hasSys) {
+      items.push({ label: '系統串接評估', selector: '#v3-sec-5' });
+    } else if (S.form.hasSys === '架設或串接現有系統') {
+      const sysFieldLabels = { name: '系統名稱', status: '既有／新建', devType: '開發方式', vendor: '廠商或 IT 窗口' };
+      (S.systems || []).forEach((row, i) => {
+        ['name', 'status', 'devType', 'vendor'].forEach(key => {
+          if (!String(row?.[key] || '').trim()) {
+            items.push({ label: `系統明細 #${i + 1} 之「${sysFieldLabels[key]}」`, selector: `[data-resource="system"][data-index="${i}"][data-key="${key}"]` });
+          }
+        });
+        if (row?.devType === '外部廠商開發') {
+          const c = Number(row.devCost);
+          if (row.devCost === '' || row.devCost == null || !Number.isFinite(c) || c < 0) {
+            items.push({ label: `系統明細 #${i + 1} 之「預估開發費用」`, selector: `[data-resource="system"][data-index="${i}"][data-key="devCost"]` });
+          }
+        }
+      });
+    }
+    if (!S.form.hasPII) {
+      items.push({ label: '個資評估', selector: '#v3-sec-5' });
+    } else if (S.form.hasPII === '有個資') {
+      const piiFieldLabels = { type: '個資類型', detail: '個資欄位說明' };
+      (S.piiItems || []).forEach((row, i) => {
+        ['type', 'detail'].forEach(key => {
+          if (!String(row?.[key] || '').trim()) {
+            items.push({ label: `個資明細 #${i + 1} 之「${piiFieldLabels[key]}」`, selector: `[data-resource="pii"][data-index="${i}"][data-key="${key}"]` });
           }
         });
       });
-    };
-    if (S.ocr.isExpansion === '是') {
-      if (S.ocr.expansionMode !== 'cross_unit') {
-        checkList(S.ocr.previousDocuments, 'expPrev');
-      }
-      checkList(S.ocr.newDocuments, 'expNew');
-    } else {
-      checkList(S.ocr.docs, 'doc');
     }
+    return items;
+  }
+
+  function getOcrVerifyIssues() {
+    const o = S.ocr || {};
+    const items = o.isExpansion === '是'
+      ? [
+          ...(o.expansionMode === 'cross_unit' ? [] : (o.previousDocuments || []).map((doc, idx) => ({
+            doc, idx, kind: 'expPrev', requireAtLeastOne: false,
+            name: (doc.name || '').trim() || `前次文件 ${idx + 1}`
+          }))),
+          ...(o.newDocuments || []).map((doc, idx) => ({
+            doc, idx, kind: 'expNew', requireAtLeastOne: true,
+            name: (doc.name || '').trim() || `新增文件 ${idx + 1}`
+          })).filter(it => docPass(it.doc))
+        ]
+      : (o.docs || []).map((doc, idx) => ({
+          doc, idx, kind: 'doc', requireAtLeastOne: true,
+          name: (doc.name || '').trim() || `第 ${idx + 1} 項文件`
+        })).filter(it => docPass(it.doc));
+
+    const missingRequiredDocs = [];
+    const unnamedFields = [];
+    items.forEach(it => {
+      const fields = it.doc.targetFields || [];
+      const namedCount = fields.filter(tf => String(tf.name || '').trim()).length;
+      if (it.requireAtLeastOne && namedCount === 0) {
+        missingRequiredDocs.push(it);
+      }
+      fields.forEach((tf, fIdx) => {
+        const hasOther = Boolean(
+          String(tf.hasPii || '').trim() ||
+          String(tf.maskedContent || '').trim() ||
+          String(tf.exampleAnswer || '').trim() ||
+          String(tf.notes || '').trim()
+        );
+        if (hasOther && !String(tf.name || '').trim()) {
+          unnamedFields.push({ ...it, fIdx });
+        }
+      });
+    });
+    return { items, missingRequiredDocs, unnamedFields };
+  }
+
+  function validateOcrVerify() {
+    $$('#view .invalid').forEach(el => { el.classList.remove('invalid'); el.removeAttribute('aria-invalid'); });
+    let first = null;
+    let firstReason = '';
+    const expandCardOf = (el) => {
+      const card = el?.closest?.('.ocr-doc-card');
+      if (card && card.classList.contains('is-collapsed')) {
+        card.classList.remove('is-collapsed');
+        const body = $('.ocr-doc-card-body', card);
+        if (body) body.hidden = false;
+      }
+    };
+    const { missingRequiredDocs, unnamedFields } = getOcrVerifyIssues();
+    missingRequiredDocs.forEach(it => {
+      const firstNameInput = $(`[data-field-kind="${it.kind}"][data-doc-idx="${it.idx}"][data-fidx="0"][data-fkey="name"]`)
+        || $(`#ocr-verify-card-${it.kind}-${it.idx}`);
+      if (firstNameInput) {
+        firstNameInput.classList.add('invalid');
+        firstNameInput.setAttribute('aria-invalid', 'true');
+        expandCardOf(firstNameInput);
+        if (!first) {
+          first = firstNameInput;
+          firstReason = `「${it.name}」請至少填寫 1 個欲辨識欄位名稱（例如：日期、金額、統編）`;
+        }
+      }
+    });
+    unnamedFields.forEach(u => {
+      const tfInput = $(`[data-field-kind="${u.kind}"][data-doc-idx="${u.idx}"][data-fidx="${u.fIdx}"][data-fkey="name"]`);
+      if (tfInput) {
+        tfInput.classList.add('invalid');
+        tfInput.setAttribute('aria-invalid', 'true');
+        expandCardOf(tfInput);
+        if (!first) {
+          first = tfInput;
+          firstReason = '紅框標記之驗測欄位名稱尚未填寫，請補齊或刪除空白列';
+        }
+      }
+    });
     if (first) {
       first.scrollIntoView({ behavior: 'smooth', block: 'center' });
       first.focus?.();
-      toast('紅框標記之驗測欄位名稱尚未填寫，請補齊或刪除空白列');
+      toast(firstReason || '紅框標記之驗測欄位名稱尚未填寫，請補齊或刪除空白列');
       return false;
     }
     return true;
@@ -1015,7 +1113,8 @@
     } else if (S.choices.kmUserScope === 'dept') {
       ids = new Set(['dept_private', 'bank_docs', 'eip_docs', 'external_web', ...selected]);
     } else if (S.choices.kmUserScope === 'all') {
-      ids = new Set(['bank_docs', 'eip_docs', 'external_web', ...selected]);
+      // 支援全行工具內含混合權限（部分處部內部限閱資料），由文件清單確認可閱對象
+      ids = new Set(['bank_docs', 'eip_docs', 'dept_private', 'external_web', ...selected]);
     } else {
       ids = new Set([...selected, 'external_web']);
     }
@@ -1035,7 +1134,8 @@
       const isWeb = row.source === 'external_web';
       const locLbl = isWeb ? '網站網址' : '存放位置';
       const cntTxt = String(row.count ?? '').trim() ? `${row.count}` : (isWeb ? '選填未估' : '未填');
-      return `${i + 1}. ${row.name}；資料來源：${kmSourceLabel(row.source) || '未填'}；${locLbl}：${row.location || '未填'}；份數：${cntTxt}${row.source === 'dept_private' ? `；文件管理者：${row.owner || '未填'}；誰可以看到這份資料：${row.audience || '未填'}；更新頻率：${row.frequency || '未填'}` : ''}`;
+      const authTxt = isWeb && String(row.authNote || '').trim() ? `；登入／授權限制：${String(row.authNote).trim()}` : '';
+      return `${i + 1}. ${row.name}；資料來源：${kmSourceLabel(row.source) || '未填'}；${locLbl}：${row.location || '未填'}；份數：${cntTxt}${authTxt}${row.source === 'dept_private' ? `；文件管理者：${row.owner || '未填'}；誰可以看到這份資料：${row.audience || '未填'}；更新頻率：${row.frequency || '未填'}` : ''}`;
     }).join('\n');
   }
   function isValidExternalUrl(raw) {
@@ -1112,7 +1212,7 @@
 
     activeMainSteps.forEach((s) => {
       const idx = steps.indexOf(s);
-      const code = `1.${(idx >= 0 ? idx : 0) + mainOffset}`;
+      const code = `2.${(idx >= 0 ? idx : 0) + mainOffset}`;
       const sName = (s.name || '').trim();
       const sAiHelp = (s.aiHelp || '').trim();
       if (sName || (s.action || '').trim() || (s.pain || '').trim() || sAiHelp) hasAnyWhat = true;
@@ -1136,7 +1236,7 @@
         const aiHelp = (s.aiHelp || '').trim();
         const manual = (s.manualWork || '').trim();
         if (aiHelp || manual) hasAnyTobe = true;
-        const displayCode = String(code || '').startsWith('1.') ? code : `1.${code}`;
+        const displayCode = String(code || '').startsWith('2.') ? code : `2.${code}`;
         if (!aiHelp || aiHelp.length < 2) {
           tobeMissing.push(`步驟 ${displayCode}（${s.name || '未命名'}）之「希望 AI 如何協助」`);
         }
@@ -1167,10 +1267,8 @@
         st = [wfEval.whenStatus];
         missing = wfEval.whenMissing;
       } else if (sec.key === 'where') {
-        const dsSt = dataSourcesStatus();
-        const dsOk = dsSt === 'none' || dsSt === 'ok';
-        st = [dsOk ? 'ok' : 'part'];
-        if (!dsOk) missing.push('資料源清單尚有欄位未填完整（若不需要可直接清空）');
+        // v5.0.12：一般需求頁已於 v5.0.9 移除資料源清單，維持自動通過避免舊草稿遭隱藏欄位卡關
+        st = ['ok'];
       } else if (sec.key === 'thing') {
         st = [wfEval.tobeStatus];
         missing.push(...wfEval.tobeMissing);
@@ -1186,7 +1284,7 @@
     const ok = secs.filter(s => s.status === 'ok').length;
     const some = secs.filter(s => s.status !== 'none').length;
     let level = { cls: 'none', text: '模糊需求', desc: '對象、流程、頻率、系統或產出多數未說明' };
-    if (ok === secs.length) level = { cls: 'ok', text: '完整且具體的需求', desc: '五個面向皆已具體描述，符合模版填寫規範' };
+    if (ok === secs.length) level = { cls: 'ok', text: '必填已完成', desc: '核心必填項目皆已填寫，可前往下一步；頻率或系統等細節可依需求補充' };
     else if (some >= 3) level = { cls: 'part', text: '已有初步釐清需求', desc: '已有方向，但仍有部分細節未具體描述' };
     return { secs, ok, level, complete: ok === secs.length };
   }
@@ -1313,7 +1411,7 @@
   }
 
     return {
-      benefitPeriods, overallPeriods, MAX_OCR_DOC_VOL, MAX_OCR_PAGES, MAX_FTE_UNIT_COST, MAX_API_COST, MAX_PRIOR_FTE, isStrictPositiveIntStr, isFiniteNonNeg, isFinitePositive, benefitCalc, benefitPptRowTexts, totalUserFte, ocrDocUnitCost, totalOcrCost, ocrCostCoverageText, totalExternalSystemCost, totalMonthlyCases, ocrApiCostSummaryText, ocrDocSystemSummary, buildStructuredBenefitText, fteImpactText, fteStatusInfo, userRowsMissing, validateUserRows, validateBenefitRows, docPass, ocrDocCategory, ocrDocCompletionInfo, validateOcrDocs, validateOcrVerify, validateOcrExpansionFields, ocrEval, selectedKmSources, selectedKmSourceLabels, kmSourceLabel, kmDocumentsText, isValidExternalUrl, kmDocumentsValid, situationsSummaryText, workflowStepsEval, wEval, lampText, initStepFormGuidance
+      benefitPeriods, overallPeriods, MAX_OCR_DOC_VOL, MAX_OCR_PAGES, MAX_FTE_UNIT_COST, MAX_API_COST, MAX_PRIOR_FTE, isStrictPositiveIntStr, isFiniteNonNeg, isFinitePositive, benefitCalc, benefitPptRowTexts, totalUserFte, ocrDocUnitCost, totalOcrCost, ocrCostCoverageText, totalExternalSystemCost, monthlyCasesState, totalMonthlyCases, ocrApiCostSummaryText, ocrDocSystemSummary, buildStructuredBenefitText, fteImpactText, fteStatusInfo, userRowsMissing, validateUserRows, validateBenefitRows, docPass, ocrDocCategory, ocrDocCompletionInfo, validateOcrDocs, validateProjectNameValue, getResourceMissingItems, getOcrVerifyIssues, validateOcrVerify, validateOcrExpansionFields, ocrEval, selectedKmSources, selectedKmSourceLabels, kmSourceLabel, kmDocumentsText, isValidExternalUrl, kmDocumentsValid, situationsSummaryText, workflowStepsEval, wEval, lampText, initStepFormGuidance
     };
   };
 })(window);

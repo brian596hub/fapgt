@@ -22,7 +22,9 @@
   /* ---------- 人事時地物 ---------- */
   function kmDocumentsHtml() {
     const sources = selectedKmSources();
-    const defaultSrcId = S.choices.kmUserScope === 'dept' ? 'dept_private' : (sources[0]?.id || 'bank_docs');
+    const defaultSrcId = S.choices.kmUserScope === 'dept'
+      ? 'dept_private'
+      : (S.choices.kmDocType === 'docs_with_web' ? 'external_web' : (sources[0]?.id || 'bank_docs'));
     S.kmDocuments.forEach(row => {
       if (!row.source && defaultSrcId) row.source = defaultSrcId;
     });
@@ -80,9 +82,15 @@
             <input type="number" min="1" step="1" inputmode="numeric" data-km-doc="${i}" data-km-doc-key="count" value="${esc(row.count)}" placeholder="${externalWeb ? '選填，無法估算可留空' : '例：100'}" aria-label="第 ${i + 1} 筆文件筆數">
           </div>
         </div>
+        ${externalWeb ? `
+          <div class="u-field" style="margin-top:8px">
+            <label class="u-field-lbl">登入／授權限制 <span class="badge-opt">選填</span></label>
+            <input type="text" data-km-doc="${i}" data-km-doc-key="authNote" value="${esc(row.authNote || '')}" placeholder="例：公開免登入／需行內帳號登入／需付費授權（無限制可留空）" aria-label="第 ${i + 1} 筆網站登入或授權限制">
+          </div>
+        ` : ''}
         ${privateSource ? `
           <div class="u-step-sec" style="margin-top:10px">
-            <div class="u-step-sec-head" style="margin-bottom:6px"><span class="u-step-sec-title">處部內部資料權限與更新設定</span></div>
+            <div class="u-step-sec-head" style="margin-bottom:6px"><span class="u-step-sec-title">處部內部資料權限與更新設定</span>${S.choices.kmUserScope === 'all' ? '<span class="sub-hint" style="margin-left:8px">（含限閱資料，系統將一併安排權限訪談確認）</span>' : ''}</div>
             <div class="u-grid-3">
               <div class="u-field">
                 <label class="u-field-lbl">文件管理者<span class="req">*</span></label>
@@ -178,7 +186,7 @@
   function availableRolePillsHtml(step, idx) {
     const userRoles = S.users.map(u => (u.role || '').trim()).filter(Boolean);
     if (!userRoles.length) {
-      return `<div class="role-pills-empty">上方第 1 段尚未填寫角色名稱，您可先在上方「建立使用角色」新增，或點下方「＋ 其他角色」手動填寫。</div>`;
+      return `<div class="role-pills-empty">上方「1. 誰做這件事」尚未填寫角色名稱，您可先在上方新增，或點下方「＋ 其他角色」手動填寫。</div>`;
     }
     const stepRoles = Array.isArray(step.roles) ? step.roles : [];
     const pills = userRoles.map(role => {
@@ -195,14 +203,14 @@
     let seq = 1;
     let entryBranchNo = null;
     if (branchOn && entryBranch && Array.isArray(entryBranch.paths) && entryBranch.paths.length) {
-      entryBranchNo = `1.${seq++}`;
+      entryBranchNo = `2.${seq++}`;
     }
     const stepNos = [];
     const stepBranchNos = [];
     (steps || []).forEach((s, i) => {
-      stepNos[i] = `1.${seq++}`;
+      stepNos[i] = `2.${seq++}`;
       if (branchOn && s && s.branch && Array.isArray(s.branch.paths) && s.branch.paths.length) {
-        stepBranchNos[i] = `1.${seq++}`;
+        stepBranchNos[i] = `2.${seq++}`;
       } else {
         stepBranchNos[i] = null;
       }
@@ -218,7 +226,7 @@
           <button type="button" class="step-mini-link branch-add-btn" data-act="add-entry-branch">＋ 流程一開始有不同入口嗎？（選填，例：線上／紙本）</button>
         </div>`;
     }
-    return renderBranchEditorBox(S.workflowEntryBranch, -1, outlineMap?.entryBranchNo || '1.1');
+    return renderBranchEditorBox(S.workflowEntryBranch, -1, outlineMap?.entryBranchNo || '2.1');
   }
 
   function workflowStepsHtml() {
@@ -226,7 +234,7 @@
     const outlineMap = computeWorkflowOutlineNumbers(S.workflowSteps || [], S.workflowEntryBranch, branchOn);
     const painMap = computeWorkflowPainMap(S.workflowSteps || [], S.workflowEntryBranch);
     const stepsHtml = (S.workflowSteps || []).map((step, idx) => {
-      const stepNo = outlineMap.stepNos[idx] || `1.${idx + 1}`;
+      const stepNo = outlineMap.stepNos[idx] || `2.${idx + 1}`;
       const brNo = outlineMap.stepBranchNos[idx] || null;
       const isTobeOnly = step.stage === 'tobe_only';
       const isOmitted = step.stage === 'asis_only';
@@ -378,7 +386,7 @@
 
   // B 方案：AI 協助直接寫在區塊 2 的每張步驟卡，現況與改善放在一起（支援 AI 協助 / 維持人工 / AI 後省略）
   function stepAiBlockHtml(step, idx, stepNo) {
-    const numStr = stepNo || `1.${idx + 1}`;
+    const numStr = stepNo || `2.${idx + 1}`;
     const isOmitted = step.stage === 'asis_only';
     const on = !isOmitted && !!step.isAiAssisted;
     const noPain = step.pain === '無明顯痛點';
@@ -397,7 +405,7 @@
             ${on ? `<div class="u-grid-2">
               <div class="u-field">
                 <label class="u-field-lbl">希望 AI 怎麼協助<span class="req">*</span></label>
-                <textarea class="auto-grow-ta" rows="1" data-step-idx="${idx}" data-step-field="aiHelp" placeholder="例：自動抽取欄位並標註異常，取代人工登打" aria-label="第 ${idx + 1} 步驟 AI 協助方式">${esc(step.aiHelp)}</textarea>
+                <textarea class="auto-grow-ta" rows="1" data-step-idx="${idx}" data-step-field="aiHelp" placeholder="例：列出兩份表單的差異、標示原文位置，由經辦確認後送出" aria-label="第 ${idx + 1} 步驟 AI 協助方式">${esc(step.aiHelp)}</textarea>
               </div>
               <div class="u-field">
                 <label class="u-field-lbl">同仁覆核／確認方式<span class="u-opt">選填</span></label>
@@ -410,7 +418,7 @@
   function renderBranchEditorBox(branch, ownerKey, branchNo, depth = 1) {
     const keyStr = String(ownerKey);
     const isEntry = keyStr === '-1';
-    const baseNo = branchNo || (isEntry ? '1.1' : `1.${Number(keyStr) + 2}`);
+    const baseNo = branchNo || (isEntry ? '2.1' : `2.${Number(keyStr) + 2}`);
     const maxPaths = F.features?.maxBranchPaths || 3;
     const paths = branch.paths || [];
     const isParallel = branch.kind === 'parallel';
@@ -482,11 +490,11 @@
               <div class="u-grid-2" style="margin-top:6px">
                 <div class="u-field">
                   <label class="u-field-lbl">希望 AI 如何協助</label>
-                  <textarea class="auto-grow-ta" rows="1" data-b-step="${esc(bStepAttr)}" data-b-field="aiHelp" placeholder="說明 AI 處理方式">${esc(bs.aiHelp || '')}</textarea>
+                  <textarea class="auto-grow-ta" rows="1" data-b-step="${esc(bStepAttr)}" data-b-field="aiHelp" placeholder="例：列出兩份表單的差異、標示原文位置，產出核對清單">${esc(bs.aiHelp || '')}</textarea>
                 </div>
                 <div class="u-field">
                   <label class="u-field-lbl">人員覆核作業</label>
-                  <textarea class="auto-grow-ta" rows="1" data-b-step="${esc(bStepAttr)}" data-b-field="manualWork" placeholder="說明人工確認或覆核方式">${esc(bs.manualWork || '')}</textarea>
+                  <textarea class="auto-grow-ta" rows="1" data-b-step="${esc(bStepAttr)}" data-b-field="manualWork" placeholder="例：由經辦確認差異與原文位置無誤後送出">${esc(bs.manualWork || '')}</textarea>
                 </div>
               </div>
             ` : ''}
@@ -735,7 +743,8 @@
       return String(ok) === selOk && si === Number(selInsp.stepIdx) && pi === Number(selInsp.pathIdx ?? -1) && bi === Number(selInsp.bStepIdx ?? -1);
     };
 
-    const showRichCard = isDetail || isFlowFirst;
+    const isBirdView = !isDetail && isFlowFirst && (S._flowDensity === 'bird');
+    const showRichCard = isDetail || (isFlowFirst && !isBirdView);
 
     const renderAsIsCard = (s, code, attrs, compact = false, delBtnHtml = '') => {
       const roles = (s.roles || []).join('、') || s.roleCustom || '';
@@ -908,6 +917,10 @@
         const fallbackLabel = isParallel ? (isEntry ? `入口 ${letter}（待填）` : `項目 ${letter}（待填）`) : `情境 ${letter}（待填）`;
         const pLabel = rawLabel || fallbackLabel;
         const allTrackSteps = Array.isArray(p.steps) ? p.steps : [];
+        const firstStepName = (allTrackSteps[0]?.name || '').trim();
+        const firstStepAiHelp = (allTrackSteps[0]?.aiHelp || '').trim();
+        // v5.0.12：若舊草稿或使用者把作業內容寫在軌道名稱、而底下只有 1 張空白步驟卡，直接將內容顯示在步驟卡內並隱藏多餘軌道標題
+        const promoteLabelToStep = Boolean(rawLabel && allTrackSteps.length === 1 && !firstStepName && !firstStepAiHelp && !p.skipPath);
         let subSeq = 0;
         const trackPieces = [];
         let visCount = 0;
@@ -923,7 +936,8 @@
             const bDelBtn = (!isDetail && allTrackSteps.length > 1)
               ? `<button type="button" class="flow-card-del-btn" data-flow-del-step="1" data-owner-key="${esc(keyStr)}" data-step-idx="${isEntry ? -1 : Number(keyStr.split(':')[0])}" data-path-idx="${pi}" data-bstep-idx="${origIdx}" title="移除步驟 ${esc(bCode)}" aria-label="移除步驟 ${esc(bCode)}">✕</button>`
               : '';
-            trackPieces.push(kind === 'asis' ? renderAsIsCard(bs, bCode, bAttrs, compact, bDelBtn) : renderToBeCard(bs, bCode, bAttrs, compact, bDelBtn));
+            const renderStepObj = (promoteLabelToStep && origIdx === 0) ? Object.assign({}, bs, { name: rawLabel }) : bs;
+            trackPieces.push(kind === 'asis' ? renderAsIsCard(renderStepObj, bCode, bAttrs, compact, bDelBtn) : renderToBeCard(renderStepObj, bCode, bAttrs, compact, bDelBtn));
             const subOwnerKey = `${keyStr}:${pi}:${origIdx}`;
             trackPieces.push(renderInsertSlot({
               scope: 'branch',
@@ -950,8 +964,7 @@
         const delPathBtn = (!isDetail && paths.length > 2)
           ? `<button type="button" class="flow-branch-path-del" data-flow-del-bpath="1" data-bkey="${esc(keyStr)}" data-path-idx="${pi}" title="移除此支線軌道" aria-label="移除此支線軌道">✕</button>`
           : '';
-        const firstStepName = (allTrackSteps[0]?.name || '').trim();
-        const hideTrackLbl = !rawLabel || (firstStepName && rawLabel === firstStepName);
+        const hideTrackLbl = !rawLabel || promoteLabelToStep || (firstStepName && rawLabel === firstStepName);
         const lblHtml = hideTrackLbl
           ? (delPathBtn ? `<div class="flow-branch-label ${isParallel ? 'is-parallel' : ''} is-minimal-lbl"><span>${esc(trackCode)}</span>${delPathBtn}</div>` : '')
           : `<div class="flow-branch-label ${isParallel ? 'is-parallel' : ''} ${!isDetail ? 'is-clickable-lbl' : ''}" ${!isDetail ? `role="button" tabindex="0" data-flow-focus-label="${esc(keyStr)}|${pi}" title="點擊編輯此軌道名稱"` : ''}><span>${esc(trackCode)} ${esc(pLabel)}</span>${delPathBtn}</div>`;
@@ -1036,7 +1049,7 @@
       let lastEndedAll = entryAllEnded && activeMain.length === 0;
       activeMain.forEach((s) => {
         const idx = steps.indexOf(s);
-        const stepCode = outlineMap.stepNos[idx] || `1.${idx + 1}`;
+        const stepCode = outlineMap.stepNos[idx] || `2.${idx + 1}`;
         const brNo = outlineMap.stepBranchNos[idx];
         const hasStepBr = Boolean(branchOn && s.branch && Array.isArray(s.branch.paths) && s.branch.paths.length);
         if (kind === 'asis' && s.stage === 'tobe_only') {
@@ -1119,7 +1132,7 @@
 
       activeMain.forEach((s) => {
         const idx = steps.indexOf(s);
-        const stepCode = outlineMap.stepNos[idx] || `1.${idx + 1}`;
+        const stepCode = outlineMap.stepNos[idx] || `2.${idx + 1}`;
         const brNo = outlineMap.stepBranchNos[idx];
         const hasStepBr = Boolean(branchOn && s.branch && Array.isArray(s.branch.paths) && s.branch.paths.length);
         const attrs = `data-flow-edit="1" data-owner-key="${idx}" data-step-idx="${idx}" data-path-idx="-1" data-bstep-idx="-1" data-flow-code="${esc(stepCode)}"`;
@@ -1272,21 +1285,33 @@
           </div>
           <div class="field">
             <label class="lbl">導入 AI 後的變化</label>
-            <select id="feStageMode">
-              <option value="ai" ${(curStage === 'both' && targetStep.isAiAssisted) ? 'selected' : ''}>要，請 AI 協助（As-Is 與 To-Be 皆顯示）</option>
-              <option value="manual" ${(curStage === 'both' && !targetStep.isAiAssisted) ? 'selected' : ''}>維持現況做法（As-Is 與 To-Be 皆顯示）</option>
-              <option value="asis_only" ${curStage === 'asis_only' ? 'selected' : ''}>導入 AI 後省略／整併（僅顯示於 As-Is）</option>
-              <option value="tobe_only" ${curStage === 'tobe_only' ? 'selected' : ''}>導入 AI 後新增步驟（僅顯示於 To-Be）</option>
-            </select>
+            <div class="v5-seg-group v5-seg-grid-4" id="feStageModeGroup" role="radiogroup" aria-label="導入 AI 後的變化">
+              <label class="v5-seg-opt ${(curStage === 'both' && targetStep.isAiAssisted) ? 'is-active' : ''}">
+                <input type="radio" name="feStageMode" value="ai" ${(curStage === 'both' && targetStep.isAiAssisted) ? 'checked' : ''}>
+                <span>請 AI 協助</span>
+              </label>
+              <label class="v5-seg-opt ${(curStage === 'both' && !targetStep.isAiAssisted) ? 'is-active' : ''}">
+                <input type="radio" name="feStageMode" value="manual" ${(curStage === 'both' && !targetStep.isAiAssisted) ? 'checked' : ''}>
+                <span>維持現況做法</span>
+              </label>
+              <label class="v5-seg-opt ${curStage === 'asis_only' ? 'is-active' : ''}">
+                <input type="radio" name="feStageMode" value="asis_only" ${curStage === 'asis_only' ? 'checked' : ''}>
+                <span>AI 後省略</span>
+              </label>
+              <label class="v5-seg-opt ${curStage === 'tobe_only' ? 'is-active' : ''}">
+                <input type="radio" name="feStageMode" value="tobe_only" ${curStage === 'tobe_only' ? 'checked' : ''}>
+                <span>AI 後新增</span>
+              </label>
+            </div>
           </div>
           <div id="feAiFields" class="workflow-grid-2" ${(targetStep.isAiAssisted || curStage === 'tobe_only') && curStage !== 'asis_only' ? '' : 'hidden'}>
             <div class="field">
               <label class="lbl">希望 AI 如何協助／新增作業內容</label>
-              <textarea id="feAiHelp" rows="2" placeholder="例：自動擷取欄位並標記異常">${esc(targetStep.aiHelp || '')}</textarea>
+              <textarea id="feAiHelp" rows="2" placeholder="例：列出兩份表單的差異、標示原文位置，產出核對清單">${esc(targetStep.aiHelp || '')}</textarea>
             </div>
             <div class="field">
               <label class="lbl">人員覆核作業</label>
-              <textarea id="feManual" rows="2" placeholder="例：人工覆核異常項目">${esc(targetStep.manualWork || '')}</textarea>
+              <textarea id="feManual" rows="2" placeholder="例：由經辦確認差異與原文位置無誤後送出">${esc(targetStep.manualWork || '')}</textarea>
             </div>
           </div>
         </div>
@@ -1302,10 +1327,17 @@
     overlay.querySelector('#feClose').onclick = close;
     overlay.querySelector('#feCancel').onclick = close;
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-    const modeSel = overlay.querySelector('#feStageMode');
     const aiWrap = overlay.querySelector('#feAiFields');
-    modeSel.addEventListener('change', () => {
-      aiWrap.hidden = (modeSel.value === 'manual' || modeSel.value === 'asis_only');
+    const getStageVal = () => overlay.querySelector('input[name="feStageMode"]:checked')?.value || 'manual';
+    overlay.querySelectorAll('input[name="feStageMode"]').forEach(r => {
+      r.addEventListener('change', () => {
+        overlay.querySelectorAll('#feStageModeGroup .v5-seg-opt').forEach(lbl => {
+          const inp = lbl.querySelector('input');
+          lbl.classList.toggle('is-active', Boolean(inp && inp.checked));
+        });
+        const mv = getStageVal();
+        aiWrap.hidden = (mv === 'manual' || mv === 'asis_only');
+      });
     });
 
     overlay.querySelector('#feSave').onclick = () => {
@@ -1330,7 +1362,7 @@
       targetStep.pain = overlay.querySelector('#fePain').value.trim();
       const feRevEl = overlay.querySelector('#feAsIsReview');
       if (feRevEl) targetStep.asIsReview = feRevEl.value.trim();
-      const mv = modeSel.value;
+      const mv = getStageVal();
       if (mv === 'asis_only') {
         targetStep.stage = 'asis_only';
         targetStep.isAiAssisted = false;
@@ -1750,14 +1782,19 @@
 
     const stepListHtml = flat.length ? flat.map(item => {
       const s = item.step;
-      const title = (s.name || '').trim() || `步驟 ${item.displayCode}（待填寫）`;
+      const rawName = (s.name || '').trim();
+      const rawBrLbl = (item.branchLabel || '').trim();
+      const isPromoted = Boolean(item.pathIdx >= 0 && item.bStepIdx === 0 && !rawName && !(s.aiHelp || '').trim() && rawBrLbl);
+      const effectiveName = rawName || (isPromoted ? rawBrLbl : '');
+      const title = effectiveName || `步驟 ${item.displayCode}（待填寫）`;
       const pNum = painMap.byStep.get(s) || 0;
-      const isIncomplete = !(s.name || '').trim()
+      const isIncomplete = !effectiveName
         || (s.stage !== 'asis_only' && s.isAiAssisted && !(s.aiHelp || '').trim());
       const tagHtml = s.stage === 'asis_only'
         ? '<span class="v4-sum-tag is-omit">AI 後省略</span>'
         : (s.isAiAssisted ? '<span class="v4-sum-tag is-ai">AI 協助</span>' : '<span class="v4-sum-tag is-manual">維持現況做法</span>');
       const painPill = pNum ? `<span class="v4-sum-tag is-pain">痛點 ${pNum}</span>` : '';
+      const showBranchSub = Boolean(rawBrLbl && !isPromoted && rawBrLbl !== effectiveName);
       return `
         <button type="button" class="v4-sum-step-item ${isIncomplete ? 'is-incomplete' : ''}"
           data-act="open-flow-inspector" data-fi-type="step"
@@ -1767,7 +1804,7 @@
             <span class="v4-sum-tags">${painPill}${tagHtml}</span>
           </div>
           <div class="v4-sum-step-name">${esc(title)}</div>
-          ${item.branchLabel ? `<div class="v4-sum-step-sub">支線：${esc(item.branchLabel)}</div>` : ''}
+          ${showBranchSub ? `<div class="v4-sum-step-sub">支線：${esc(rawBrLbl)}</div>` : ''}
         </button>`;
     }).join('') : '<div class="lp-empty-note">尚未建立流程步驟，請點擊左側「＋ 新增現行步驟」。</div>';
 
@@ -1784,48 +1821,41 @@
       <div class="v4-insp-head">
         <div>
           <strong>流程即時摘要</strong>
-          <small>點左側卡片或下方項目即可直接編輯</small>
+          <small>點左側卡片或下方項目即可編輯</small>
         </div>
-        <span class="lp-badge ${missingItems.length ? 'is-warn' : 'is-ok'}">${missingItems.length ? `尚缺 ${missingItems.length} 項` : '✓ 流程已填妥'}</span>
       </div>
 
       <div class="v4-insp-scroll">
-        ${missingItems.length ? `
-          <div class="v4-sum-missing-box">
-            <div class="v4-sum-missing-title">⚠ 待補齊項目（點擊直接跳去填寫）</div>
-            <ul class="v4-sum-missing-list">
-              ${missingItems.slice(0, 5).map(m => `
-                <li><button type="button" class="v4-sum-missing-btn" data-act="jump-flow-missing" data-missing-key="${esc(m.key)}">${esc(m.msg)}</button></li>
-              `).join('')}
-              ${missingItems.length > 5 ? `<li class="v4-sum-more">…另有 ${missingItems.length - 5} 項待補</li>` : ''}
-            </ul>
-          </div>
-        ` : ''}
-
-        <div class="v4-sum-kpi-grid">
-          <div class="v4-sum-kpi"><span>總步驟</span><strong>${flat.length}</strong></div>
-          <div class="v4-sum-kpi"><span>分支</span><strong>${branchCount}</strong></div>
-          <div class="v4-sum-kpi is-pain" title="有填寫具體痛點文字的步驟數（勾選無明顯痛點或留空不計入）"><span>痛點</span><strong>${painSteps.length}</strong></div>
-          <div class="v4-sum-kpi is-ai" title="AI 協助步驟加上導入 AI 後省略的步驟數"><span>AI 改善</span><strong>${aiSteps.length + omitSteps.length}</strong><em class="v4-kpi-sub">${esc(aiBreakdown)}</em></div>
+        <div class="v5-flow-stat-inline">
+          <span>步驟 <strong>${flat.length}</strong></span>
+          <span class="v5-stat-sep">｜</span>
+          <span>分支 <strong>${branchCount}</strong></span>
+          <span class="v5-stat-sep">｜</span>
+          <span title="有填寫具體痛點文字的步驟數">痛點 <strong class="${painSteps.length ? 'is-pain' : ''}">${painSteps.length}</strong></span>
+          <span class="v5-stat-sep">｜</span>
+          <span title="${esc(aiBreakdown)}">AI 改善 <strong class="is-ai">${aiSteps.length + omitSteps.length}</strong></span>
         </div>
-        ${flat.length > 0 && painSteps.length === 0 ? '<div class="v4-pain-zero-tip">💡 目前尚未填寫步驟痛點；點擊任一步驟填寫痛點後，畫布會自動標註「痛點 1、2」與改善對應。</div>' : ''}
+        ${(() => {
+          const hints = [];
+          const namedSteps = flat.filter(x => (x.step.name || '').trim());
+          const tobeOnlySteps = flat.filter(x => x.step.stage === 'tobe_only');
+          if (namedSteps.length >= 1 && aiSteps.length === 0 && omitSteps.length === 0 && tobeOnlySteps.length === 0) {
+            hints.push('目前所有步驟皆為「維持現況做法」，建議至少標記 1 個希望 AI 協助或省略的步驟。');
+          }
+          if (namedSteps.length >= 3 && painSteps.length === 0) {
+            hints.push('尚未填寫現行痛點，補上 1～2 個最花時間或易出錯的環節，主管更容易看懂導入價值。');
+          }
+          if (!hints.length && flat.length > 0 && painSteps.length === 0) {
+            return '<p class="v5-muted-tip">點任一步驟填寫痛點後，畫布會自動標註「痛點 1、2」與改善對應。</p>';
+          }
+          return hints.length
+            ? `<div class="v5-logic-hints" role="note" aria-label="填寫溫和提醒">${hints.map(h => `<div class="v5-logic-hint-item"><span aria-hidden="true">💡</span><span>${esc(h)}</span></div>`).join('')}</div>`
+            : '';
+        })()}
 
         <div class="lp-section">
           <div class="lp-section-title">
-            <span>1. 誰做這件事（執行角色）</span>
-            <button type="button" class="v4-inline-edit-btn" data-act="v3-scroll-to" data-target="v3-sec-1">前往填寫 ↗</button>
-          </div>
-          ${validUsers.length ? `
-            <div class="v4-sum-role-list">
-              ${validUsers.map(u => `<div class="v4-sum-role-row"><span>${esc(u.role)}${u.unit ? `<em>（${esc(u.unit)}）</em>` : ''}</span><b>${esc(u.count || 0)} 人</b></div>`).join('')}
-              <div class="v4-sum-role-total">合計 ${validUsers.length} 個角色，共 <strong>${totalPeople}</strong> 人</div>
-            </div>
-          ` : '<div class="lp-empty-note">尚未填寫執行角色與人數，請於上方「1. 誰做這件事」填寫。</div>'}
-        </div>
-
-        <div class="lp-section">
-          <div class="lp-section-title">
-            <span>2. 流程步驟與痛點一覽</span>
+            <span>流程步驟與痛點一覽</span>
             <span class="v4-sec-hint">點擊可編輯</span>
           </div>
           <div class="v4-sum-step-list">${stepListHtml}</div>
@@ -1841,6 +1871,14 @@
       return '';
     }
     const { step: targetStep, isBranch, ownerKey, stepIdx, pathIdx, bStepIdx, code, branchLabel, flat, curIdx } = info;
+    if (isBranch && bStepIdx === 0 && !(targetStep.name || '').trim() && !(targetStep.aiHelp || '').trim()) {
+      const parentPath = getBranchOwner(ownerKey)?.paths?.[pathIdx];
+      const rawTrackLbl = (parentPath?.label || '').trim();
+      if (parentPath && (parentPath.steps || []).length === 1 && rawTrackLbl) {
+        targetStep.name = rawTrackLbl;
+        parentPath.label = '';
+      }
+    }
     const prevItem = curIdx > 0 ? flat[curIdx - 1] : null;
     const nextItem = (curIdx >= 0 && curIdx < flat.length - 1) ? flat[curIdx + 1] : null;
     const existingRoles = (S.users || []).map(u => (u.role || '').trim()).filter(Boolean);
@@ -1920,18 +1958,30 @@
 
         <div class="field v4-ai-stage-box">
           <label class="lbl">導入 AI 後的變化（To-Be）</label>
-          <select data-fi-stage="1">
-            <option value="ai" ${stageVal === 'ai' ? 'selected' : ''}>✨ 要，請 AI 協助（As-Is 與 To-Be 皆顯示）</option>
-            <option value="manual" ${stageVal === 'manual' ? 'selected' : ''}>維持現況做法（As-Is 與 To-Be 皆顯示）</option>
-            <option value="asis_only" ${stageVal === 'asis_only' ? 'selected' : ''}>導入 AI 後省略／整併（僅顯示於 As-Is）</option>
-            <option value="tobe_only" ${stageVal === 'tobe_only' ? 'selected' : ''}>導入 AI 後新增步驟（僅顯示於 To-Be）</option>
-          </select>
+          <div class="v5-seg-group v5-seg-grid-4" role="radiogroup" aria-label="導入 AI 後的變化">
+            <label class="v5-seg-opt ${stageVal === 'ai' ? 'is-active' : ''}">
+              <input type="radio" name="fiStage_${esc(code)}" data-fi-stage="1" value="ai" ${stageVal === 'ai' ? 'checked' : ''}>
+              <span>✨ AI 協助改善</span>
+            </label>
+            <label class="v5-seg-opt ${stageVal === 'manual' ? 'is-active' : ''}">
+              <input type="radio" name="fiStage_${esc(code)}" data-fi-stage="1" value="manual" ${stageVal === 'manual' ? 'checked' : ''}>
+              <span>維持人工</span>
+            </label>
+            <label class="v5-seg-opt ${stageVal === 'asis_only' ? 'is-active' : ''}">
+              <input type="radio" name="fiStage_${esc(code)}" data-fi-stage="1" value="asis_only" ${stageVal === 'asis_only' ? 'checked' : ''}>
+              <span>AI 後省略</span>
+            </label>
+            <label class="v5-seg-opt ${stageVal === 'tobe_only' ? 'is-active' : ''}">
+              <input type="radio" name="fiStage_${esc(code)}" data-fi-stage="1" value="tobe_only" ${stageVal === 'tobe_only' ? 'checked' : ''}>
+              <span>AI 後新增</span>
+            </label>
+          </div>
         </div>
 
         <div class="v4-ai-detail-fields" id="fiAiDetailFields" ${showAiFields ? '' : 'hidden'}>
           <div class="field">
             <label class="lbl">${stageVal === 'tobe_only' ? '新增步驟內容（AI／系統或人員作業）' : 'AI 協助後作業內容（To-Be）'}<span class="req">*</span><span class="opt-tag">可按 Enter 分段</span></label>
-            <textarea rows="3" data-fi-field="aiHelp" placeholder="${stageVal === 'tobe_only' ? '例：自動產生憑證項目（如憑證編號、公司、總金額）' : '例：資料登打&#10;1.申請書：一登傳統OCR＋二登AI OCR&#10;2.證件：AI OCR'}">${esc((targetStep.aiHelp || (stageVal === 'tobe_only' ? targetStep.name : '')) || '')}</textarea>
+            <textarea rows="3" data-fi-field="aiHelp" placeholder="${stageVal === 'tobe_only' ? '例：自動產生憑證項目（如憑證編號、公司、總金額），由經辦核對後送出' : '例：列出兩份表單的差異、標示原文位置，由經辦確認後送出'}">${esc((targetStep.aiHelp || (stageVal === 'tobe_only' ? targetStep.name : '')) || '')}</textarea>
           </div>
           <div class="field">
             <label class="lbl">人員覆核／後續作業（To-Be）<span class="opt-tag">選填・會印在卡片與 PPT</span></label>
@@ -1940,7 +1990,7 @@
         </div>
 
         <div class="v4-insp-footer">
-          <button type="button" class="btn btn-primary btn-sm" data-act="open-flow-inspector" data-fi-type="summary">✓ 完成並關閉</button>
+          <button type="button" class="btn btn-primary btn-sm" data-act="open-flow-inspector" data-fi-type="summary">✓ 完成並收合</button>
           ${canDelete
             ? `<button type="button" class="btn btn-ghost btn-sm danger" data-fi-del-step="1">移除此步驟</button>`
             : (isBranch ? `<button type="button" class="btn btn-ghost btn-sm" data-fi-skip-path="1" title="此軌道不放步驟，改為直接略過貫穿線">↪ 此軌道改為直接略過</button>` : '')}
@@ -1974,18 +2024,25 @@
       <div class="v4-insp-scroll v4-insp-form" data-fi-form="branch" data-bkey="${esc(bKey)}">
         <div class="field">
           <label class="lbl">分支類型</label>
-          <select data-fi-br-kind="1">
-            <option value="decision" ${!isParallel ? 'selected' : ''}>◇ 依條件走一條（判斷分流）</option>
-            <option value="parallel" ${isParallel ? 'selected' : ''}>∥ 同時進行（多軌並行）</option>
-          </select>
+          <div class="v5-seg-group v5-seg-grid-2" role="radiogroup" aria-label="分支類型">
+            <label class="v5-seg-opt ${!isParallel ? 'is-active' : ''}">
+              <input type="radio" name="fiBrKind_${esc(bKey)}" data-fi-br-kind="1" value="decision" ${!isParallel ? 'checked' : ''}>
+              <span>◇ 依條件走一條（判斷分流）</span>
+            </label>
+            <label class="v5-seg-opt ${isParallel ? 'is-active' : ''}">
+              <input type="radio" name="fiBrKind_${esc(bKey)}" data-fi-br-kind="1" value="parallel" ${isParallel ? 'checked' : ''}>
+              <span>∥ 同時進行（多軌並行）</span>
+            </label>
+          </div>
         </div>
-        <div class="v4-sec3-guide-box" style="margin-bottom:10px">※ <strong>分支設定皆為選填</strong>：若不需特別標示條件或軌道名稱，可直接留空，點擊畫布底下各軌步驟卡填寫作業內容即可，避免重複填寫兩次。</div>
+        <div class="v4-sec3-guide-box" style="margin-bottom:10px">※ <strong>分支設定皆為選填</strong>：作業內容請直接點上方畫布中的各軌步驟卡（如 <code>2.5(A).1</code>）填寫，不必在此重複填寫軌道名稱。</div>
         <div class="field">
           <label class="lbl">${isParallel ? '並行說明／標題' : '判斷條件說明'} <span class="opt-tag">選填</span></label>
           <input type="text" data-fi-br-cond="1" value="${esc(br.condition || '')}" placeholder="${isParallel ? '可留空，預設顯示「同時進行」' : '可留空（例：依案件金額或客戶類型判斷）'}">
         </div>
-        <div class="field">
-          <label class="lbl">各支線軌道名稱（共 ${paths.length} 條） <span class="opt-tag">選填・可留空</span></label>
+        ${(() => {
+          const anyTrackLbl = paths.some(p => (p.label || '').trim());
+          const trackRowsHtml = `
           <div class="v4-br-paths-list">
             ${paths.map((p, pi) => {
               const letter = String.fromCharCode(65 + pi);
@@ -1993,7 +2050,7 @@
                 <div class="v4-br-path-row">
                   <div class="v4-br-path-top">
                     <span class="v4-br-letter">軌道 ${letter}</span>
-                    <input type="text" data-fi-br-path-label="${pi}" value="${esc(p.label || '')}" placeholder="可留空，直接填寫下方步驟卡即可">
+                    <input type="text" data-fi-br-path-label="${pi}" value="${esc(p.label || '')}" placeholder="選填情境標籤（作業步驟請填畫布卡片）">
                     ${paths.length > 2 ? `<button type="button" class="btn-icon" data-fi-br-del-path="${pi}" title="移除此軌道">✕</button>` : ''}
                   </div>
                   <label class="v4-br-end-chk">
@@ -2005,8 +2062,11 @@
                 </div>`;
             }).join('')}
           </div>
-          ${paths.length < maxPaths ? `<button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px" data-fi-br-add-path="1">＋ 新增支線軌道（${paths.length}/${maxPaths}）</button>` : ''}
-        </div>
+          ${paths.length < maxPaths ? `<button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px" data-fi-br-add-path="1">＋ 新增支線軌道（${paths.length}/${maxPaths}）</button>` : ''}`;
+          return isParallel && !anyTrackLbl
+            ? `<details class="v5-opt-fold" style="margin-bottom:10px"><summary>進階：調整各軌選項或軌道標籤（共 ${paths.length} 條） <span class="opt-tag">選填</span></summary><div style="margin-top:8px">${trackRowsHtml}</div></details>`
+            : `<div class="field"><label class="lbl">各支線軌道設定（共 ${paths.length} 條） <span class="opt-tag">選填・可留空</span></label>${trackRowsHtml}</div>`;
+        })()}
         <div class="v4-insp-footer">
           <button type="button" class="btn btn-primary btn-sm" data-act="open-flow-inspector" data-fi-type="summary">✓ 完成並關閉</button>
           <button type="button" class="btn btn-ghost btn-sm danger" data-fi-br-del="1">移除整個分支</button>
@@ -2068,12 +2128,68 @@
     return '';
   }
 
+  function renderFlowRoleSummaryPanelHtml() {
+    const users = Array.isArray(S.users) ? S.users : [];
+    const filledUsers = users.filter(u => (u.role || '').trim() || (u.unit || '').trim() || String(u.count || '').trim() || (u.task || '').trim());
+    const validRoleCount = users.filter(u => (u.role || '').trim()).length;
+    const totalPeople = users.reduce((sum, u) => sum + (Number(u.count) || 0), 0);
+    const missingCount = users.filter(u => !(u.unit || '').trim() || !(u.role || '').trim() || !String(u.count || '').trim() || !(u.task || '').trim()).length;
+
+    const listHtml = filledUsers.length
+      ? filledUsers.map((u) => {
+          const origIdx = users.indexOf(u);
+          const roleName = (u.role || '').trim() || `角色 1.${origIdx + 1}（待填名稱）`;
+          const unitStr = (u.unit || '').trim();
+          const cntVal = Number(u.count);
+          const cntText = (String(u.count || '').trim() && Number.isFinite(cntVal) && cntVal > 0)
+            ? `${fmtN(cntVal, 0)} 人`
+            : '待補人數';
+          const isMiss = !unitStr || !(u.role || '').trim() || !String(u.count || '').trim() || !(u.task || '').trim();
+          return `
+            <div class="v5-role-sum-item ${isMiss ? 'is-incomplete' : ''}">
+              <div class="v5-role-sum-top">
+                <span class="v4-sum-code">1.${origIdx + 1}</span>
+                <span class="v5-role-sum-name">${esc(roleName)}</span>
+                <span class="v5-role-sum-cnt ${cntText === '待補人數' ? 'is-warn' : ''}">${esc(cntText)}</span>
+              </div>
+              ${unitStr || (u.task || '').trim() ? `<div class="v5-role-sum-sub">${esc([unitStr, (u.task || '').trim()].filter(Boolean).join('・'))}</div>` : ''}
+            </div>`;
+        }).join('')
+      : '<div class="lp-empty-note">請在左側填寫實際執行此作業的角色與人數。</div>';
+
+    return `
+      <div class="v4-insp-head">
+        <div>
+          <strong>使用角色與人數摘要</strong>
+          <small>與左側「1. 誰做這件事」即時同步</small>
+        </div>
+      </div>
+      <div class="v4-insp-scroll">
+        <div class="v5-flow-stat-inline">
+          <span>角色 <strong>${validRoleCount}</strong> 類</span>
+          <span class="v5-stat-sep">｜</span>
+          <span>合計 <strong>${fmtN(totalPeople, 0)}</strong> 人</span>
+          ${missingCount === 0 && validRoleCount > 0 ? '<span class="v5-stat-sep">｜</span><span class="v5-role-ok-txt">✓ 已填妥</span>' : ''}
+        </div>
+        <div class="lp-section">
+          <div class="lp-section-title">
+            <span>執行角色清單</span>
+            <span class="v4-sec-hint">${missingCount > 0 ? `尚有 ${missingCount} 筆待補` : '完整'}</span>
+          </div>
+          <div class="v5-role-sum-list">${listHtml}</div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderFlowRightPanelHtml() {
     // 選項 A：右欄永遠 100% 顯示「流程即時摘要看板」，不被編輯器覆蓋
     return renderFlowSummaryPanelHtml();
   }
 
   function updateFlowRightPanel() {
+    const roleWrap = $('#flowRoleSummaryWrap');
+    if (roleWrap) roleWrap.innerHTML = renderFlowRoleSummaryPanelHtml();
     const wrap = $('#flowRightInspectorWrap');
     if (!wrap) return;
     wrap.innerHTML = renderFlowRightPanelHtml();
@@ -2088,6 +2204,13 @@
     if (html) {
       dialog.innerHTML = html;
       modal.hidden = false;
+      requestAnimationFrame(() => {
+        $$('textarea', dialog).forEach(ta => {
+          const minH = ta.classList.contains('auto-grow-ta') ? 34 : 56;
+          ta.style.height = 'auto';
+          ta.style.height = Math.max(minH, Math.min(ta.scrollHeight + 2, 420)) + 'px';
+        });
+      });
     } else {
       dialog.innerHTML = '';
       modal.hidden = true;
@@ -2144,7 +2267,7 @@
             </div>
           </div>
           <div class="workflow-stage-header-actions">
-            <span class="stage-status-pill ${isOk ? 'is-ok' : ''}">${isOk ? '✓ 已填妥' : '填寫中'}</span>
+            ${isOk ? '<span class="v5-stage-ok-txt">✓ 已填妥</span>' : ''}
             <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-w-stage" data-stage-num="${stageNum}">
               ${collapsed ? (isOk ? '修改' : '展開') : '收合'}
             </button>
@@ -2186,17 +2309,26 @@
     `;
 
     const upperStudioHtml = isFlowFirst ? `
-      <div class="v3-flow-studio is-flow-first">
+      <!-- 第 1 區雙欄：左「1. 誰做這件事」與右「使用角色與人數摘要」頂部 100% 水平對齊 -->
+      <div class="v3-flow-studio is-flow-first v5-role-studio-row">
         <div class="v3-flow-studio-left is-flow-canvas-col">
-          <!-- 第 1 段：誰做這件事（置於左欄最上方，與右欄看板完全對齊） -->
           <section id="v3-sec-1" class="workflow-stage-card v5-flow-who-card ${S._wCollapsed[1] ? 'is-collapsed' : ''}" data-workflow-stage="1">
             ${stageHeader(1, '誰做這件事（執行角色）', '填寫實際執行此作業的角色與人數（非受影響對象）', s1Ok, `已建立 ${validUsers.length} 個角色（共 ${totalPeople} 人）：${validUsers.map(u => u.role).join('、') || '尚未填寫'}`)}
             <div class="workflow-stage-body">
               ${usersHtml()}
             </div>
           </section>
+        </div>
+        <aside class="v3-flow-studio-right is-flow-inspector-col">
+          <div class="v4-inspector-card v5-role-summary-card" id="flowRoleSummaryWrap" aria-live="polite">
+            ${renderFlowRoleSummaryPanelHtml()}
+          </div>
+        </aside>
+      </div>
 
-          <!-- 第 2 段：流程圖編輯畫布 -->
+      <!-- 第 2 區雙欄：左「2. 流程圖編輯畫布」與右「流程即時摘要（含步驟與痛點一覽）」頂部 100% 水平對齊 -->
+      <div class="v3-flow-studio is-flow-first">
+        <div class="v3-flow-studio-left is-flow-canvas-col">
           <div class="workflow-diagram-preview-card v4-flow-canvas-card" id="flowDiagramPreviewWrap" data-workflow-stage="2">
             <div class="workflow-diagram-header v4-canvas-header-slim" id="v3-sec-2">
               <div class="workflow-diagram-title v5-canvas-title-with-badge">
@@ -2216,16 +2348,22 @@
                   <button type="button" class="flow-mode-btn ${flowMode === 'asis' ? 'is-active' : ''}" data-flow-mode="asis">現行</button>
                   <button type="button" class="flow-mode-btn ${flowMode === 'tobe' ? 'is-active' : ''}" data-flow-mode="tobe">AI 後</button>
                 </div>
+                <div class="flow-mode-switch flow-density-switch" role="group" aria-label="流程卡片顯示密度">
+                  <button type="button" class="flow-mode-btn ${(S._flowDensity || 'full') !== 'bird' ? 'is-active' : ''}" data-flow-density="full" title="顯示角色、系統、痛點與覆核細節">完整</button>
+                  <button type="button" class="flow-mode-btn ${S._flowDensity === 'bird' ? 'is-active' : ''}" data-flow-density="bird" title="僅顯示步驟編號、名稱與 AI 標籤，一眼看清長流程全貌">鳥瞰</button>
+                </div>
                 <button type="button" class="btn btn-primary btn-sm flow-fs-open-btn" data-act="open-flow-fullscreen" title="以 100% 原始大字全螢幕檢視完整痛點與覆核細節">🔍 放大檢視</button>
               </div>
             </div>
             <div id="wFlowScenarioStrip" class="live-scenario-strip" hidden></div>
             ${renderWorkflowDiagramPreview({ detail: false })}
           </div>
-          <div class="v5-flow-extra-opt">
-            ${dataSourcesHtml()}
-            ${attachmentsHtml()}
-          </div>
+          ${(() => {
+            const inlineHtml = renderFlowEditModalInnerHtml();
+            return `<div id="v5FlowEditModal" class="v5-flow-inline-editor" role="region" aria-label="編輯流程項目" ${inlineHtml ? '' : 'hidden'}>
+              <div class="v5-flow-inline-dialog" id="v5FlowEditModalDialog">${inlineHtml}</div>
+            </div>`;
+          })()}
         </div>
         <aside class="v3-flow-studio-right is-flow-inspector-col">
           <div class="v4-inspector-card v3-sticky-preview" id="flowRightInspectorWrap" aria-live="polite">
@@ -2249,8 +2387,6 @@
           ${stageHeader(2, '現在怎麼做，哪一步要 AI', '', s2Ok, `已建立 ${validSteps.length} 個主線步驟：${stepSummaryText}`)}
           <div class="workflow-stage-body">
             ${workflowStepsHtml()}
-            ${dataSourcesHtml()}
-            ${attachmentsHtml()}
           </div>
         </section>
         </div>
@@ -2310,14 +2446,6 @@
           <div class="live-panel-card v3-sticky-preview" id="wLiveBenefitPanel" aria-live="polite"></div>
         </aside>
         </div>
-
-        ${isFlowFirst ? (() => {
-          const modalHtml = renderFlowEditModalInnerHtml();
-          return `<div id="v5FlowEditModal" class="v5-flow-modal" role="dialog" aria-modal="true" aria-label="編輯流程項目" ${modalHtml ? '' : 'hidden'}>
-            <div class="v5-flow-modal-backdrop" data-act="open-flow-inspector" data-fi-type="summary"></div>
-            <div class="v5-flow-modal-dialog" id="v5FlowEditModalDialog">${modalHtml}</div>
-          </div>`;
-        })() : ''}
 
       </div>
     ` + navBar(node.nextLabel || '下一步：填寫專案名稱與聯絡資訊 →', { missingGate: true });

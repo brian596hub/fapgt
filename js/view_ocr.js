@@ -36,18 +36,32 @@
         <div class="ocr-api-cost-row">
           <div class="field" style="margin-bottom:0">
             <label class="lbl">系統 API 串接費用</label>
-            <select data-ocr-field="apiCostStatus">
-              <option value="pending" ${S.ocr.apiCostStatus !== 'amount' ? 'selected' : ''}>待評估（尚未確認）</option>
-              <option value="amount" ${S.ocr.apiCostStatus === 'amount' ? 'selected' : ''}>已確認／預估金額</option>
-            </select>
+            <div class="v5-seg-group" role="radiogroup" aria-label="系統 API 串接費用">
+              <label class="v5-seg-opt ${S.ocr.apiCostStatus !== 'amount' ? 'is-active' : ''}">
+                <input type="radio" name="ocrApiCostStatus" data-ocr-field="apiCostStatus" value="pending" ${S.ocr.apiCostStatus !== 'amount' ? 'checked' : ''}>
+                <span>待評估（尚未確認）</span>
+              </label>
+              <label class="v5-seg-opt ${S.ocr.apiCostStatus === 'amount' ? 'is-active' : ''}">
+                <input type="radio" name="ocrApiCostStatus" data-ocr-field="apiCostStatus" value="amount" ${S.ocr.apiCostStatus === 'amount' ? 'checked' : ''}>
+                <span>已確認／預估金額</span>
+              </label>
+            </div>
           </div>
           <div class="field" style="margin-bottom:0">
-            <label class="lbl">預估金額（元）${S.ocr.apiCostStatus === 'amount' ? '<span class="req">*</span>' : '<span class="badge-opt">免填</span>'}</label>
-            <input type="number" min="0" step="1" class="compact-num-input" data-ocr-field="apiCostAmount" value="${esc(S.ocr.apiCostAmount ?? '')}" placeholder="${S.ocr.apiCostStatus === 'amount' ? '例：300000' : '待評估免填'}" ${S.ocr.apiCostStatus === 'amount' ? '' : 'disabled'}>
+            <label class="lbl">預估金額（元）與計價週期${S.ocr.apiCostStatus === 'amount' ? '<span class="req">*</span>' : '<span class="badge-opt">免填</span>'}</label>
+            <div style="display:flex;gap:6px;align-items:center">
+              <input type="number" min="0" step="1" class="compact-num-input" style="flex:1;min-width:0" data-ocr-field="apiCostAmount" value="${esc(S.ocr.apiCostAmount ?? '')}" placeholder="${S.ocr.apiCostStatus === 'amount' ? '例：300000' : '待評估免填'}" ${S.ocr.apiCostStatus === 'amount' ? '' : 'disabled'}>
+              <select class="compact-num-input" style="width:auto;min-width:110px" data-ocr-field="apiCostPeriod" aria-label="API 串接費計價週期" ${S.ocr.apiCostStatus === 'amount' ? '' : 'disabled'}>
+                <option value="once" ${(S.ocr.apiCostPeriod || 'once') === 'once' ? 'selected' : ''}>一次性建置費</option>
+                <option value="monthly" ${S.ocr.apiCostPeriod === 'monthly' ? 'selected' : ''}>每月</option>
+                <option value="yearly" ${S.ocr.apiCostPeriod === 'yearly' ? 'selected' : ''}>每年</option>
+                <option value="pending" ${S.ocr.apiCostPeriod === 'pending' ? 'selected' : ''}>週期待確認</option>
+              </select>
+            </div>
           </div>
         </div>
         <div class="ocr-api-cost-note">
-          <b>提醒：</b>API 串接費用由需求單位負擔（未確認先選「待評估」，實際費用依系統評估為準）。
+          <b>提醒：</b>API 串接費用由需求單位負擔（未確認先選「待評估」，實際費用與計價週期依系統評估為準）。
         </div>
       </div>`;
   }
@@ -122,8 +136,7 @@
         <div class="ocr-section-head">
           <div>
             <strong>驗測所需欄位</strong>
-            <span class="badge-opt">選填</span>
-            <span class="sub-hint">自動帶入 PPT 驗測表</span>
+            ${kind === 'expPrev' ? '<span class="badge-opt">沿用免重填</span>' : '<span class="req">*</span><span class="sub-hint">欄位名稱至少填 1 項，其餘可後補</span>'}
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             ${kind === 'expPrev' ? `<button type="button" class="btn btn-secondary btn-sm" data-act="sync-exp-fields-to-target" data-exp-index="${docIdx}" title="將前頁保留、新增與修改後的欄位名稱同步至此驗測表">⇩ 同步欄位異動名單</button>` : ''}
@@ -136,11 +149,11 @@
             <thead>
               <tr>
                 <th style="width:45px;text-align:center">序號</th>
-                <th style="width:24%">欲擷取欄位名稱</th>
-                <th style="width:155px">是否有個資</th>
-                <th style="width:22%">需遮蔽內容或說明</th>
-                <th>正確答案範例</th>
-                <th>備註說明</th>
+                <th style="width:24%">欲擷取欄位名稱${kind === 'expPrev' ? '' : '<span class="req">*</span>'}</th>
+                <th style="width:155px">是否有個資 <span class="badge-opt">可後補</span></th>
+                <th style="width:22%">需遮蔽內容 <span class="badge-opt">可後補</span></th>
+                <th>正確答案範例 <span class="badge-opt">可後補</span></th>
+                <th>備註說明 <span class="badge-opt">可後補</span></th>
                 <th style="width:40px;text-align:center"></th>
               </tr>
             </thead>
@@ -152,12 +165,20 @@
                     <input type="text" data-field-kind="${kind}" data-doc-idx="${docIdx}" data-fidx="${fIdx}" data-fkey="name" value="${esc(f.name)}" placeholder="例：建物標示面積、身分證字號">
                   </td>
                   <td>
-                    <select data-field-kind="${kind}" data-doc-idx="${docIdx}" data-fidx="${fIdx}" data-fkey="hasPii">
-                      <option value="" ${(!f.hasPii) ? 'selected' : ''}>請選擇</option>
-                      <option value="無" ${f.hasPii === '無' ? 'selected' : ''}>無個資</option>
-                      <option value="有" ${f.hasPii === '有' ? 'selected' : ''}>有個資 (需遮蔽)</option>
-                      <option value="有_不需遮蔽" ${f.hasPii === '有_不需遮蔽' ? 'selected' : ''}>有個資 (不需遮蔽)</option>
-                    </select>
+                    <div class="v5-seg-group v5-seg-compact" role="radiogroup" aria-label="是否含個資">
+                      <label class="v5-seg-opt ${f.hasPii === '無' ? 'is-active' : ''}">
+                        <input type="radio" name="pii_${kind}_${docIdx}_${fIdx}" data-field-kind="${kind}" data-doc-idx="${docIdx}" data-fidx="${fIdx}" data-fkey="hasPii" value="無" ${f.hasPii === '無' ? 'checked' : ''}>
+                        <span>無</span>
+                      </label>
+                      <label class="v5-seg-opt ${f.hasPii === '有' ? 'is-active' : ''}">
+                        <input type="radio" name="pii_${kind}_${docIdx}_${fIdx}" data-field-kind="${kind}" data-doc-idx="${docIdx}" data-fidx="${fIdx}" data-fkey="hasPii" value="有" ${f.hasPii === '有' ? 'checked' : ''}>
+                        <span>需遮蔽</span>
+                      </label>
+                      <label class="v5-seg-opt ${f.hasPii === '有_不需遮蔽' ? 'is-active' : ''}">
+                        <input type="radio" name="pii_${kind}_${docIdx}_${fIdx}" data-field-kind="${kind}" data-doc-idx="${docIdx}" data-fidx="${fIdx}" data-fkey="hasPii" value="有_不需遮蔽" ${f.hasPii === '有_不需遮蔽' ? 'checked' : ''}>
+                        <span>不需遮蔽</span>
+                      </label>
+                    </div>
                   </td>
                   <td>
                     <textarea class="auto-grow-ta" rows="1" data-field-kind="${kind}" data-doc-idx="${docIdx}" data-fidx="${fIdx}" data-fkey="maskedContent" placeholder="${f.hasPii === '有' ? '例：王○明、遮蔽身分證字號' : (f.hasPii === '有_不需遮蔽' ? '無須遮蔽' : '無須填寫')}" ${f.hasPii === '有' ? '' : 'disabled'}>${esc(f.maskedContent)}</textarea>
@@ -428,7 +449,7 @@
         </div>
 
         <div class="ocr-doc-card-body" ${isCollapsed ? 'hidden' : ''}>
-          <div class="u-grid-2" style="margin-bottom:10px">
+          <div class="u-grid-3" style="margin-bottom:10px">
             <div class="field" style="margin-bottom:0">
               <label class="lbl">文件名稱 <span class="req">*</span></label>
               <input type="text" data-doc-list="doc" data-doc="${i}" data-dk="name" value="${esc(d.name)}" placeholder="例：建物權狀謄本、薪資證明">
@@ -437,44 +458,74 @@
               <label class="lbl">每月大約幾份 <span class="req">*</span></label>
               <input type="number" min="1" step="1" data-doc-list="doc" data-doc="${i}" data-dk="volume" value="${esc(d.volume)}" placeholder="正整數件／月（例：500）">
             </div>
+            <div class="field" style="margin-bottom:0">
+              <label class="lbl">預計辨識秒數（秒／份） <span class="badge-opt">選填</span></label>
+              <input type="number" min="0" step="any" data-doc-list="doc" data-doc="${i}" data-dk="expectedSeconds" data-doc-field="expectedSeconds" value="${esc(d.expectedSeconds ?? '')}" placeholder="例：5">
+            </div>
           </div>
 
           <div class="v3-grid-2" style="margin-bottom:10px">
             <div class="field" style="margin-bottom:0">
               <label class="lbl">是否皆為文件辨識技術？ <span class="req">*</span></label>
-              <select data-doc-list="doc" data-doc="${i}" data-dk="isOcr">
-                <option value="">請選擇</option>
-                <option value="是" ${d.isOcr === '是' ? 'selected' : ''}>是（擷取整份文件或指定欄位內容）</option>
-                <option value="否" ${d.isOcr === '否' ? 'selected' : ''}>否（人臉、證件防偽或圖像辨識）</option>
-              </select>
+              <div class="v5-seg-group" role="radiogroup" aria-label="是否皆為文件辨識技術">
+                <label class="v5-seg-opt ${d.isOcr === '是' ? 'is-active' : ''}" title="擷取整份文件或指定欄位內容">
+                  <input type="radio" name="doc_isOcr_${i}" data-doc-list="doc" data-doc="${i}" data-dk="isOcr" value="是" ${d.isOcr === '是' ? 'checked' : ''}>
+                  <span>是（文件欄位辨識）</span>
+                </label>
+                <label class="v5-seg-opt ${d.isOcr === '否' ? 'is-active' : ''}" title="人臉、證件防偽或圖像辨識">
+                  <input type="radio" name="doc_isOcr_${i}" data-doc-list="doc" data-doc="${i}" data-dk="isOcr" value="否" ${d.isOcr === '否' ? 'checked' : ''}>
+                  <span>否（圖像／人臉等）</span>
+                </label>
+              </div>
             </div>
             <div class="field" style="margin-bottom:0">
               <label class="lbl">版面複雜度 <span class="req">*</span><span class="inline-tip-wrap"><button type="button" class="inline-tip-btn" aria-label="查看難度範例">?</button><span class="inline-tip-pop"><b>簡單：</b>401 申報表、身分證<br><b>中等：</b>發票、土地建物謄本<br><b>較複雜：</b>自編財報、稅務簽證報告</span></span></label>
-              <select data-doc-list="doc" data-doc="${i}" data-dk="complexity">
-                <option value="">請選擇</option>
-                <option value="低" ${d.complexity === '低' ? 'selected' : ''}>簡單（欄位固定、表格少）</option>
-                <option value="中" ${d.complexity === '中' ? 'selected' : ''}>中等（欄位較多或少量手寫）</option>
-                <option value="高" ${d.complexity === '高' ? 'selected' : ''}>較複雜（跨頁或複雜表格）</option>
-              </select>
+              <div class="v5-seg-group" role="radiogroup" aria-label="版面複雜度">
+                <label class="v5-seg-opt ${d.complexity === '低' ? 'is-active' : ''}">
+                  <input type="radio" name="doc_comp_${i}" data-doc-list="doc" data-doc="${i}" data-dk="complexity" value="低" ${d.complexity === '低' ? 'checked' : ''}>
+                  <span>簡單</span>
+                </label>
+                <label class="v5-seg-opt ${d.complexity === '中' ? 'is-active' : ''}">
+                  <input type="radio" name="doc_comp_${i}" data-doc-list="doc" data-doc="${i}" data-dk="complexity" value="中" ${d.complexity === '中' ? 'checked' : ''}>
+                  <span>中等</span>
+                </label>
+                <label class="v5-seg-opt ${d.complexity === '高' ? 'is-active' : ''}">
+                  <input type="radio" name="doc_comp_${i}" data-doc-list="doc" data-doc="${i}" data-dk="complexity" value="高" ${d.complexity === '高' ? 'checked' : ''}>
+                  <span>較複雜</span>
+                </label>
+              </div>
             </div>
           </div>
           <div class="v3-grid-2">
             <div class="field" style="margin-bottom:0">
               <label class="lbl">印刷體或手寫居多？ <span class="req">*</span></label>
-              <select data-doc-list="doc" data-doc="${i}" data-dk="printed">
-                <option value="">請選擇</option>
-                <option value="是" ${d.printed === '是' ? 'selected' : ''}>純印刷體為主</option>
-                <option value="少量手寫" ${d.printed === '少量手寫' ? 'selected' : ''}>少量手寫（含少數簽名）</option>
-                <option value="否" ${d.printed === '否' ? 'selected' : ''}>手寫文字過多</option>
-              </select>
+              <div class="v5-seg-group" role="radiogroup" aria-label="印刷體或手寫居多">
+                <label class="v5-seg-opt ${d.printed === '是' ? 'is-active' : ''}">
+                  <input type="radio" name="doc_printed_${i}" data-doc-list="doc" data-doc="${i}" data-dk="printed" value="是" ${d.printed === '是' ? 'checked' : ''}>
+                  <span>純印刷體</span>
+                </label>
+                <label class="v5-seg-opt ${d.printed === '少量手寫' ? 'is-active' : ''}">
+                  <input type="radio" name="doc_printed_${i}" data-doc-list="doc" data-doc="${i}" data-dk="printed" value="少量手寫" ${d.printed === '少量手寫' ? 'checked' : ''}>
+                  <span>少量手寫</span>
+                </label>
+                <label class="v5-seg-opt ${d.printed === '否' ? 'is-active' : ''}">
+                  <input type="radio" name="doc_printed_${i}" data-doc-list="doc" data-doc="${i}" data-dk="printed" value="否" ${d.printed === '否' ? 'checked' : ''}>
+                  <span>手寫過多</span>
+                </label>
+              </div>
             </div>
             <div class="field" style="margin-bottom:0">
               <label class="lbl">肉眼能否清楚辨讀？ <span class="req">*</span><span class="sub-hint" style="margin-left:6px">建議 ≥300 DPI</span></label>
-              <select data-doc-list="doc" data-doc="${i}" data-dk="clear">
-                <option value="">請選擇</option>
-                <option value="是" ${d.clear === '是' ? 'selected' : ''}>清楚（無嚴重模糊反光）</option>
-                <option value="否" ${d.clear === '否' ? 'selected' : ''}>不清楚（模糊、反光或破損，例如：印刷體文件經影印或掃描，致清晰度難以掌握，或有印章覆蓋問題者，建議改善文件品質後再提案）</option>
-              </select>
+              <div class="v5-seg-group" role="radiogroup" aria-label="肉眼能否清楚辨讀">
+                <label class="v5-seg-opt ${d.clear === '是' ? 'is-active' : ''}">
+                  <input type="radio" name="doc_clear_${i}" data-doc-list="doc" data-doc="${i}" data-dk="clear" value="是" ${d.clear === '是' ? 'checked' : ''}>
+                  <span>清楚（無嚴重模糊反光）</span>
+                </label>
+                <label class="v5-seg-opt ${d.clear === '否' ? 'is-active' : ''}" title="模糊、反光、破損或印章覆蓋，建議改善品質後再提案">
+                  <input type="radio" name="doc_clear_${i}" data-doc-list="doc" data-doc="${i}" data-dk="clear" value="否" ${d.clear === '否' ? 'checked' : ''}>
+                  <span>不清楚（模糊／破損／印章覆蓋）</span>
+                </label>
+              </div>
             </div>
           </div>
 
@@ -515,21 +566,30 @@
         </div>
 
         <div class="ocr-doc-card-body" ${isCollapsed ? 'hidden' : ''}>
-          <div class="ocr-doc-name-row">
-            <div class="field" style="margin-bottom:0;flex:1">
+          <div class="u-grid-2">
+            <div class="field" style="margin-bottom:0">
               <label class="lbl">文件名稱 <span class="req">*</span></label>
               <input type="text" data-doc-list="expNew" data-doc="${i}" data-dk="name" value="${esc(d.name)}" placeholder="例：建物權狀謄本、薪資證明">
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label class="lbl">預計辨識秒數（秒／份） <span class="badge-opt">選填</span></label>
+              <input type="number" min="0" step="any" data-doc-list="expNew" data-doc="${i}" data-dk="expectedSeconds" data-doc-field="expectedSeconds" value="${esc(d.expectedSeconds ?? '')}" placeholder="例：5">
             </div>
           </div>
 
           <div class="v3-grid-3" style="margin-top:10px;margin-bottom:10px">
             <div class="field" style="margin-bottom:0">
               <label class="lbl">是否皆為文件辨識技術？ <span class="req">*</span></label>
-              <select data-doc-list="expNew" data-doc="${i}" data-dk="isOcr">
-                <option value="">請選擇</option>
-                <option value="是" ${d.isOcr === '是' ? 'selected' : ''}>是（擷取整份文件或指定欄位內容）</option>
-                <option value="否" ${d.isOcr === '否' ? 'selected' : ''}>否（人臉、證件防偽或圖像辨識）</option>
-              </select>
+              <div class="v5-seg-group" role="radiogroup" aria-label="是否皆為文件辨識技術">
+                <label class="v5-seg-opt ${d.isOcr === '是' ? 'is-active' : ''}">
+                  <input type="radio" name="expNew_isOcr_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="isOcr" value="是" ${d.isOcr === '是' ? 'checked' : ''}>
+                  <span>是</span>
+                </label>
+                <label class="v5-seg-opt ${d.isOcr === '否' ? 'is-active' : ''}">
+                  <input type="radio" name="expNew_isOcr_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="isOcr" value="否" ${d.isOcr === '否' ? 'checked' : ''}>
+                  <span>否</span>
+                </label>
+              </div>
             </div>
             <div class="field" style="margin-bottom:0">
               <label class="lbl">每月大約幾份 <span class="req">*</span></label>
@@ -537,31 +597,52 @@
             </div>
             <div class="field" style="margin-bottom:0">
               <label class="lbl">版面複雜度 <span class="req">*</span><span class="inline-tip-wrap"><button type="button" class="inline-tip-btn" aria-label="查看難度範例">?</button><span class="inline-tip-pop"><b>簡單：</b>401 申報表、身分證<br><b>中等：</b>發票、土地建物謄本<br><b>較複雜：</b>自編財報、稅務簽證報告</span></span></label>
-              <select data-doc-list="expNew" data-doc="${i}" data-dk="complexity">
-                <option value="">請選擇</option>
-                <option value="低" ${d.complexity === '低' ? 'selected' : ''}>簡單（欄位固定、表格少）</option>
-                <option value="中" ${d.complexity === '中' ? 'selected' : ''}>中等（欄位較多或少量手寫）</option>
-                <option value="高" ${d.complexity === '高' ? 'selected' : ''}>較複雜（跨頁或複雜表格）</option>
-              </select>
+              <div class="v5-seg-group" role="radiogroup" aria-label="版面複雜度">
+                <label class="v5-seg-opt ${d.complexity === '低' ? 'is-active' : ''}">
+                  <input type="radio" name="expNew_comp_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="complexity" value="低" ${d.complexity === '低' ? 'checked' : ''}>
+                  <span>簡單</span>
+                </label>
+                <label class="v5-seg-opt ${d.complexity === '中' ? 'is-active' : ''}">
+                  <input type="radio" name="expNew_comp_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="complexity" value="中" ${d.complexity === '中' ? 'checked' : ''}>
+                  <span>中等</span>
+                </label>
+                <label class="v5-seg-opt ${d.complexity === '高' ? 'is-active' : ''}">
+                  <input type="radio" name="expNew_comp_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="complexity" value="高" ${d.complexity === '高' ? 'checked' : ''}>
+                  <span>較複雜</span>
+                </label>
+              </div>
             </div>
           </div>
           <div class="v3-grid-2">
             <div class="field" style="margin-bottom:0">
               <label class="lbl">印刷體或手寫居多？ <span class="req">*</span></label>
-              <select data-doc-list="expNew" data-doc="${i}" data-dk="printed">
-                <option value="">請選擇</option>
-                <option value="是" ${d.printed === '是' ? 'selected' : ''}>純印刷體為主</option>
-                <option value="少量手寫" ${d.printed === '少量手寫' ? 'selected' : ''}>少量手寫（含少數簽名）</option>
-                <option value="否" ${d.printed === '否' ? 'selected' : ''}>手寫文字過多</option>
-              </select>
+              <div class="v5-seg-group" role="radiogroup" aria-label="印刷體或手寫居多">
+                <label class="v5-seg-opt ${d.printed === '是' ? 'is-active' : ''}">
+                  <input type="radio" name="expNew_printed_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="printed" value="是" ${d.printed === '是' ? 'checked' : ''}>
+                  <span>純印刷體</span>
+                </label>
+                <label class="v5-seg-opt ${d.printed === '少量手寫' ? 'is-active' : ''}">
+                  <input type="radio" name="expNew_printed_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="printed" value="少量手寫" ${d.printed === '少量手寫' ? 'checked' : ''}>
+                  <span>少量手寫</span>
+                </label>
+                <label class="v5-seg-opt ${d.printed === '否' ? 'is-active' : ''}">
+                  <input type="radio" name="expNew_printed_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="printed" value="否" ${d.printed === '否' ? 'checked' : ''}>
+                  <span>手寫過多</span>
+                </label>
+              </div>
             </div>
             <div class="field" style="margin-bottom:0">
               <label class="lbl">肉眼能否清楚辨讀？ <span class="req">*</span><span class="sub-hint" style="margin-left:6px">建議 ≥300 DPI</span></label>
-              <select data-doc-list="expNew" data-doc="${i}" data-dk="clear">
-                <option value="">請選擇</option>
-                <option value="是" ${d.clear === '是' ? 'selected' : ''}>清楚（無嚴重模糊反光）</option>
-                <option value="否" ${d.clear === '否' ? 'selected' : ''}>不清楚（模糊、反光或破損，例如：印刷體文件經影印或掃描，致清晰度難以掌握，或有印章覆蓋問題者，建議改善文件品質後再提案）</option>
-              </select>
+              <div class="v5-seg-group" role="radiogroup" aria-label="肉眼能否清楚辨讀">
+                <label class="v5-seg-opt ${d.clear === '是' ? 'is-active' : ''}">
+                  <input type="radio" name="expNew_clear_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="clear" value="是" ${d.clear === '是' ? 'checked' : ''}>
+                  <span>清楚</span>
+                </label>
+                <label class="v5-seg-opt ${d.clear === '否' ? 'is-active' : ''}" title="模糊、反光、破損或印章覆蓋">
+                  <input type="radio" name="expNew_clear_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="clear" value="否" ${d.clear === '否' ? 'checked' : ''}>
+                  <span>不清楚</span>
+                </label>
+              </div>
             </div>
           </div>
 
@@ -622,8 +703,9 @@
       <div class="ocr-exp-field-list">${doc.fieldItems.map((field, fieldIndex) => `<div class="ocr-exp-field-row">
         <span class="ocr-exp-field-number">${fieldIndex + 1}</span>
         <input type="text" data-exp-doc="${kind}" data-exp-index="${i}" data-exp-field="${fieldIndex}" data-exp-key="name" value="${esc(field.name)}" placeholder="例：權利人" aria-label="第 ${i + 1} 份文件第 ${fieldIndex + 1} 個辨識欄位">
-        <select data-exp-doc="${kind}" data-exp-index="${i}" data-exp-field="${fieldIndex}" data-exp-key="change" aria-label="第 ${i + 1} 份文件第 ${fieldIndex + 1} 個欄位異動">
-          ${['保留', '新增', '刪除', '修改'].map(change => `<option value="${change}" ${field.change === change ? 'selected' : ''}>${change}</option>`).join('')}</select>
+        <div class="v5-seg-group v5-seg-compact" role="radiogroup" aria-label="第 ${i + 1} 份文件第 ${fieldIndex + 1} 個欄位異動">
+          ${['保留', '新增', '刪除', '修改'].map(change => `<label class="v5-seg-opt ${field.change === change ? 'is-active' : ''}"><input type="radio" name="expChg_${kind}_${i}_${fieldIndex}" data-exp-doc="${kind}" data-exp-index="${i}" data-exp-field="${fieldIndex}" data-exp-key="change" value="${change}" ${field.change === change ? 'checked' : ''}><span>${change}</span></label>`).join('')}
+        </div>
         ${field.change === '修改' ? `<input type="text" data-exp-doc="${kind}" data-exp-index="${i}" data-exp-field="${fieldIndex}" data-exp-key="newName" value="${esc(field.newName)}" placeholder="修改後欄位名稱（必填）" aria-label="第 ${i + 1} 份文件第 ${fieldIndex + 1} 個修改後欄位名稱">` : ''}
         ${doc.fieldItems.length > 1 ? `<button type="button" class="btn-icon" data-act="del-exp-field" data-exp-doc="${kind}" data-exp-index="${i}" data-exp-field="${fieldIndex}" aria-label="刪除第 ${i + 1} 份文件第 ${fieldIndex + 1} 個欄位">✕</button>` : ''}
       </div>`).join('')}</div>
@@ -799,18 +881,18 @@
       </div>`;
   }
 
-  /* ---------- 藍底樣本準備提醒框（移至 ❻ P3-OCR-2） ---------- */
+  /* ---------- 藍底樣本準備提醒框（進入 OCR 與 P3-OCR-2 皆提供折疊查閱） ---------- */
   function renderSampleGuideBlueBoxHtml() {
     return `
       <details class="ocr-blue-reminder">
         <summary>
-          <strong>開始前準備與樣本規範：填表先備 5 份樣本、核准後補齊 30 份（≥300 DPI）</strong>
+          <strong>開始前準備與樣本規範：送件前先備妥 5 份樣本（派案後寄給窗口）、核准後補齊 30 份（≥300 DPI）</strong>
           <span class="ocr-blue-toggle-hint">點此收合／展開明細</span>
         </summary>
         <ol class="ocr-blue-list">
           <li><b>待辨識文件規格與串接位置：</b>文件名稱、每月件數、印刷體／手寫比例、清晰度（建議 ≥300 DPI）、複雜度、單面頁數，以及提供／取回端串接系統與儲存位置。</li>
-          <li><b>欲擷取欄位與輸出規則：</b>欄位名稱、範例答案、個資是否需遮蔽；若有特定格式規則（例：民國年轉西元年 YYYY/MM/DD）可填於欄位備註。</li>
-          <li><b>代表性樣本與量化效益：</b>樣本不可後補——填寫申請表時每種文件至少先備妥 <b>5 份樣本</b>（派案後以信件提供予負責窗口），全案經核准後須備齊 <b>30 份具代表性樣本</b>並附標準答案；量化效益為必填。</li>
+          <li><b>欲擷取欄位與輸出規則：</b>每種待驗測新文件至少填寫 1 個欲辨識欄位（如日期、金額）、範例答案、個資是否需遮蔽；若有特定格式規則（例：民國年轉西元年 YYYY/MM/DD）可填於欄位備註。</li>
+          <li><b>代表性樣本與量化效益：</b>樣本不可後補——填表／送件前每種文件須先備妥至少 <b>5 份代表性樣本</b>（派案後以信件寄給負責窗口），全案經核准後須補齊 <b>30 份具代表性樣本</b>並附標準答案；量化效益為必填。</li>
         </ol>
       </details>`;
   }
@@ -834,9 +916,12 @@
     }
 
     return head(node) + `
-      <div class="v4-mode-bar" id="v3-ocr-type" role="region" aria-label="OCR 案件類型切換">
-        <div class="v4-mode-tabs" role="tablist" aria-label="選擇新案或既有案件擴充" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span class="num-badge" style="margin-right:2px;flex-shrink:0">1</span>
+      <div style="margin-bottom:12px">${renderSampleGuideBlueBoxHtml()}</div>
+      <section class="form-section-card ocr-step-card ocr-type-card" id="v3-ocr-type" role="region" aria-label="OCR 案件類型切換" style="margin-top:0;margin-bottom:14px">
+        <div class="ocr-docs-head-row" style="margin-bottom:10px">
+          <label style="font-weight:700;margin:0"><span class="num-badge">1</span>選擇案件類型（新案啟動／既有案擴充）</label>
+        </div>
+        <div class="v4-mode-tabs" role="tablist" aria-label="選擇新案或既有案件擴充">
           <button type="button" role="tab" aria-selected="${o.isExpansion === '否' ? 'true' : 'false'}" class="v4-mode-tab ${o.isExpansion === '否' ? 'is-active' : ''}" data-act="set-ocr-expansion" data-ocr-exp="否">
             📄 新案啟動
           </button>
@@ -844,10 +929,7 @@
             🔄 既有 OCR 案件擴充（含跨單位共用）
           </button>
         </div>
-        <div class="v4-mode-bar-right">
-          <a class="btn btn-secondary btn-sm v4-ppt-quick-btn" href="OCR批次匯入範本.xlsx" download="OCR批次匯入範本.xlsx">⬇ 下載 Excel 範本</a>
-        </div>
-      </div>
+      </section>
       ${!o.isExpansion ? '<div class="notice info" style="margin-bottom:14px">請先於上方選擇「新案啟動」或「既有 OCR 案件擴充」，以展開對應評估表單。</div>' : ''}
       <section class="ocr-expansion-panel" ${o.isExpansion === '是' ? '' : 'hidden'}>
         <div id="ocrExpansionFields" class="ocr-expansion-fields-wrap">
@@ -1024,6 +1106,7 @@
     const cardsHtml = verifyItems.length ? verifyItems.map((it, orderIdx) => {
       const filledFields = (it.doc.targetFields || []).filter(f => String(f.name || '').trim()).length;
       const imgCount = (it.doc.layoutImages || []).length;
+      const isPrevExempt = it.kind === 'expPrev';
       const isCollapsed = verifyItems.length > 1 && orderIdx > 0 && it.doc._verifyCollapsed !== false;
       return `
         <div class="ocr-doc-card ${isCollapsed ? 'is-collapsed' : ''}" id="ocr-verify-card-${it.kind}-${it.idx}">
@@ -1031,7 +1114,7 @@
             <div class="ocr-doc-badge">
               <span class="ocr-doc-num">${esc(it.badge)}</span>
               <strong class="ocr-doc-title-preview">${esc(it.title)}</strong>
-              <span class="ocr-doc-vol-pill">已填 ${filledFields} 個欄位${imgCount ? ` ｜ ${imgCount} 張示意圖` : ''}</span>
+              <span class="ocr-doc-vol-pill">${isPrevExempt && filledFields === 0 ? '沿用既有欄位（免重填）' : `已填 ${filledFields} 個欄位`}${imgCount ? ` ｜ ${imgCount} 張示意圖` : ''}</span>
             </div>
             <div class="ocr-doc-actions" onclick="event.stopPropagation()">
               <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-ocr-verify-card" data-field-kind="${it.kind}" data-doc-idx="${it.idx}">
@@ -1040,6 +1123,9 @@
             </div>
           </div>
           <div class="ocr-doc-card-body" ${isCollapsed ? 'hidden' : ''}>
+            ${isPrevExempt
+              ? '<div class="notice info" style="margin:0 0 10px">ℹ <b>既有文件免重填：</b>本文件沿用原上線辨識欄位，若無異動可免重複填寫；僅於本次新增或調整欄位時補充即可。</div>'
+              : '<div style="font-size:12.5px;color:var(--muted);margin:0 0 8px">請至少填寫 <b>1 個欲辨識欄位名稱</b>（例如：日期、金額、申請人姓名），以利智金處評估辨識範圍。</div>'}
             ${renderOcrFieldsAndLayoutHtml(it.doc.targetFields, it.doc.layoutImages, it.idx, it.kind)}
           </div>
         </div>`;
@@ -1081,7 +1167,7 @@
 
           <label class="ocr-sample-ack-box ${o.sampleAck ? 'is-checked' : ''}" id="ocrSampleAckWrap" style="margin-top:14px">
             <input type="checkbox" id="ocrSampleAck" ${o.sampleAck ? 'checked' : ''}>
-            <span><strong>送件前必勾確認：</strong>我了解每種文件須先備妥 <b>5 份樣本</b>（派案後提供窗口），核准後補齊 <b>30 份代表性樣本</b>（建議 ≥300 DPI）。</span>
+            <span><strong>送件前必勾確認：</strong>我了解送件前每種文件須先備妥至少 <b>5 份代表性樣本</b>（派案後寄給負責窗口），核准後補齊 <b>30 份代表性樣本</b>（建議 ≥300 DPI）。</span>
           </label>
         </div>
         <aside class="v3-section-studio-right">

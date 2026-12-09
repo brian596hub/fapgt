@@ -203,6 +203,19 @@
         <div class="lp-section-title">系統串接成本</div>
         <div class="lp-kv-line"><span>系統 API 串接費</span><b>${esc(apiTxt)}</b></div>
       </div>
+      ${(() => {
+        const ocrHints = [];
+        if (totalPeople > 0 && tot.totalMonthly > totalPeople * 168) {
+          ocrHints.push(`預估每月省時（${fmtN(tot.totalMonthly)} 小時）已超過 ${totalPeople} 人全月工時上限（${totalPeople * 168} 小時），建議再確認單位。`);
+        }
+        const highSecDocs = (o.docs || []).filter(d => Number(d.expectedSeconds) > 300);
+        if (highSecDocs.length) {
+          ocrHints.push(`部分文件「預計辨識秒數」超過 300 秒／份，建議確認單位是否為秒。`);
+        }
+        return ocrHints.length
+          ? `<div class="lp-section"><div class="v5-logic-hints" role="note" aria-label="填寫溫和提醒">${ocrHints.map(h => `<div class="v5-logic-hint-item"><span aria-hidden="true">💡</span><span>${esc(h)}</span></div>`).join('')}</div></div>`
+          : '';
+      })()}
       <div class="lp-section lp-status-foot">
         ${benMissing.length
           ? `<div class="lp-missing-title">效益區待補</div><ul class="lp-missing-list">${benMissing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
@@ -214,37 +227,31 @@
   function buildOcrVerifyPanel() {
     const S = C.getState();
     const o = S.ocr || {};
-    const isExp = o.isExpansion === '是';
-    const isCross = isExp && o.expansionMode === 'cross_unit';
-    const items = [];
-    if (isExp) {
-      if (!isCross) {
-        (o.previousDocuments || []).forEach((d, i) => items.push({ d, idx: i, kind: 'expPrev', name: (d.name || '').trim() || `既有文件 ${i + 1}` }));
-      }
-      (o.newDocuments || []).forEach((d, i) => {
-        if (C.docPass(d)) items.push({ d, idx: i, kind: 'expNew', name: (d.name || '').trim() || `新增文件 ${i + 1}` });
-      });
-    } else {
-      (o.docs || []).forEach((d, i) => {
-        if (C.docPass(d)) items.push({ d, idx: i, kind: 'doc', name: (d.name || '').trim() || `第 ${i + 1} 項文件` });
-      });
-    }
-
+    const verifyCheck = C.getOcrVerifyIssues();
+    const items = verifyCheck.items.map(it => ({ d: it.doc, idx: it.idx, kind: it.kind, name: it.name }));
     const totalFields = items.reduce((sum, it) => sum + (it.d.targetFields || []).filter(f => String(f.name || '').trim()).length, 0);
     const totalImgs = items.reduce((sum, it) => sum + (it.d.layoutImages || []).length, 0);
+    const missingRequiredDocs = verifyCheck.missingRequiredDocs;
     const listHtml = items.length ? items.map(it => {
       const fCnt = (it.d.targetFields || []).filter(f => String(f.name || '').trim()).length;
       const iCnt = (it.d.layoutImages || []).length;
+      const isPrevExempt = it.kind === 'expPrev';
+      const dotCls = fCnt > 0 ? 'is-ok' : (isPrevExempt ? 'is-ok' : 'is-warn');
+      const tagText = fCnt > 0 ? '✓' : (isPrevExempt ? '免重填' : '必填');
       return `
         <button type="button" class="lp-doc-item" data-lp-jump-verify="${it.kind}:${it.idx}" title="點擊展開並定位到此文件驗測表">
-          <span class="lp-dot ${fCnt > 0 ? 'is-ok' : 'is-warn'}"></span>
+          <span class="lp-dot ${dotCls}"></span>
           <span class="lp-doc-main">
             <strong>${esc(it.name)}</strong>
-            <small>${fCnt} 個欄位${iCnt ? ` ｜ ${iCnt} 張示意圖` : ''}</small>
+            <small>${isPrevExempt && fCnt === 0 ? '沿用既有欄位（免重填）' : `${fCnt} 個欄位`}${iCnt ? ` ｜ ${iCnt} 張示意圖` : ''}</small>
           </span>
-          <span class="lp-doc-tag">${fCnt > 0 ? '✓' : '選填'}</span>
+          <span class="lp-doc-tag">${tagText}</span>
         </button>`;
     }).join('') : '<div class="lp-empty-note">目前無須填寫驗測表之文件</div>';
+
+    const footMissing = [];
+    missingRequiredDocs.forEach(it => footMissing.push(`「${esc(it.name)}」至少填寫 1 個欲辨識欄位`));
+    if (!o.sampleAck) footMissing.push('勾選下方「5 份／30 份代表性樣本規範」確認框');
 
     return `
       <div class="lp-head">
@@ -257,15 +264,15 @@
       <div class="lp-section">
         <div class="lp-section-title">
           <span>待驗測文件（${items.length} 種）</span>
-          <span class="lp-badge ${totalFields > 0 ? 'is-ok' : 'is-warn'}">${totalFields} 欄位</span>
+          <span class="lp-badge ${missingRequiredDocs.length === 0 ? 'is-ok' : 'is-warn'}">${totalFields} 欄位</span>
         </div>
         <div class="lp-doc-list">${listHtml}</div>
         ${totalImgs > 0 ? `<div class="lp-kv-sub" style="margin-top:6px">已上傳 ${totalImgs} 張擷取欄位位置示意圖</div>` : ''}
       </div>
       <div class="lp-section lp-status-foot">
-        ${o.sampleAck
-          ? '<div class="lp-all-ok">✓ 已勾選 5 份／30 份樣本規範確認，可點「下一步」</div>'
-          : '<div class="lp-missing-title">送件前必勾</div><ul class="lp-missing-list"><li>請勾選下方「5 份／30 份代表性樣本規範」確認框</li></ul>'}
+        ${footMissing.length === 0
+          ? '<div class="lp-all-ok">✓ 辨識欄位與樣本規範皆已確認，可點「下一步」</div>'
+          : `<div class="lp-missing-title">尚待完成（${footMissing.length} 項）</div><ul class="lp-missing-list">${footMissing.map(m => `<li>${m}</li>`).join('')}</ul>`}
       </div>`;
   }
 
@@ -615,6 +622,27 @@
           <div><strong>預期效益：</strong>${benImpactParts.length ? esc(benImpactParts.join(' ｜ ')) : '待評估'}</div>
         </div>
       </details>
+
+      ${(() => {
+        const wHints = [];
+        const totalPeople = users.reduce((sum, u) => sum + (Number(u.count) || 0), 0);
+        if (totalPeople > 0 && tot.totalMonthly > totalPeople * 168) {
+          wHints.push(`預估每月省時（${fmtN(tot.totalMonthly)} 小時）已超過 ${totalPeople} 人全月工時上限（${totalPeople * 168} 小時），建議再確認數字單位。`);
+        }
+        if (fm.hasPII === '有個資') {
+          const hasReview = flat.some(x => {
+            const r1 = String(x.step.asIsReview || '').trim();
+            const r2 = String(x.step.manualWork || '').trim();
+            return Boolean(r1 || (r2 && r2 !== '無須人工'));
+          });
+          if (!hasReview) {
+            wHints.push('已勾選涉及個人資料，建議於關鍵步驟補充「人員覆核／把關」說明，送審更順利。');
+          }
+        }
+        return wHints.length
+          ? `<div class="lp-section"><div class="v5-logic-hints" role="note" aria-label="填寫溫和提醒">${wHints.map(h => `<div class="v5-logic-hint-item"><span aria-hidden="true">💡</span><span>${esc(h)}</span></div>`).join('')}</div></div>`
+          : '';
+      })()}
 
       <div class="lp-section lp-status-foot">
         ${missing.length

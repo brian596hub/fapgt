@@ -2382,17 +2382,6 @@
                 </div>
               </div>
               <div class="v4-canvas-toolbar">
-                <div class="v4-canvas-toolbar-tools" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                  <div class="v4-step-count-mini" title="快速設定主線步驟數">
-                    <span>步驟</span>
-                    ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="v4-step-num-pill ${curStepCount === n ? 'is-active' : ''}" data-act="set-step-count" data-count="${n}">${n}</button>`).join('')}
-                  </div>
-                  <div class="flow-mode-switch flow-density-switch" role="group" aria-label="流程卡片顯示密度">
-                    <button type="button" class="flow-mode-btn ${(S._flowDensity || 'full') !== 'bird' ? 'is-active' : ''}" data-flow-density="full" title="顯示角色、系統、痛點與覆核細節">完整</button>
-                    <button type="button" class="flow-mode-btn ${S._flowDensity === 'bird' ? 'is-active' : ''}" data-flow-density="bird" title="僅顯示步驟編號、名稱與 AI 標籤，一眼看清長流程全貌">鳥瞰</button>
-                  </div>
-                  <button type="button" class="btn btn-secondary btn-sm flow-fs-open-btn" data-act="open-flow-fullscreen" title="以 100% 原始大字全螢幕檢視完整痛點與覆核細節">放大檢視</button>
-                </div>
                 ${s2Ok ? '<span class="v5-stage-ok-txt">✓ 已填妥</span>' : ''}
                 <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-w-stage" data-stage-num="2">
                   ${S._wCollapsed[2] ? '展開' : '收合'}
@@ -2401,6 +2390,17 @@
             </div>
             <div class="v5-canvas-collapsed-summary ${s2Ok ? 'is-ok' : ''}">
               已建立 ${validSteps.length} 個主線步驟：${esc(stepSummaryText)}
+            </div>
+            <div class="v4-canvas-toolbar-tools v5-canvas-subtools" ${S._wCollapsed[2] ? 'hidden' : ''} style="display:${S._wCollapsed[2] ? 'none' : 'flex'};align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 10px">
+              <div class="v4-step-count-mini" title="快速設定主線步驟數">
+                <span>步驟</span>
+                ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="v4-step-num-pill ${curStepCount === n ? 'is-active' : ''}" data-act="set-step-count" data-count="${n}">${n}</button>`).join('')}
+              </div>
+              <div class="flow-mode-switch flow-density-switch" role="group" aria-label="流程卡片顯示密度">
+                <button type="button" class="flow-mode-btn ${(S._flowDensity || 'full') !== 'bird' ? 'is-active' : ''}" data-flow-density="full" title="顯示角色、系統、痛點與覆核細節">完整</button>
+                <button type="button" class="flow-mode-btn ${S._flowDensity === 'bird' ? 'is-active' : ''}" data-flow-density="bird" title="僅顯示步驟編號、名稱與 AI 標籤，一眼看清長流程全貌">鳥瞰</button>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm flow-fs-open-btn" data-act="open-flow-fullscreen" title="以 100% 原始大字全螢幕檢視完整痛點與覆核細節">放大檢視</button>
             </div>
             <div id="wFlowScenarioStrip" class="live-scenario-strip" hidden></div>
             ${renderWorkflowDiagramPreview({ detail: false })}

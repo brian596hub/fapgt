@@ -2803,20 +2803,83 @@ body.v3-sidebar-shell .form-section-title {
   margin-right: 0 !important;
 }
 
-/* 2. 大步驟（白底明確外框）vs 次步驟（柔和暖灰底＋淡外框）嚴格分層不撞色 */
-body.v3-sidebar-shell .form-section-card,
-body.v3-sidebar-shell .workflow-stage-card,
-body.v3-sidebar-shell .v4-flow-canvas-card,
+/* 0. 鎖定垂直滾動條溝槽，徹底消除展開／收合時全頁左右跳動 15px */
+html {
+  overflow-y: scroll;
+}
+
+/* 2. 大步驟（白底明確外框＋統一 12px/16px 內距）vs 次步驟（柔和暖灰底＋淡外框）嚴格分層不撞色 */
+body.v3-sidebar-shell .form-section-card:not(.is-collapsed),
+body.v3-sidebar-shell .form-section-card:last-of-type:not(.is-collapsed),
+body.v3-sidebar-shell .v3-section-studio-left > .form-section-card:not(.is-collapsed),
+body.v3-sidebar-shell .v3-section-studio-left > .ocr-step-card:not(.is-collapsed),
+body.v3-sidebar-shell #ocrFlowSectionWrap > .ocr-step-card:not(.is-collapsed),
+body.v3-sidebar-shell .workflow-stage-card:not(.is-collapsed),
+body.v3-sidebar-shell .workflow-stage-card.v5-flow-who-card:not(.is-collapsed),
+body.v3-sidebar-shell .v4-flow-canvas-card:not(.is-collapsed),
 body.v3-sidebar-shell .km-eval-card {
   background: #ffffff !important;
   border: 1px solid #d6d3cd !important;
+  border-bottom: 1px solid #d6d3cd !important;
   border-radius: 10px !important;
+  padding: 12px 16px 14px !important;
+  box-sizing: border-box !important;
+}
+/* 收合狀態保留風格 A 淡暖灰，且上下左右內距與展開狀態標頭 100% 同座標（0px 跳動） */
+body.v3-sidebar-shell .workflow-stage-card.is-collapsed,
+body.v3-sidebar-shell .v4-flow-canvas-card.is-collapsed,
+body.v3-sidebar-shell .form-section-card.v5-collapsible-sec.is-collapsed,
+body.v3-sidebar-shell .ocr-step-card.v5-collapsible-sec.is-collapsed,
+body.v3-sidebar-shell #ocrFlowSectionWrap > .ocr-step-card.is-collapsed,
+body.v3-sidebar-shell .v5-collapsible-sec.is-collapsed {
+  background: var(--sidebar-bg, #f7f6f3) !important;
+  border: 1px solid #e6e3dd !important;
+  border-bottom: 1px solid #e6e3dd !important;
+  border-radius: 10px !important;
+  padding: 0 !important;
+}
+body.v3-sidebar-shell .workflow-stage-card.is-collapsed .workflow-stage-header,
+body.v3-sidebar-shell .v4-flow-canvas-card.is-collapsed .workflow-diagram-header,
+body.v3-sidebar-shell .v5-collapsible-sec.is-collapsed > .v5-sec-head-bar {
+  padding: 12px 16px !important;
+  min-height: 54px !important;
+  align-items: center !important;
+}
+body.v3-sidebar-shell .workflow-stage-card.is-collapsed .workflow-stage-summary,
+body.v3-sidebar-shell .v4-flow-canvas-card.is-collapsed .v5-canvas-collapsed-summary,
+body.v3-sidebar-shell .v5-collapsible-sec.is-collapsed > .v5-collapsible-summary {
+  padding: 8px 16px 10px !important;
+}
+/* 展開中的標頭列鎖定與收合狀態完全一致的頂部高度、對齊與無框透明底，確保全站步驟 1～5 視覺 100% 一致且 0px 跳動 */
+body.v3-sidebar-shell .v5-collapsible-sec:not(.is-collapsed) > .v5-sec-head-bar,
+body.v3-sidebar-shell .workflow-stage-card:not(.is-collapsed) .workflow-stage-header,
+body.v3-sidebar-shell .v4-flow-canvas-card:not(.is-collapsed) .workflow-diagram-header,
+body.v3-sidebar-shell .km-eval-card .km-eval-head,
+body.v3-sidebar-shell .form-section-card .form-section-header {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  min-height: 30px !important;
+  align-items: center !important;
+}
+body.v3-sidebar-shell .v4-flow-canvas-card:not(.is-collapsed) .v5-canvas-subtools {
+  margin-top: 10px !important;
+  margin-bottom: 10px !important;
+}
+body.v3-sidebar-shell .ocr-doc-card,
+body.v3-sidebar-shell .ocr-doc-card.is-collapsed {
+  padding: 12px 16px !important;
 }
 body.v3-sidebar-shell .ocr-doc-card,
 body.v3-sidebar-shell .ocr-systems-panel,
 body.v3-sidebar-shell .ocr-cost-summary-card,
 body.v3-sidebar-shell .ocr-exp-doc-card,
 body.v3-sidebar-shell .ocr-b1-box,
+body.v3-sidebar-shell .u-role-card,
 body.v3-sidebar-shell .sys-item-card,
 body.v3-sidebar-shell .benefit-row-card,
 body.v3-sidebar-shell .km-doc-card,
@@ -2825,20 +2888,36 @@ body.v3-sidebar-shell .v5-flow-inline-dialog {
   border: 1px solid #e6e3dd !important;
   border-radius: 8px !important;
 }
+/* 消除 OCR 第 4 區 3 層框包框：4.1～4.3 改用細分隔線而非再包白底框，與 01/02/03 語彙一致 */
 body.v3-sidebar-shell .ocr-gs-item {
-  background: #ffffff !important;
-  border: 1px solid #e5e2dc !important;
-  border-radius: 8px !important;
+  background: transparent !important;
+  border: none !important;
+  border-top: 1px solid #e6e3dd !important;
+  border-radius: 0 !important;
+  padding: 12px 0 4px !important;
+  box-shadow: none !important;
+}
+body.v3-sidebar-shell .ocr-gs-item:first-child {
+  border-top: none !important;
+  padding-top: 4px !important;
 }
 body.v3-sidebar-shell .ocr-doc-card input[type="text"],
 body.v3-sidebar-shell .ocr-doc-card input[type="number"],
 body.v3-sidebar-shell .ocr-doc-card select,
 body.v3-sidebar-shell .ocr-doc-card textarea,
+body.v3-sidebar-shell .ocr-systems-panel input,
+body.v3-sidebar-shell .ocr-systems-panel select,
+body.v3-sidebar-shell .u-role-card input,
+body.v3-sidebar-shell .u-role-card textarea,
 body.v3-sidebar-shell .sys-item-card input,
 body.v3-sidebar-shell .benefit-row-card input,
 body.v3-sidebar-shell .km-doc-card input,
 body.v3-sidebar-shell .km-doc-card select {
   background: #ffffff;
+}
+.v5-seg-group.is-disabled {
+  opacity: 0.52;
+  pointer-events: none;
 }
 
 /* 3. 全站橫排單選與判斷節點統一打勾高亮（比照老闆附圖） */
@@ -2907,10 +2986,14 @@ body.v3-sidebar-shell .km-doc-card select {
   border-color: var(--primary, #0075de);
   box-shadow: 0 0 0 2px rgba(0, 117, 222, 0.14);
 }
+body.v3-sidebar-shell .v5-unit-input > input,
 .v5-unit-input > input {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
   border: none !important;
+  border-left: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   background: transparent !important;
@@ -2933,4 +3016,73 @@ body.v3-sidebar-shell .km-doc-card select {
   color: #787671;
   line-height: 1.45;
   margin-top: 5px;
+}
+
+/* ==========================================================================
+   v5.1.3 全站右側即時看板設計語言 100% 統一（.v4-inspector-card / .live-panel-card / .km-eval-decision-card）
+   ========================================================================== */
+body.v3-sidebar-shell .v4-inspector-card,
+body.v3-sidebar-shell .v4-inspector-card.v3-sticky-preview,
+body.v3-sidebar-shell .live-panel-card,
+body.v3-sidebar-shell .live-panel-card.v3-sticky-preview,
+body.v3-sidebar-shell .km-eval-decision-card {
+  background: #ffffff !important;
+  border: 1px solid #d6d3cd !important;
+  border-radius: 10px !important;
+  padding: 14px 16px !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+body.v3-sidebar-shell .v4-insp-head,
+body.v3-sidebar-shell .lp-head,
+body.v3-sidebar-shell .km-decision-head {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid #e6e3dd !important;
+  border-radius: 0 !important;
+  padding: 0 0 10px 0 !important;
+  margin: 0 0 12px 0 !important;
+  box-shadow: none !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+body.v3-sidebar-shell .lp-head > div {
+  display: flex;
+  flex-direction: column;
+}
+body.v3-sidebar-shell .v4-insp-head strong,
+body.v3-sidebar-shell .lp-title,
+body.v3-sidebar-shell .km-decision-head strong,
+body.v3-sidebar-shell .km-decision-title {
+  order: 1;
+  margin: 0 !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: var(--ink-strong, #1f1e1c) !important;
+  line-height: 1.4 !important;
+}
+body.v3-sidebar-shell .v4-insp-head small,
+body.v3-sidebar-shell .lp-eyebrow {
+  order: 2;
+  margin: 2px 0 0 !important;
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  color: var(--muted, #787671) !important;
+  letter-spacing: 0 !important;
+  line-height: 1.4 !important;
+}
+/* 移除舊版多餘的綠色「● 即時同步」膠囊，全站右欄統一乾淨無噪點 */
+body.v3-sidebar-shell .lp-live-dot {
+  display: none !important;
+}
+body.v3-sidebar-shell .v4-insp-body {
+  padding: 0 !important;
+}
+body.v3-sidebar-shell .lp-section {
+  background: #f7f6f3 !important;
+  border: 1px solid #e6e3dd !important;
+  border-radius: 8px !important;
+  padding: 10px 12px !important;
 }

@@ -157,7 +157,7 @@
     ];
     const r1_1 = [
       makePptCell("① 技術適用性", true, 1100),
-      makePptCell("是否皆為文件辨識技術", false, 1050),
+      makePptCell("是否僅需辨識文件欄位", false, 1050),
       makePptCell("辨識需求以擷取文件中文字或欄位內容為主，不含生成或檢索", false, 1000),
       makePptCell(allDocs.length === ocrDocs.length ? "是" : "否，部分為文件辨識", false, 1100, 'ctr'),
       makePptCell(`${ocrDocs.length} 種`, false, 1100, 'ctr'),
@@ -2573,7 +2573,7 @@
       const checkDocs = isExpansion ? (S.ocr?.newDocuments || []) : (S.ocr?.docs || []);
       for (const d of checkDocs) {
         if (d.isOcr === '是' && !isStrictPositiveIntStr(d.volume, MAX_OCR_DOC_VOL)) {
-          return `文件「${d.name || '未命名'}」每月大約幾份須為大於 0 的正整數，請返回修正後再下載簡報`;
+          return `文件「${d.name || '未命名'}」每月文件量須為大於 0 的正整數，請返回修正後再下載簡報`;
         }
         const ps = String(d.avgPages ?? '').trim();
         if (ps !== '' && !isStrictPositiveIntStr(ps, MAX_OCR_PAGES)) {

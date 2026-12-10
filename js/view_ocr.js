@@ -49,14 +49,19 @@
           </div>
           <div class="field" style="margin-bottom:0">
             <label class="lbl">預估金額（元）與計價週期${S.ocr.apiCostStatus === 'amount' ? '<span class="req">*</span>' : '<span class="badge-opt">免填</span>'}</label>
-            <div style="display:flex;gap:6px;align-items:center">
-              <input type="number" min="0" step="1" class="compact-num-input" style="flex:1;min-width:0" data-ocr-field="apiCostAmount" value="${esc(S.ocr.apiCostAmount ?? '')}" placeholder="${S.ocr.apiCostStatus === 'amount' ? '例：300000' : '待評估免填'}" ${S.ocr.apiCostStatus === 'amount' ? '' : 'disabled'}>
-              <select class="compact-num-input" style="width:auto;min-width:110px" data-ocr-field="apiCostPeriod" aria-label="API 串接費計價週期" ${S.ocr.apiCostStatus === 'amount' ? '' : 'disabled'}>
-                <option value="once" ${(S.ocr.apiCostPeriod || 'once') === 'once' ? 'selected' : ''}>一次性建置費</option>
-                <option value="monthly" ${S.ocr.apiCostPeriod === 'monthly' ? 'selected' : ''}>每月</option>
-                <option value="yearly" ${S.ocr.apiCostPeriod === 'yearly' ? 'selected' : ''}>每年</option>
-                <option value="pending" ${S.ocr.apiCostPeriod === 'pending' ? 'selected' : ''}>週期待確認</option>
-              </select>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <input type="number" min="0" step="1" class="compact-num-input" style="flex:0 0 150px;min-width:120px" data-ocr-field="apiCostAmount" value="${esc(S.ocr.apiCostAmount ?? '')}" placeholder="${S.ocr.apiCostStatus === 'amount' ? '例：300000' : '待評估免填'}" ${S.ocr.apiCostStatus === 'amount' ? '' : 'disabled'}>
+              <div class="v5-seg-group v5-seg-compact ${S.ocr.apiCostStatus === 'amount' ? '' : 'is-disabled'}" role="radiogroup" aria-label="API 串接費計價週期">
+                ${[
+                  ['once', '一次性建置費'],
+                  ['monthly', '每月'],
+                  ['yearly', '每年'],
+                  ['pending', '週期待確認']
+                ].map(([val, lbl]) => {
+                  const cur = (S.ocr.apiCostPeriod || 'once') === val;
+                  return `<label class="v5-seg-opt ${cur ? 'is-active' : ''}"><input type="radio" name="ocrApiCostPeriod" data-ocr-field="apiCostPeriod" value="${val}" ${cur ? 'checked' : ''} ${S.ocr.apiCostStatus === 'amount' ? '' : 'disabled'}><span>${lbl}</span></label>`;
+                }).join('')}
+              </div>
             </div>
           </div>
         </div>
@@ -552,7 +557,7 @@
               ⚠ <b>建議改善文件品質後再提案</b>：本文件清晰度不足（或有影印失真／印章覆蓋），將不列入本次 OCR 快速申請與成本試算。
             </div>` : (cat === 'other_eval' ? `
             <div class="notice warn" style="margin:10px 0 0 0;font-size:12.5px;background:#fef2f2;border-color:#fca5a5;color:#991b1b">
-              ↗ <b>另案評估</b>：${d.isOcr === '否' ? '非文件辨識技術需求' : '手寫文字過多'}，將不列入本次 OCR 快速申請表（可另填一般需求申請表評估）。
+              ↗ <b>另案評估</b>：${d.isOcr === '否' ? '非文件辨識技術需求' : '大量手寫'}，將不列入本次 OCR 快速申請表（可另填一般需求申請表評估）。
             </div>` : '')}
         </div>
       </div>
@@ -694,11 +699,16 @@
               </div>
               <div class="field" style="margin-bottom:0">
                 <label class="lbl">每頁辨識參考單價 <span class="badge-opt">選填</span></label>
-                <select data-doc-list="expNew" data-doc="${i}" data-dk="unitCostPerPage">
-                  <option value="">請選擇參考單價</option>
-                  <option value="1" ${String(d.unitCostPerPage) === '1' ? 'selected' : ''}>一般印刷體：1 元／單面頁</option>
-                  <option value="3" ${String(d.unitCostPerPage) === '3' ? 'selected' : ''}>少量手寫／複雜表格：3 元／單面頁</option>
-                </select>
+                <div class="v5-seg-group" role="radiogroup" aria-label="每頁辨識參考單價">
+                  <label class="v5-seg-opt ${String(d.unitCostPerPage) === '1' ? 'is-active' : ''}">
+                    <input type="radio" name="expNew_ucp_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="unitCostPerPage" value="1" ${String(d.unitCostPerPage) === '1' ? 'checked' : ''}>
+                    <span>1 元／單面頁（印刷體）</span>
+                  </label>
+                  <label class="v5-seg-opt ${String(d.unitCostPerPage) === '3' ? 'is-active' : ''}">
+                    <input type="radio" name="expNew_ucp_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="unitCostPerPage" value="3" ${String(d.unitCostPerPage) === '3' ? 'checked' : ''}>
+                    <span>3 元／單面頁（少量手寫／複雜表）</span>
+                  </label>
+                </div>
               </div>
               <div class="ocr-cost-calc-display" id="ocr-expnew-doc-cost-${i}">
                 <span class="ocr-cost-label">每份辨識參考成本</span>

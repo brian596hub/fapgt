@@ -653,7 +653,7 @@
       return {
         state: 'unqualified',
         cls: 'st bad',
-        text: '↗ 另案評估（手寫過多）',
+        text: '↗ 另案評估（大量手寫）',
         isComplete: hasName && isStrictPositiveIntStr(volStr, MAX_OCR_DOC_VOL) && ['低', '中', '高'].includes(doc.complexity) && avgPagesValid && targetFieldsValid
       };
     }

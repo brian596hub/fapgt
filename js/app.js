@@ -2232,6 +2232,8 @@
 
     // 使用單位單選切換
     $$('input[name="useSameUnit"]', view).forEach(el => el.addEventListener('change', () => {
+      el.closest('.v5-seg-group')?.querySelectorAll('.v5-seg-opt').forEach(lb => lb.classList.remove('is-active'));
+      el.closest('.v5-seg-opt')?.classList.add('is-active');
       S.form.useSameUnit = el.value;
       const uWrap = $('[data-field="useSameUnit"]', view);
       if (uWrap) { uWrap.classList.remove('invalid'); $('.err', uWrap)?.remove(); }

@@ -1040,7 +1040,7 @@
       }
     }
 
-    const radioRow = $('input[name="hasNewFte"]')?.closest('.radio-row');
+    const radioRow = $('input[name="hasNewFte"]')?.closest('.v5-seg-group, .radio-row');
     if (!S.ocr.hasNewFte) {
       radioRow?.classList.add('invalid');
       first = first || radioRow;

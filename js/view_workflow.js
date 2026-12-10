@@ -143,14 +143,11 @@
       ? `預估年度效益：${fmtN(tot.totalFte, 2)} FTE（每月 ${fmtN(tot.totalMonthly)} 小時）`
       : ((S.form.benefit || '').trim() ? '已填寫質化效益說明' : '尚未填寫使用角色與效益');
     return head(node) + `
-      <div class="v5-sec-toggle-bar">
-        <button type="button" class="btn btn-secondary btn-sm v5-topbar-tool-btn" data-act="toggle-all-sec" data-sec-group="km">展開／收合全部段落</button>
-      </div>
       <div class="v3-section-studio" id="v3-km-docs">
         <div class="v3-section-studio-left">
           <div class="form-section-card v5-collapsible-sec ${km1Col ? 'is-collapsed' : ''}" data-sec-group="km" data-sec-key="1" style="margin-top:0">
             <div class="v5-sec-head-bar">
-              <h3 id="kmDocumentsTitle" style="margin:0;font-size:15px"><span class="num-badge">1</span>檢索文件清單</h3>
+              <h3 id="kmDocumentsTitle" class="v5-step-title"><span class="num-badge">1</span>檢索文件清單</h3>
               <div class="v5-sec-head-actions">
                 ${docsOk ? '<span class="v5-stage-ok-txt">✓ 已填妥</span>' : ''}
                 ${!km1Col ? '<button type="button" class="btn btn-secondary btn-sm" data-act="add-km-doc">＋ 新增文件</button>' : ''}
@@ -180,7 +177,7 @@
         <div class="v3-section-studio-left">
           <div class="form-section-card v5-collapsible-sec ${km2Col ? 'is-collapsed' : ''}" data-sec-group="km" data-sec-key="2" style="margin-top:0">
             <div class="v5-sec-head-bar">
-              <h3 style="margin:0;font-size:15px"><span class="num-badge">2</span>使用角色與效益</h3>
+              <h3 class="v5-step-title"><span class="num-badge">2</span>使用角色與效益</h3>
               <div class="v5-sec-head-actions">
                 ${benOk ? '<span class="v5-stage-ok-txt">✓ 已填妥</span>' : ''}
                 <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="km" data-sec-key="2">${km2Col ? '展開' : '收合'}</button>
@@ -2309,7 +2306,7 @@
           <div class="workflow-stage-header-left">
             <div class="stage-num-badge ${isOk ? 'is-ok' : ''}">${isOk ? '✓' : stageNum}</div>
             <div class="workflow-stage-header-text">
-              <h3>${title}</h3>
+              <h3 class="v5-step-title">${title}</h3>
               ${desc ? `<p>${desc}</p>` : ''}
             </div>
           </div>
@@ -2332,22 +2329,20 @@
         <div class="w-status-pill"><span class="w-status-tag">2. 現在怎麼做</span><span class="lamp" id="lamp-what"></span></div>
         <div class="w-status-pill"><span class="w-status-tag">3. 預期效益</span><span class="lamp" id="lamp-benefit"></span></div>
         <div class="w-status-pill"><span class="w-status-tag">4. 系統、個資與預算</span><span class="lamp" id="lamp-meta"></span></div>
-        <button type="button" class="step-mini-link" data-act="toggle-all-w-stages" style="margin-left:auto">展開／收合全部段落</button>
       </div>
     `;
 
     const modeSwitchBar = `
       <div class="v4-mode-bar" role="region" aria-label="填寫模式切換">
-        <div class="v4-mode-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected="${isFlowFirst ? 'true' : 'false'}" class="v4-mode-tab ${isFlowFirst ? 'is-active' : ''}" data-act="set-w-layout-mode" data-w-mode="flow">
-            🗺️ 流程圖模式
+        <div class="v5-seg-group" role="tablist" aria-label="填寫模式">
+          <button type="button" role="tab" aria-selected="${isFlowFirst ? 'true' : 'false'}" class="v5-seg-opt ${isFlowFirst ? 'is-active' : ''}" data-act="set-w-layout-mode" data-w-mode="flow">
+            <span>流程圖模式</span>
           </button>
-          <button type="button" role="tab" aria-selected="${!isFlowFirst ? 'true' : 'false'}" class="v4-mode-tab ${!isFlowFirst ? 'is-active' : ''}" data-act="set-w-layout-mode" data-w-mode="form">
-            📝 表單模式
+          <button type="button" role="tab" aria-selected="${!isFlowFirst ? 'true' : 'false'}" class="v5-seg-opt ${!isFlowFirst ? 'is-active' : ''}" data-act="set-w-layout-mode" data-w-mode="form">
+            <span>表單模式</span>
           </button>
         </div>
         <div class="v4-mode-bar-right">
-          <button type="button" class="btn btn-secondary btn-sm v5-topbar-tool-btn" data-act="toggle-all-w-stages">展開／收合全部段落</button>
           <div class="v4-ppt-quick-actions">
             <button type="button" class="btn btn-secondary btn-sm v5-topbar-tool-btn v4-ppt-quick-btn" data-act="pptx-preview-draft" title="立刻依目前填寫內容產出一份 PPT 草稿">📄 下載預覽 PPT</button>
             <button type="button" class="btn btn-secondary btn-sm v5-topbar-tool-btn v4-ppt-quick-btn" data-act="pptx-blank-template" title="下載空白 PPT 提案範本">📋 空白範本</button>

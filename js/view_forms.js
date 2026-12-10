@@ -457,10 +457,10 @@
           ${(() => {
             const isKmDeptOnly = S.choices.kmUserScope === 'dept' || S._pendingOutcome === 'out_km_interview';
             if (isKmDeptOnly && S.form.useSameUnit === 'all') S.form.useSameUnit = '';
-            return `<div class="radio-row" style="margin-bottom:6px">
-              <label><input type="radio" name="useSameUnit" value="yes" ${S.form.useSameUnit === 'yes' ? 'checked' : ''}> 提案單位自己使用</label>
-              ${isKmDeptOnly ? '' : `<label><input type="radio" name="useSameUnit" value="all" ${S.form.useSameUnit === 'all' ? 'checked' : ''}> 全行使用</label>`}
-              <label><input type="radio" name="useSameUnit" value="no" ${S.form.useSameUnit === 'no' ? 'checked' : ''}> 其他特定單位也會使用（另填使用單位與驗測人員）</label>
+            return `<div class="v5-seg-group" role="radiogroup" aria-label="這個 AI 工具會給誰使用" style="margin-bottom:6px">
+              <label class="v5-seg-opt ${S.form.useSameUnit === 'yes' ? 'is-active' : ''}"><input type="radio" name="useSameUnit" value="yes" ${S.form.useSameUnit === 'yes' ? 'checked' : ''}><span>提案單位自己使用</span></label>
+              ${isKmDeptOnly ? '' : `<label class="v5-seg-opt ${S.form.useSameUnit === 'all' ? 'is-active' : ''}"><input type="radio" name="useSameUnit" value="all" ${S.form.useSameUnit === 'all' ? 'checked' : ''}><span>全行使用</span></label>`}
+              <label class="v5-seg-opt ${S.form.useSameUnit === 'no' ? 'is-active' : ''}"><input type="radio" name="useSameUnit" value="no" ${S.form.useSameUnit === 'no' ? 'checked' : ''}><span>其他特定單位也會使用</span></label>
             </div>${isKmDeptOnly ? '<div class="hint" style="margin-bottom:8px">※ 前一步已選擇「限特定處部／特定同仁」專用型，故不提供「全行使用」選項。</div>' : ''}`;
           })()}
 
@@ -487,8 +487,8 @@
     const minLenHint = f.minLen ? `<div class="field-example">請簡述具體內容（至少 ${Number(f.minLen)} 個字）</div>` : '';
     let input;
     if (f.type === 'textarea') input = `<textarea data-k="${f.key}" placeholder="${esc(f.placeholder || '')}">${esc(v)}</textarea>`;
-    else if (f.type === 'radio') input = `<div class="radio-row">${f.options.map(o =>
-      `<label><input type="radio" name="${f.key}" data-k="${f.key}" value="${esc(o)}" ${v === o ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div>`;
+    else if (f.type === 'radio') input = `<div class="v5-seg-group" role="radiogroup" aria-label="${esc(f.label)}">${f.options.map(o =>
+      `<label class="v5-seg-opt ${v === o ? 'is-active' : ''}"><input type="radio" name="${f.key}" data-k="${f.key}" value="${esc(o)}" ${v === o ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>`;
     else input = `<input type="text" data-k="${f.key}" value="${esc(v)}" placeholder="${esc(f.placeholder || '')}">`;
     return `<div class="field" data-field="${f.key}">
       <label class="lbl">${esc(f.label)}${reqTag}</label>${input}

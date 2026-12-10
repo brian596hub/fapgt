@@ -2775,3 +2775,162 @@ body.v3-sidebar-shell .v5-collapsible-sec.is-collapsed > .v5-collapsible-summary
   font-weight: 700 !important;
   line-height: 1 !important;
 }
+
+/* ==========================================================================
+   v5.1.0 全站視覺統一系統：大步驟標題一致、主次步驟色彩分層、橫排打勾按鈕、OCR 三段式卡片
+   ========================================================================== */
+
+/* 1. 全站大步驟標題 100% 統一字級、字粗與對齊 */
+.v5-step-title,
+body.v3-sidebar-shell .v5-sec-head-bar > .v5-step-title,
+body.v3-sidebar-shell .workflow-stage-header-text h3,
+body.v3-sidebar-shell .v5-canvas-title-text strong,
+body.v3-sidebar-shell .km-eval-title,
+body.v3-sidebar-shell .form-section-title {
+  margin: 0 !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: var(--ink-strong, #1f1e1c) !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0 !important;
+}
+.v5-step-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.v5-step-title .num-badge {
+  margin-right: 0 !important;
+}
+
+/* 2. 大步驟（白底明確外框）vs 次步驟（柔和暖灰底＋淡外框）嚴格分層不撞色 */
+body.v3-sidebar-shell .form-section-card,
+body.v3-sidebar-shell .workflow-stage-card,
+body.v3-sidebar-shell .v4-flow-canvas-card,
+body.v3-sidebar-shell .km-eval-card {
+  background: #ffffff !important;
+  border: 1px solid #d6d3cd !important;
+  border-radius: 10px !important;
+}
+body.v3-sidebar-shell .ocr-doc-card,
+body.v3-sidebar-shell .ocr-systems-panel,
+body.v3-sidebar-shell .ocr-cost-summary-card,
+body.v3-sidebar-shell .ocr-exp-doc-card,
+body.v3-sidebar-shell .ocr-b1-box,
+body.v3-sidebar-shell .sys-item-card,
+body.v3-sidebar-shell .benefit-row-card,
+body.v3-sidebar-shell .km-doc-card,
+body.v3-sidebar-shell .v5-flow-inline-dialog {
+  background: #f7f6f3 !important;
+  border: 1px solid #e6e3dd !important;
+  border-radius: 8px !important;
+}
+body.v3-sidebar-shell .ocr-gs-item {
+  background: #ffffff !important;
+  border: 1px solid #e5e2dc !important;
+  border-radius: 8px !important;
+}
+body.v3-sidebar-shell .ocr-doc-card input[type="text"],
+body.v3-sidebar-shell .ocr-doc-card input[type="number"],
+body.v3-sidebar-shell .ocr-doc-card select,
+body.v3-sidebar-shell .ocr-doc-card textarea,
+body.v3-sidebar-shell .sys-item-card input,
+body.v3-sidebar-shell .benefit-row-card input,
+body.v3-sidebar-shell .km-doc-card input,
+body.v3-sidebar-shell .km-doc-card select {
+  background: #ffffff;
+}
+
+/* 3. 全站橫排單選與判斷節點統一打勾高亮（比照老闆附圖） */
+.v5-seg-group.invalid {
+  padding: 4px;
+  border-radius: 8px;
+  outline: 1.5px solid #dc2626;
+  background: #fef2f2;
+}
+.v5-seg-opt.is-active,
+.v5-seg-opt:has(input[type="radio"]:checked) {
+  border-color: #2b7de9 !important;
+  background: #eef6ff !important;
+  color: #0f5ec2 !important;
+  font-weight: 600 !important;
+}
+.v5-seg-opt.is-active::before,
+.v5-seg-opt:has(input[type="radio"]:checked)::before {
+  content: '✓';
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: #0f5ec2;
+}
+.v5-seg-group.v5-seg-compact .v5-seg-opt.is-active::before,
+.v5-seg-group.v5-seg-compact .v5-seg-opt:has(input[type="radio"]:checked)::before {
+  font-size: 11px;
+}
+
+/* 4. OCR 文件辨識需求評估卡片：三段式分組（01 基本資料 / 02 內容特性 / 03 辨識難度）與單位後綴 */
+.v5-doc-subsec {
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid #e6e3dd;
+}
+.v5-doc-subsec:first-child {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: none;
+}
+.v5-doc-subsec-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-strong, #1f1e1c);
+}
+.v5-doc-subsec-num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--ink-strong, #1f1e1c);
+}
+.v5-unit-input {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  border: 1px solid var(--line, #dcd9d2);
+  border-radius: 6px;
+  background: #ffffff;
+  overflow: hidden;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.v5-unit-input:focus-within {
+  border-color: var(--primary, #0075de);
+  box-shadow: 0 0 0 2px rgba(0, 117, 222, 0.14);
+}
+.v5-unit-input > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.v5-unit-suffix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0 11px;
+  background: #f1efe9;
+  border-left: 1px solid var(--line, #dcd9d2);
+  color: #57534e;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.v5-field-subhint {
+  font-size: 12px;
+  color: #787671;
+  line-height: 1.45;
+  margin-top: 5px;
+}

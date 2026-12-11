@@ -215,7 +215,7 @@
         if (map.docName === undefined) map.docName = idx;
       } else if (h.includes('是否為文字') || h.includes('欄位辨識')) {
         if (map.isOcr === undefined) map.isOcr = idx;
-      } else if (h.includes('每月文件量') || h.includes('每月大約幾份') || h.includes('月處理量') || h.includes('每月件數')) {
+      } else if (h.includes('每月文件數量') || h.includes('每月文件量') || h.includes('每月大約幾份') || h.includes('月處理量') || h.includes('每月件數')) {
         if (map.volume === undefined) map.volume = idx;
       } else if (h.includes('手寫比例') || h.includes('印刷體或手寫') || h.includes('字體型態')) {
         if (map.printed === undefined) map.printed = idx;
@@ -425,9 +425,9 @@
       const volParsed = parseExcelPositiveIntegerCell(volCell.val, MAX_OCR_DOC_VOL);
       const volume = volParsed.ok ? volParsed.value : '';
       if (!volParsed.ok) {
-        warnings.push(`「${statSheetTitle}」第 ${rowNum} 列（儲存格 ${volCell.coord}）「${docCell.val}」：每月文件量${volParsed.reason}，已留白待修正`);
+        warnings.push(`「${statSheetTitle}」第 ${rowNum} 列（儲存格 ${volCell.coord}）「${docCell.val}」：每月文件數量${volParsed.reason}，已留白待修正`);
       } else if (isOcr === '是' && volParsed.empty) {
-        warnings.push(`「${statSheetTitle}」第 ${rowNum} 列（儲存格 ${volCell.coord}）「${docCell.val}」：每月文件量為必填正整數，尚未填寫`);
+        warnings.push(`「${statSheetTitle}」第 ${rowNum} 列（儲存格 ${volCell.coord}）「${docCell.val}」：每月文件數量為必填正整數，尚未填寫`);
       }
 
       const prtCell = getCell(rec, 'printed');

@@ -73,6 +73,8 @@
     }
 
     let benefitNote = '';
+    const fteBase = (window.FLOW && window.FLOW.meta && Number(window.FLOW.meta.fteBase)) || 1612.8;
+    const fmtFte = (annualHrs) => (annualHrs > 0 ? `約當 ${(annualHrs / fteBase).toFixed(2)} FTE` : '');
     if (form.benefit && String(form.benefit).trim()) {
       benefitNote = String(form.benefit).trim();
     } else if (Array.isArray(raw.benefits) && raw.benefits.length) {
@@ -81,22 +83,36 @@
       const mode = b.calcMode || 'per_person';
       if (mode === 'total' && Number(b.totalVolume) > 0 && Number(b.currentMinutes) > 0) {
         const periodTxt = b.totalPeriod === 'year' ? '年' : (b.totalPeriod === 'day' ? '日' : '月');
+        const periodMult = b.totalPeriod === 'year' ? 1 : (b.totalPeriod === 'day' ? 252 : 12);
         const savedMin = Math.max(0, Number(b.currentMinutes) - (Number(b.futureMinutes) || 0));
-        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${periodTxt}約 ${Number(b.totalVolume)} 件，單件耗時由 ${Number(b.currentMinutes)} 分鐘縮短至 ${Number(b.futureMinutes) || 0} 分鐘（單件節省 ${savedMin} 分鐘，系統自動換算年度 FTE）。`;
+        const annualHrs = (Number(b.totalVolume) * savedMin / 60) * periodMult;
+        const fteTxt = fmtFte(annualHrs);
+        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${periodTxt}約 ${Number(b.totalVolume).toLocaleString('en-US')} 件，單件耗時由 ${Number(b.currentMinutes)} 分鐘縮短至 ${Number(b.futureMinutes) || 0} 分鐘（單件節省 ${savedMin} 分鐘${fteTxt ? `，${fteTxt}` : ''}）。`;
       } else if (mode === 'per_person' && Number(b.peopleCount) > 0 && Number(b.currentMinutes) > 0) {
         const unitTxt = b.frequencyUnit === 'day' ? '每日' : (b.frequencyUnit === 'year' ? '每年' : '每月');
-        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}${Number(b.peopleCount)} 人、每人${unitTxt} ${Number(b.frequencyCount) || 1} 次，單次耗時由 ${Number(b.currentMinutes)} 分鐘縮短至 ${Number(b.futureMinutes) || 0} 分鐘（系統自動換算年度 FTE）。`;
+        const freqMult = b.frequencyUnit === 'day' ? 21 : (b.frequencyUnit === 'year' ? (1 / 12) : 1);
+        const monthlyCnt = Math.round(Number(b.peopleCount) * (Number(b.frequencyCount) || 1) * freqMult);
+        const savedMin = Math.max(0, Number(b.currentMinutes) - (Number(b.futureMinutes) || 0));
+        const annualHrs = (monthlyCnt * savedMin / 60) * 12;
+        const fteTxt = fmtFte(annualHrs);
+        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}${Number(b.peopleCount)} 人、每人${unitTxt} ${Number(b.frequencyCount) || 1} 次（每月約 ${monthlyCnt.toLocaleString('en-US')} 次），單次耗時由 ${Number(b.currentMinutes)} 分鐘縮短至 ${Number(b.futureMinutes) || 0} 分鐘${fteTxt ? `（${fteTxt}）` : ''}。`;
       } else if (mode === 'overall' && Number(b.currentHours) > 0) {
         const periodTxt = b.overallPeriod === 'year' ? '年' : '月';
-        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${periodTxt}整體工時由 ${Number(b.currentHours)} 小時縮短至 ${Number(b.futureHours) || 0} 小時。`;
+        const periodMult = b.overallPeriod === 'year' ? 1 : 12;
+        const savedHrs = Math.max(0, Number(b.currentHours) - (Number(b.futureHours) || 0));
+        const fteTxt = fmtFte(savedHrs * periodMult);
+        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${periodTxt}整體工時由 ${Number(b.currentHours)} 小時縮短至 ${Number(b.futureHours) || 0} 小時${fteTxt ? `（${fteTxt}）` : ''}。`;
       } else if (mode === 'overall_pct' && Number(b.currentHours) > 0 && Number(b.savingPct) > 0) {
         const periodTxt = b.overallPeriod === 'year' ? '年' : '月';
-        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${periodTxt}現行 ${Number(b.currentHours)} 小時，預估可節省約 ${Number(b.savingPct)}%。`;
+        const periodMult = b.overallPeriod === 'year' ? 1 : 12;
+        const savedHrs = Number(b.currentHours) * (Number(b.savingPct) / 100);
+        const fteTxt = fmtFte(savedHrs * periodMult);
+        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${periodTxt}現行 ${Number(b.currentHours)} 小時，預估可節省約 ${Number(b.savingPct)}%${fteTxt ? `（${fteTxt}）` : ''}。`;
       }
     } else if (users.length) {
       const first = users[0];
       if (first.timeBefore && first.timeAfter) {
-        benefitNote = `單件處理時間由 ${Number(first.timeBefore) || 0} 分鐘縮短至 ${Number(first.timeAfter) || 0} 分鐘（系統將自動試算年度 FTE 節省效益）。`;
+        benefitNote = `單件處理時間由 ${Number(first.timeBefore) || 0} 分鐘縮短至 ${Number(first.timeAfter) || 0} 分鐘。`;
       }
     }
 
@@ -140,11 +156,11 @@
 
       <div class="v5-showcase-card-readonly">
         <div class="v5-showcase-card-head">
-          <div>
-            <span class="v5-readonly-pill">唯讀成品預覽</span>
+          <div class="v5-showcase-card-head-main">
             <h3 class="v5-showcase-card-title">${CORE.esc(info.projectName)}</h3>
             <div class="v5-showcase-card-meta">提案單位：${CORE.esc(info.unit)} ｜ 使用角色：${CORE.esc(info.rolesText)}</div>
           </div>
+          <span class="v5-readonly-pill">唯讀成品預覽</span>
         </div>
 
         <p class="v5-showcase-card-desc">${CORE.esc(info.desc)}</p>
@@ -247,10 +263,10 @@
     const title = preset?.showcase?.title || preset?.label || '範例案件';
     banner.innerHTML = `
       <div class="demo-banner-left">
-        <span class="demo-banner-badge">唯讀範例對照</span>
         <span>正在瀏覽「<strong>${CORE.esc(title)}</strong>」— 此畫面已鎖定為<strong>唯讀（不可修改）</strong>，不會影響您原本的正式草稿。</span>
       </div>
       <div class="demo-banner-actions">
+        <span class="demo-banner-badge">唯讀範例對照</span>
         <button type="button" class="btn-demo-jump" data-demo-act="goto-edit">看填寫對照</button>
         <button type="button" class="btn-demo-jump" data-demo-act="goto-result">看成果與下載頁</button>
         <button type="button" class="btn-demo-exit" data-demo-act="exit">✕ 結束預覽（還原我的草稿）</button>

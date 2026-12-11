@@ -1721,11 +1721,10 @@
       const costText = uc > 0 && isStrictPositiveIntStr(d.volume, MAX_OCR_DOC_VOL)
         ? `${d.avgPages}頁×$${d.unitCostPerPage}＝$${fmtN(uc, 0)}/份\n月估 $${fmtN(Math.round(uc * Number(d.volume)), 0)} 元`
         : (d.avgPages ? `${d.avgPages} 單面頁／待選單價` : '待驗測評估');
-      const b1Text = d.noBranchB1 || (d.transferAB1 === '無' && d.storageB1 === '無')
-        ? 'B1分流：無'
-        : `A→B1:${d.transferAB1 || '未填'}｜B1:${d.storageB1 || '未填'}`;
-      const stage1Text = `A來源:${d.sourceA || d.inputSystem || '未填'}\nA→B2:${d.transferAB2 || '未填'}｜B2:${d.storageB2 || '未填'}\n${b1Text}`;
-      const stage2Text = `B2→C:${d.transferB2C || '未填'}\nC→D:${d.transferCD || '未填'}\nD接收:${d.storageD || d.outputSystem || '未填'}`;
+      const entryLine = String(d.entrySystem || '').trim() ? `\n登打系統:${String(d.entrySystem).trim()}` : '';
+      const tempLine = (d.hasTempStorage && String(d.tempStorage || '').trim()) ? `\n中繼暫存:${String(d.tempStorage).trim()}` : '';
+      const stage1Text = `A來源:${d.sourceA || d.inputSystem || '未填'}\nA→B:${d.transferAB2 || '未填'}｜B儲存:${d.storageB2 || '未填'}${entryLine}${tempLine}`;
+      const stage2Text = `B→C取得:${d.transferB2C || '未填'}\nC→D輸出:${d.transferCD || '未填'}\nD結果儲存:${d.storageD || d.outputSystem || '未填'}`;
       return `<a:tr h="${rowH}">
         ${makeKmCell(seq, false, 900, 'ctr', bg, '1F2937')}
         ${makeKmCell(safePptCellText(d.name, 90), true, 900, 'l', bg, '11676F')}
@@ -1743,7 +1742,7 @@
     </a:tr>` : '';
 
     const newTbl = `<a:tbl><a:tblPr firstRow="1" bandRow="1"><a:tableStyleId>{2D5ABB26-0587-4C30-8999-92F81FD0307C}</a:tableStyleId></a:tblPr>${cols}${headerRow}${bodyRows}${footerRow}</a:tbl>`;
-    return replaceSlide7Table(xml, projectName, '辨識文件規格與串接明細', title, '附件｜OCR 文件規格', '逐文件完整列出 OCR 適用規格、單面頁數成本與 A ➔ B1/B2 ➔ C ➔ D 串接儲存位置', newTbl);
+    return replaceSlide7Table(xml, projectName, '辨識文件規格與輸入輸出明細', title, '附件｜OCR 文件規格', '逐文件完整列出 OCR 適用規格、單面頁數成本與辨識文件輸入輸出（A ➔ B ➔ C ➔ D）', newTbl);
   }
 
   function buildOcrFieldChangeSlide(xml, projectName, attachPrefix, pageObj, pageIndex, totalPages, isCrossUnit) {
@@ -2573,7 +2572,7 @@
       const checkDocs = isExpansion ? (S.ocr?.newDocuments || []) : (S.ocr?.docs || []);
       for (const d of checkDocs) {
         if (d.isOcr === '是' && !isStrictPositiveIntStr(d.volume, MAX_OCR_DOC_VOL)) {
-          return `文件「${d.name || '未命名'}」每月文件量須為大於 0 的正整數，請返回修正後再下載簡報`;
+          return `文件「${d.name || '未命名'}」每月文件數量須為大於 0 的正整數，請返回修正後再下載簡報`;
         }
         const ps = String(d.avgPages ?? '').trim();
         if (ps !== '' && !isStrictPositiveIntStr(ps, MAX_OCR_PAGES)) {
@@ -3046,11 +3045,10 @@
           const pref = nextAttachPrefix();
           const spColW = [520000, 1920000, 1460000, 1420000, 3200000, 3096000];
           const specPages = paginatePptRowsByHeight(ocrQualifiedSpecDocs, (d) => {
-            const b1Text = d.noBranchB1 || (d.transferAB1 === '無' && d.storageB1 === '無')
-              ? 'B1分流：無'
-              : `A→B1:${d.transferAB1 || '未填'}｜B1:${d.storageB1 || '未填'}`;
-            const stage1 = `A來源:${d.sourceA || d.inputSystem || '未填'}\nA→B2:${d.transferAB2 || '未填'}｜B2:${d.storageB2 || '未填'}\n${b1Text}`;
-            const stage2 = `B2→C:${d.transferB2C || '未填'}\nC→D:${d.transferCD || '未填'}\nD接收:${d.storageD || d.outputSystem || '未填'}`;
+            const entryLine = String(d.entrySystem || '').trim() ? `\n登打系統:${String(d.entrySystem).trim()}` : '';
+            const tempLine = (d.hasTempStorage && String(d.tempStorage || '').trim()) ? `\n中繼暫存:${String(d.tempStorage).trim()}` : '';
+            const stage1 = `A來源:${d.sourceA || d.inputSystem || '未填'}\nA→B:${d.transferAB2 || '未填'}｜B儲存:${d.storageB2 || '未填'}${entryLine}${tempLine}`;
+            const stage2 = `B→C取得:${d.transferB2C || '未填'}\nC→D輸出:${d.transferCD || '未填'}\nD結果儲存:${d.storageD || d.outputSystem || '未填'}`;
             const rawSec = String(d.expectedSeconds ?? '').trim();
             const secLine = (rawSec !== '' && Number.isFinite(Number(rawSec)) && Number(rawSec) >= 0) ? `\n預計辨識秒數：${Number(rawSec)} 秒／份` : '';
             return estimatePptRowHeight([

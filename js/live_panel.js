@@ -73,7 +73,7 @@
             ${tot.validRows ? `<small>年省 ${fmtN(tot.totalYearly, 0)}h</small>` : ''}
           </div>
           <div class="lp-kpi-item is-highlight">
-            <span class="lp-kpi-lbl">年度換算 FTE</span>
+            <span class="lp-kpi-lbl">約當 FTE</span>
             <strong class="lp-kpi-val">${tot.validRows ? `${fmtN(tot.totalFte, 2)} FTE` : '—'}</strong>
             ${yrAmt > 0 ? `<small>約 $${fmtN(yrAmt, 0)}/年</small>` : ''}
           </div>
@@ -134,13 +134,13 @@
 
     const docMissing = [];
     if (e.incompleteCount > 0) docMissing.push(`尚有 ${e.incompleteCount} 種文件未完成快篩勾選`);
-    if (e.techPassPendingCount > 0) docMissing.push(`尚有 ${e.techPassPendingCount} 種技術符合文件待補傳遞路徑或必填明細`);
+    if (e.techPassPendingCount > 0) docMissing.push(`尚有 ${e.techPassPendingCount} 種技術符合文件待補輸入輸出或必填明細`);
 
     return `
       <div class="lp-head">
         <div>
           <div class="lp-eyebrow">即時對照（第 2～4 區）</div>
-          <h3 class="lp-title">快篩總結與傳遞流程</h3>
+          <h3 class="lp-title">快篩總結與文件輸入輸出</h3>
         </div>
         <span class="lp-live-dot">即時同步</span>
       </div>
@@ -164,7 +164,7 @@
       <div class="lp-section lp-status-foot">
         ${docMissing.length
           ? `<div class="lp-missing-title">快篩與串接待補</div><ul class="lp-missing-list">${docMissing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
-          : '<div class="lp-all-ok">✓ 快篩與傳遞路徑皆已填妥，可往下填成本與效益</div>'}
+          : '<div class="lp-all-ok">✓ 快篩與文件輸入輸出皆已填妥，可往下填成本與效益</div>'}
       </div>`;
   }
 

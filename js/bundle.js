@@ -61,13 +61,14 @@
       ? (S.ocr.newDocuments || []).filter(CORE.docPass)
       : (S.ocr?.docs || []).filter(CORE.docPass);
 
-    const docHeaders = ['順序', '文件名稱', '每月件數', '擷取欄位字體', '清晰度', '版面複雜度', '平均頁數', '參考單價/頁', '預計辨識秒數(秒/份)', '提案提供(A)', '分流儲存(B1)', '辨識暫存(B2)', 'B2→C傳輸', 'C→D取回', '最終儲存(D)'];
+    const docHeaders = ['順序', '文件名稱', '每月文件數量', '擷取欄位字體', '清晰度', '版面複雜度', '平均頁數', '參考單價/頁', '預計辨識秒數(秒/份)', '文件來源(A)', '進件傳送(A→B)', '文件儲存系統(B)', '登打資訊系統', '中繼暫存位置', 'OCR取得方式(B→C)', 'OCR輸出方式(C→D)', 'OCR結果儲存位置(D)'];
     const docRows = docs.map((d, i) => [
       i + 1, d.name || '', Number(d.volume) || d.volume || '', d.printed || '', d.clear || '',
       d.complexity || '', Number(d.avgPages) || '', Number(d.unitCostPerPage) || '',
       String(d.expectedSeconds ?? '').trim() !== '' && Number.isFinite(Number(d.expectedSeconds)) ? Number(d.expectedSeconds) : '',
-      d.sourceA || '', d.noBranchB1 ? '無' : `${d.transferAB1 || ''} / ${d.storageB1 || ''}`,
-      `${d.transferAB2 || ''} / ${d.storageB2 || ''}`, d.transferB2C || '', d.transferCD || '', d.storageD || ''
+      d.sourceA || '', d.transferAB2 || '', d.storageB2 || '', d.entrySystem || '',
+      (d.hasTempStorage ? (d.tempStorage || '') : ''),
+      d.transferB2C || '', d.transferCD || '', d.storageD || ''
     ]);
 
     const fieldHeaders = ['文件名稱', '欄位順序', '欲擷取欄位名稱', '是否有個資', '遮蔽範例', '範例答案', '備註'];

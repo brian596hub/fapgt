@@ -810,7 +810,7 @@
             flowSec.classList.add('invalid');
             if (!first) first = flowSec;
           }
-          customErr = customErr || `尚有 ${uncovered.length} 種技術符合文件尚未勾選歸屬的傳遞流程，請為每份文件指定流程`;
+          customErr = customErr || `尚有 ${uncovered.length} 種技術符合文件尚未勾選歸屬的輸入與輸出流程，請為每份文件指定流程`;
         }
       }
       const activeGroups = sameAll ? (groups.length ? [groups[0]] : []) : groups.filter(g => (g.docIndices || []).some(di => qualifiedIndices.includes(di)));
@@ -835,7 +835,7 @@
       first.focus?.();
       toast(customErr || (hasNumericErr
         ? '紅框標記之每月件數或平均頁數須為大於 0 的正整數（不可填小數、0 或負數），請修正後再繼續'
-        : '紅框標記之辨識文件快篩或傳遞路徑必填欄位尚未填妥，請補齊資料'));
+        : '紅框標記之辨識文件快篩或輸入與輸出必填欄位尚未填妥，請補齊資料'));
       return false;
     }
     return true;

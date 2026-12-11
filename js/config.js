@@ -14,7 +14,7 @@ window.FLOW = {
   meta: {
     title: 'AI專案提案導引',
     org: '智能金融處 智能應用科',
-    version: 'v5.1.3（2026/12/10）',
+    version: 'v5.2.1（2026/12/11）',
     fteBase: 1612.8, // 6.4h/日 × 21日/月 × 12月
     fteBaseText: '6.4h/日 × 21日/月 × 12月 = 1612.8h/年',
     fteUrl: ''
@@ -86,7 +86,7 @@ window.FLOW = {
     start: {
       type: 'form',
       stage: 3,
-      title: '最後一步：專案名稱與聯絡窗口',
+      title: '填寫專案名稱與聯絡窗口',
       desc: '填完即可下載提案簡報。',
       nextLabel: '完成填寫，查看結果與下載 →',
       fields: [
@@ -114,7 +114,7 @@ window.FLOW = {
     triage: {
       type: 'choice',
       stage: 0,
-      title: '您想改善哪一類工作？',
+      title: '選擇欲改善的工作類型',
       desc: '選最接近的方向；不確定可選下方協助判斷。',
       existingTool: {
         title: '會議錄音轉逐字稿（已有現成工具）',
@@ -222,7 +222,7 @@ window.FLOW = {
       type: 'choice',
       stage: 1,
       layout: 'grid',
-      title: '希望 AI 幫您完成什麼任務？',
+      title: '選擇 AI 應用場景',
       desc: '可單選或複選（單選「找答案」或「讀欄位」可走快速通道）。',
       options: [
         { id: 'km', icon: '', label: '從文件找答案', sublabel: '知識檢索 · ⚡ 快速通道', desc: '從 EIP 文件庫、銀行知識庫、特定文件中查詢答案並附上來源', example: '內規與作業手冊查詢', moreExample: '產品知識檢索、授信規範問答、FAQ 引導', set: { scenario: '01知識檢索', scenarioCode: '01' }, next: 'km1' },
@@ -243,7 +243,7 @@ window.FLOW = {
       type: 'km_eval',
       stage: 2,
       pageId: 'P3-KM1',
-      title: '知識檢索評估（KM2.0）',
+      title: '評估知識檢索需求（KM2.0）',
       desc: '回答 3 題，系統自動判斷適合的方案。',
       next: 'km_benefit'
     },
@@ -314,7 +314,7 @@ window.FLOW = {
       type: 'km_benefit',
       stage: 2,
       pageId: 'P3-KM2',
-      title: '檢索文件與效益試算（KM2.0）',
+      title: '填寫檢索文件與預期效益（KM2.0）',
       desc: '填文件大類與大約份數即可，免逐一列檔名。',
       nextLabel: '下一步 →'
     },
@@ -323,14 +323,14 @@ window.FLOW = {
     ocr: {
       type: 'ocr',
       stage: 2,
-      title: '文件辨識（OCR）快速評估',
+      title: '評估文件辨識需求（OCR）',
       desc: '',
       next: 'ocr_verify'
     },
     ocr_verify: {
       type: 'ocr_verify',
       stage: 2,
-      title: 'OCR 驗測所需欄位與範例示意',
+      title: '填寫 OCR 辨識欄位與範例示意',
       desc: '',
       next: 'start'
     },
@@ -339,7 +339,7 @@ window.FLOW = {
     wwwww: {
       type: 'wwwww',
       stage: 2,
-      title: '作業流程與效益說明（一般需求申請表）',
+      title: '填寫作業流程與預期效益（一般專案）',
       desc: '',
       next: 'start',
       nextLabel: '下一步 →',

@@ -260,16 +260,15 @@
 
   function computeOcrSysStepStates(d) {
     const step1 = Boolean(String(d.sourceA || '').trim() && String(d.transferAB2 || '').trim() && String(d.storageB2 || '').trim());
-    const step2 = Boolean(String(d.transferB2C || '').trim());
-    const step3 = Boolean(String(d.transferCD || '').trim() && String(d.storageD || '').trim());
-    const activeStep = !step1 ? 1 : (!step2 ? 2 : (!step3 ? 3 : 0));
-    return { step1, step2, step3, activeStep };
+    const step2 = Boolean(String(d.transferB2C || '').trim() && String(d.transferCD || '').trim() && String(d.storageD || '').trim());
+    const activeStep = !step1 ? 1 : (!step2 ? 2 : 0);
+    return { step1, step2, activeStep };
   }
 
   function updateOcrGuidedStepDom(panel, obj) {
     if (!panel || !obj) return;
     const st = computeOcrSysStepStates(obj);
-    [1, 2, 3].forEach(num => {
+    [1, 2].forEach(num => {
       const item = panel.querySelector(`[data-gs-step="${num}"]`);
       if (!item) return;
       const done = st[`step${num}`];
@@ -299,9 +298,10 @@
       : `<button type="button" class="ocr-gs-chip" data-act="ocr-sys-chip" data-doc-list="${mode}" data-doc-idx="${idx}" data-dk="${dk}" data-val="${esc(text)}">＋ ${esc(text)}</button>`;
     const presetAct = isFlowGroup ? 'apply-ocr-fg-preset' : 'apply-ocr-sys-preset';
     const presetTarget = isFlowGroup ? `data-fg-idx="${idx}"` : `data-doc-list="${mode}" data-doc-idx="${idx}"`;
-    const b1Attrs = isFlowGroup
-      ? `data-fg-b1-optout="${idx}"`
-      : `data-doc-list="${mode}" data-doc-b1-optout="${idx}"`;
+    const tempToggleAttrs = isFlowGroup
+      ? `data-fg-temp-toggle="${idx}"`
+      : `data-doc-list="${mode}" data-doc-temp-toggle="${idx}"`;
+    const hasTemp = Boolean(obj.hasTempStorage || String(obj.tempStorage || '').trim());
 
     return `
       <div class="ocr-sys-preset-bar" role="group" aria-label="常見串接情境快速套用">
@@ -315,30 +315,53 @@
           <div class="ocr-gs-head">
             <div class="ocr-gs-head-left">
               <span class="ocr-gs-num">${st.step1 ? '✓' : '4.1'}</span>
-              <span class="ocr-gs-title">進件取得與暫存（A → B2）</span>
+              <span class="ocr-gs-title">進件取得與儲存（As-Is）</span>
             </div>
-            <span class="u-hint-tag ${st.step1 ? 'is-ok' : 'is-info'}">${stepStatus(1)}</span>
+            <span class="u-hint-tag ocr-gs-status ${st.step1 ? 'is-ok' : 'is-info'}">${stepStatus(1)}</span>
           </div>
-          <div class="u-grid-3" style="margin-top:8px">
-            <div class="u-field">
-              <label class="u-field-lbl">文件來源 (A)<span class="req">*</span></label>
-              <input type="text" ${inpAttrs('sourceA')} value="${esc(obj.sourceA)}" placeholder="例：臨櫃紙本掃描" aria-label="文件來源 A">
+          <div class="v5-subsec-indent">
+            <div class="u-grid-3" style="margin-top:8px">
+              <div class="u-field">
+                <label class="u-field-lbl">文件來源 (A)<span class="req">*</span></label>
+                <input type="text" ${inpAttrs('sourceA')} value="${esc(obj.sourceA)}" placeholder="例：臨櫃紙本掃描" aria-label="文件來源 A">
+              </div>
+              <div class="u-field">
+                <label class="u-field-lbl">文件儲存系統 (B)<span class="req">*</span></label>
+                <input type="text" ${inpAttrs('storageB2')} value="${esc(obj.storageB2)}" placeholder="例：行內影像歸檔庫、共用資料夾" aria-label="文件儲存系統 B">
+              </div>
+              <div class="u-field">
+                <label class="u-field-lbl">登打資訊系統<span class="u-opt">選填</span></label>
+                <input type="text" ${inpAttrs('entrySystem')} value="${esc(obj.entrySystem || '')}" placeholder="例：信託核心系統、徵審系統" aria-label="登打資訊系統">
+              </div>
             </div>
-            <div class="u-field">
-              <label class="u-field-lbl">傳送方式 (A→B2)<span class="req">*</span></label>
-              ${renderInlineTransferSelect(obj, idx, mode, 'transferAB2', '請輸入 A→B2 傳輸方式')}
+            <div class="u-grid-2" style="margin-top:8px">
+              <div class="u-field">
+                <label class="u-field-lbl">進件傳送方式 (A→B)<span class="req">*</span></label>
+                ${renderInlineTransferSelect(obj, idx, mode, 'transferAB2', '請輸入 A→B 傳送方式')}
+              </div>
+              <div class="u-field ocr-temp-toggle-field">
+                <label class="u-field-lbl">中繼暫存區<span class="u-opt">選填</span></label>
+                <label class="ocr-temp-check-lbl">
+                  <input type="checkbox" ${tempToggleAttrs} ${hasTemp ? 'checked' : ''}>
+                  <span>流程中需經過中繼暫存位置（非主流情境再勾選）</span>
+                </label>
+              </div>
             </div>
-            <div class="u-field">
-              <label class="u-field-lbl">暫存位置 (B2)<span class="req">*</span></label>
-              <input type="text" ${inpAttrs('storageB2')} value="${esc(obj.storageB2)}" placeholder="例：影像掃描平台" aria-label="文件儲存位置 B2">
+            ${hasTemp ? `
+              <div class="u-grid-2" style="margin-top:8px">
+                <div class="u-field">
+                  <label class="u-field-lbl">中繼暫存位置<span class="u-opt">選填</span></label>
+                  <input type="text" ${inpAttrs('tempStorage')} value="${esc(obj.tempStorage || '')}" placeholder="例：掃描平台暫存區、SFTP 中繼資料夾" aria-label="中繼暫存位置">
+                </div>
+              </div>
+            ` : ''}
+            <div class="ocr-gs-chips" style="margin-top:6px">
+              <span class="ocr-gs-chip-label">A 快選：</span>
+              ${chipBtn('sourceA', '臨櫃收件掃描')}${chipBtn('sourceA', '客戶網銀／App 上傳')}${chipBtn('sourceA', 'Email 收到 PDF')}
+              <span class="ocr-gs-chip-sep">｜</span>
+              <span class="ocr-gs-chip-label">B 快選：</span>
+              ${chipBtn('storageB2', '行內影像歸檔庫')}${chipBtn('storageB2', '部門共用資料夾')}${chipBtn('storageB2', '待與 IT 規劃')}
             </div>
-          </div>
-          <div class="ocr-gs-chips" style="margin-top:6px">
-            <span class="ocr-gs-chip-label">A 快選：</span>
-            ${chipBtn('sourceA', '臨櫃收件掃描')}${chipBtn('sourceA', '客戶網銀／App 上傳')}${chipBtn('sourceA', 'Email 收到 PDF')}
-            <span class="ocr-gs-chip-sep">｜</span>
-            <span class="ocr-gs-chip-label">B2 快選：</span>
-            ${chipBtn('storageB2', '影像掃描平台暫存區')}${chipBtn('storageB2', '部門共用資料夾')}${chipBtn('storageB2', '待與 IT 規劃')}
           </div>
         </div>
 
@@ -346,67 +369,38 @@
           <div class="ocr-gs-head">
             <div class="ocr-gs-head-left">
               <span class="ocr-gs-num">${st.step2 ? '✓' : '4.2'}</span>
-              <span class="ocr-gs-title">送入智金處 OCR 辨識（B2 → C）</span>
+              <span class="ocr-gs-title">OCR 辨識與處理（To-Be）</span>
             </div>
-            <span class="u-hint-tag ${st.step2 ? 'is-ok' : 'is-info'}">${stepStatus(2)}</span>
+            <span class="u-hint-tag ocr-gs-status ${st.step2 ? 'is-ok' : 'is-info'}">${stepStatus(2)}</span>
           </div>
-          <div class="u-grid-2" style="margin-top:8px">
-            <div class="u-field">
-              <label class="u-field-lbl">傳送至 OCR 方式 (B2→C)<span class="req">*</span></label>
-              ${renderInlineTransferSelect(obj, idx, mode, 'transferB2C', '請輸入 B2→C 傳輸方式')}
+          <div class="v5-subsec-indent">
+            <div class="ocr-tobe-flow-row" style="margin-top:8px">
+              <div class="u-field">
+                <label class="u-field-lbl">OCR 系統文件取得方式 (B→C)<span class="req">*</span></label>
+                ${renderInlineTransferSelect(obj, idx, mode, 'transferB2C', '請輸入 B→C 取得方式')}
+              </div>
+              <div class="ocr-tobe-arrow" aria-hidden="true">→</div>
+              <div class="u-field">
+                <label class="u-field-lbl">OCR 辨識處理系統 (C)<span class="u-opt">系統固定</span></label>
+                <div class="ocr-fixed-sys-box">智金處 OCR 辨識系統</div>
+              </div>
+              <div class="ocr-tobe-arrow" aria-hidden="true">→</div>
+              <div class="u-field">
+                <label class="u-field-lbl">OCR 辨識結果輸出方式 (C→D)<span class="req">*</span></label>
+                ${renderInlineTransferSelect(obj, idx, mode, 'transferCD', '請輸入 C→D 輸出方式')}
+              </div>
+              <div class="ocr-tobe-arrow" aria-hidden="true">→</div>
+              <div class="u-field">
+                <label class="u-field-lbl">OCR 辨識結果儲存位置 (D)<span class="req">*</span></label>
+                <input type="text" ${inpAttrs('storageD')} value="${esc(obj.storageD)}" placeholder="例：信託核心系統" aria-label="OCR 辨識結果儲存位置 D">
+              </div>
             </div>
-            <div class="u-field">
-              <label class="u-field-lbl">辨識處理系統 (C)<span class="u-opt">系統固定</span></label>
-              <div style="min-height:36px;display:flex;align-items:center;padding:0 10px;border-radius:7px;background:#f7f6f3;color:#57534e;font-size:13px;font-weight:600">智金處 OCR 辨識系統（進行個資遮蔽與欄位擷取）</div>
+            <div class="ocr-gs-chips" style="margin-top:6px">
+              <span class="ocr-gs-chip-label">D 儲存快選：</span>
+              ${chipBtn('storageD', '寫回既有業務系統')}${chipBtn('storageD', '產出 Excel 放共用資料夾')}${chipBtn('storageD', '於網頁平台檢視下載')}
             </div>
-          </div>
-        </div>
-
-        <div class="ocr-gs-item ${stepClass(3)}" data-gs-step="3">
-          <div class="ocr-gs-head">
-            <div class="ocr-gs-head-left">
-              <span class="ocr-gs-num">${st.step3 ? '✓' : '4.3'}</span>
-              <span class="ocr-gs-title">取回辨識結果（C → D）</span>
-            </div>
-            <span class="u-hint-tag ${st.step3 ? 'is-ok' : 'is-info'}">${stepStatus(3)}</span>
-          </div>
-          <div class="u-grid-2" style="margin-top:8px">
-            <div class="u-field">
-              <label class="u-field-lbl">取回傳送方式 (C→D)<span class="req">*</span></label>
-              ${renderInlineTransferSelect(obj, idx, mode, 'transferCD', '請輸入 C→D 傳輸方式')}
-            </div>
-            <div class="u-field">
-              <label class="u-field-lbl">接收儲存系統 (D)<span class="req">*</span></label>
-              <input type="text" ${inpAttrs('storageD')} value="${esc(obj.storageD)}" placeholder="例：信託核心系統" aria-label="接收儲存位置 D">
-            </div>
-          </div>
-          <div class="ocr-gs-chips" style="margin-top:6px">
-            <span class="ocr-gs-chip-label">D 接收快選：</span>
-            ${chipBtn('storageD', '寫回既有業務系統')}${chipBtn('storageD', '產出 Excel 放共用資料夾')}${chipBtn('storageD', '於網頁平台檢視下載')}
           </div>
         </div>
-      </div>
-
-      <div class="ocr-sys-stage-box ocr-b1-box ${obj.noBranchB1 ? 'is-collapsed-b1' : ''}" style="margin-top:10px">
-        <div class="ocr-sys-stage-title">
-          <span>平行歸檔 B1（選填）：原文件是否需同步另存他處？</span>
-          <label class="ocr-b1-optout">
-            <input type="checkbox" ${b1Attrs} ${obj.noBranchB1 ? 'checked' : ''}>
-            不需要（未填寫下方欄位亦視同無平行歸檔）
-          </label>
-        </div>
-        ${!obj.noBranchB1 ? `
-          <div class="u-grid-2" style="margin-top:8px">
-            <div class="u-field">
-              <label class="u-field-lbl">歸檔傳送方式 (A→B1)<span class="u-opt">選填</span></label>
-              ${renderInlineTransferSelect(obj, idx, mode, 'transferAB1', '請輸入 A→B1 歸檔傳輸方式', false)}
-            </div>
-            <div class="u-field">
-              <label class="u-field-lbl">平行歸檔位置 (B1)<span class="u-opt">選填</span></label>
-              <input type="text" ${inpAttrs('storageB1')} value="${esc(obj.storageB1)}" placeholder="例：行內影像歸檔庫、NAS" aria-label="平行歸檔位置 B1">
-            </div>
-          </div>
-        ` : ''}
       </div>
     `;
   }
@@ -418,9 +412,9 @@
       <div class="ocr-systems-panel" id="${panelId}" ${isNonOcr ? 'hidden' : ''}>
         <div class="ocr-systems-panel-head">
           <div>
-            <strong>文件傳遞路徑與系統串接 <span class="req">*</span></strong>
+            <strong>辨識文件輸入與輸出（從哪來、去哪裡） <span class="req">*</span></strong>
           </div>
-          ${i > 0 ? `<button type="button" class="btn btn-secondary btn-sm" data-act="copy-first-ocr-sys" data-doc-list="${listKind}" data-doc-idx="${i}">套用第 1 項新增文件的串接設定</button>` : ''}
+          ${i > 0 ? `<button type="button" class="btn btn-secondary btn-sm" data-act="copy-first-ocr-sys" data-doc-list="${listKind}" data-doc-idx="${i}">套用第 1 項新增文件的輸入輸出設定</button>` : ''}
         </div>
         ${renderGuidedStepsBodyHtml(d, i, listKind)}
       </div>
@@ -454,25 +448,18 @@
         <div class="ocr-doc-card-body" ${isCollapsed ? 'hidden' : ''}>
           <div class="v5-doc-subsec">
             <div class="v5-doc-subsec-title"><span class="v5-doc-subsec-num">01</span>文件基本資料</div>
-            <div class="v3-grid-2" style="margin-bottom:10px">
-              <div class="field" style="margin-bottom:0">
-                <label class="lbl">文件名稱 <span class="req">*</span></label>
-                <input type="text" data-doc-list="doc" data-doc="${i}" data-dk="name" value="${esc(d.name)}" placeholder="例：建物登記謄本、薪資證明">
-              </div>
-              <div class="field" style="margin-bottom:0">
-                <label class="lbl">每月文件量 <span class="req">*</span></label>
-                <div class="v5-unit-input">
-                  <input type="number" min="1" step="1" data-doc-list="doc" data-doc="${i}" data-dk="volume" value="${esc(d.volume)}" placeholder="例：400">
-                  <span class="v5-unit-suffix">份／月</span>
+            <div class="v5-subsec-indent">
+              <div class="v3-grid-2">
+                <div class="field" style="margin-bottom:0">
+                  <label class="lbl">文件名稱 <span class="req">*</span></label>
+                  <input type="text" data-doc-list="doc" data-doc="${i}" data-dk="name" value="${esc(d.name)}" placeholder="例：建物登記謄本、薪資證明">
                 </div>
-              </div>
-            </div>
-            <div class="v3-grid-2">
-              <div class="field" style="margin-bottom:0">
-                <label class="lbl">預計辨識時間 <span class="badge-opt">選填</span></label>
-                <div class="v5-unit-input">
-                  <input type="number" min="0" step="any" data-doc-list="doc" data-doc="${i}" data-dk="expectedSeconds" data-doc-field="expectedSeconds" value="${esc(d.expectedSeconds ?? '')}" placeholder="例：5">
-                  <span class="v5-unit-suffix">秒／份</span>
+                <div class="field" style="margin-bottom:0">
+                  <label class="lbl">每月文件數量 <span class="req">*</span></label>
+                  <div class="v5-unit-input">
+                    <input type="number" min="1" step="1" data-doc-list="doc" data-doc="${i}" data-dk="volume" value="${esc(d.volume)}" placeholder="例：400">
+                    <span class="v5-unit-suffix">份／月</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -480,36 +467,38 @@
 
           <div class="v5-doc-subsec">
             <div class="v5-doc-subsec-title"><span class="v5-doc-subsec-num">02</span>文件內容特性</div>
-            <div class="v3-grid-2">
-              <div class="field" style="margin-bottom:0">
-                <label class="lbl">是否僅需辨識文件欄位？ <span class="req">*</span></label>
-                <div class="v5-field-subhint" style="margin-top:0;margin-bottom:6px">若另需辨識圖像或人臉，請選否。</div>
-                <div class="v5-seg-group" role="radiogroup" aria-label="是否僅需辨識文件欄位">
-                  <label class="v5-seg-opt ${d.isOcr === '是' ? 'is-active' : ''}">
-                    <input type="radio" name="doc_isOcr_${i}" data-doc-list="doc" data-doc="${i}" data-dk="isOcr" value="是" ${d.isOcr === '是' ? 'checked' : ''}>
-                    <span>是</span>
-                  </label>
-                  <label class="v5-seg-opt ${d.isOcr === '否' ? 'is-active' : ''}">
-                    <input type="radio" name="doc_isOcr_${i}" data-doc-list="doc" data-doc="${i}" data-dk="isOcr" value="否" ${d.isOcr === '否' ? 'checked' : ''}>
-                    <span>否</span>
-                  </label>
+            <div class="v5-subsec-indent">
+              <div class="v3-grid-2">
+                <div class="field" style="margin-bottom:0">
+                  <label class="lbl">是否僅需辨識文件欄位？ <span class="req">*</span></label>
+                  <div class="v5-seg-group" role="radiogroup" aria-label="是否僅需辨識文件欄位">
+                    <label class="v5-seg-opt ${d.isOcr === '是' ? 'is-active' : ''}">
+                      <input type="radio" name="doc_isOcr_${i}" data-doc-list="doc" data-doc="${i}" data-dk="isOcr" value="是" ${d.isOcr === '是' ? 'checked' : ''}>
+                      <span>是</span>
+                    </label>
+                    <label class="v5-seg-opt ${d.isOcr === '否' ? 'is-active' : ''}">
+                      <input type="radio" name="doc_isOcr_${i}" data-doc-list="doc" data-doc="${i}" data-dk="isOcr" value="否" ${d.isOcr === '否' ? 'checked' : ''}>
+                      <span>否</span>
+                    </label>
+                  </div>
+                  <div class="v5-field-subhint">若另需辨識圖像或人臉，請選否。</div>
                 </div>
-              </div>
-              <div class="field" style="margin-bottom:0">
-                <label class="lbl">文件的手寫比例 <span class="req">*</span></label>
-                <div class="v5-seg-group" role="radiogroup" aria-label="文件的手寫比例" style="margin-top:6px">
-                  <label class="v5-seg-opt ${d.printed === '是' ? 'is-active' : ''}">
-                    <input type="radio" name="doc_printed_${i}" data-doc-list="doc" data-doc="${i}" data-dk="printed" value="是" ${d.printed === '是' ? 'checked' : ''}>
-                    <span>純印刷體</span>
-                  </label>
-                  <label class="v5-seg-opt ${d.printed === '少量手寫' ? 'is-active' : ''}">
-                    <input type="radio" name="doc_printed_${i}" data-doc-list="doc" data-doc="${i}" data-dk="printed" value="少量手寫" ${d.printed === '少量手寫' ? 'checked' : ''}>
-                    <span>少量手寫</span>
-                  </label>
-                  <label class="v5-seg-opt ${d.printed === '否' ? 'is-active' : ''}">
-                    <input type="radio" name="doc_printed_${i}" data-doc-list="doc" data-doc="${i}" data-dk="printed" value="否" ${d.printed === '否' ? 'checked' : ''}>
-                    <span>大量手寫</span>
-                  </label>
+                <div class="field" style="margin-bottom:0">
+                  <label class="lbl">文件的手寫比例 <span class="req">*</span></label>
+                  <div class="v5-seg-group" role="radiogroup" aria-label="文件的手寫比例">
+                    <label class="v5-seg-opt ${d.printed === '是' ? 'is-active' : ''}">
+                      <input type="radio" name="doc_printed_${i}" data-doc-list="doc" data-doc="${i}" data-dk="printed" value="是" ${d.printed === '是' ? 'checked' : ''}>
+                      <span>純印刷體</span>
+                    </label>
+                    <label class="v5-seg-opt ${d.printed === '少量手寫' ? 'is-active' : ''}">
+                      <input type="radio" name="doc_printed_${i}" data-doc-list="doc" data-doc="${i}" data-dk="printed" value="少量手寫" ${d.printed === '少量手寫' ? 'checked' : ''}>
+                      <span>少量手寫</span>
+                    </label>
+                    <label class="v5-seg-opt ${d.printed === '否' ? 'is-active' : ''}">
+                      <input type="radio" name="doc_printed_${i}" data-doc-list="doc" data-doc="${i}" data-dk="printed" value="否" ${d.printed === '否' ? 'checked' : ''}>
+                      <span>大量手寫</span>
+                    </label>
+                  </div>
                 </div>
               </div>
             </div>
@@ -517,37 +506,54 @@
 
           <div class="v5-doc-subsec">
             <div class="v5-doc-subsec-title"><span class="v5-doc-subsec-num">03</span>文件辨識難度</div>
-            <div class="v3-grid-2">
-              <div class="field" style="margin-bottom:0">
-                <label class="lbl">版面複雜度 <span class="req">*</span><span class="inline-tip-wrap"><button type="button" class="inline-tip-btn" aria-label="查看難度範例">?</button><span class="inline-tip-pop"><b>簡單：</b>401 申報表、身分證<br><b>中等：</b>發票、土地建物謄本<br><b>較複雜：</b>自編財報、稅務簽證報告</span></span></label>
-                <div class="v5-seg-group" role="radiogroup" aria-label="版面複雜度">
-                  <label class="v5-seg-opt ${d.complexity === '低' ? 'is-active' : ''}">
-                    <input type="radio" name="doc_comp_${i}" data-doc-list="doc" data-doc="${i}" data-dk="complexity" value="低" ${d.complexity === '低' ? 'checked' : ''}>
-                    <span>簡單</span>
-                  </label>
-                  <label class="v5-seg-opt ${d.complexity === '中' ? 'is-active' : ''}">
-                    <input type="radio" name="doc_comp_${i}" data-doc-list="doc" data-doc="${i}" data-dk="complexity" value="中" ${d.complexity === '中' ? 'checked' : ''}>
-                    <span>中等</span>
-                  </label>
-                  <label class="v5-seg-opt ${d.complexity === '高' ? 'is-active' : ''}">
-                    <input type="radio" name="doc_comp_${i}" data-doc-list="doc" data-doc="${i}" data-dk="complexity" value="高" ${d.complexity === '高' ? 'checked' : ''}>
-                    <span>較複雜</span>
-                  </label>
+            <div class="v5-subsec-indent">
+              <div class="v3-grid-2">
+                <div class="field" style="margin-bottom:0">
+                  <label class="lbl">版面複雜度 <span class="req">*</span><span class="inline-tip-wrap"><button type="button" class="inline-tip-btn" aria-label="查看難度範例">?</button><span class="inline-tip-pop"><b>簡單：</b>401 申報表、身分證<br><b>中等：</b>發票、土地建物謄本<br><b>較複雜：</b>自編財報、稅務簽證報告</span></span></label>
+                  <div class="v5-seg-group" role="radiogroup" aria-label="版面複雜度">
+                    <label class="v5-seg-opt ${d.complexity === '低' ? 'is-active' : ''}">
+                      <input type="radio" name="doc_comp_${i}" data-doc-list="doc" data-doc="${i}" data-dk="complexity" value="低" ${d.complexity === '低' ? 'checked' : ''}>
+                      <span>簡單</span>
+                    </label>
+                    <label class="v5-seg-opt ${d.complexity === '中' ? 'is-active' : ''}">
+                      <input type="radio" name="doc_comp_${i}" data-doc-list="doc" data-doc="${i}" data-dk="complexity" value="中" ${d.complexity === '中' ? 'checked' : ''}>
+                      <span>中等</span>
+                    </label>
+                    <label class="v5-seg-opt ${d.complexity === '高' ? 'is-active' : ''}">
+                      <input type="radio" name="doc_comp_${i}" data-doc-list="doc" data-doc="${i}" data-dk="complexity" value="高" ${d.complexity === '高' ? 'checked' : ''}>
+                      <span>較複雜</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="field" style="margin-bottom:0">
+                  <label class="lbl">文件影像是否清晰？ <span class="req">*</span></label>
+                  <div class="v5-seg-group" role="radiogroup" aria-label="文件影像是否清晰">
+                    <label class="v5-seg-opt ${d.clear === '是' ? 'is-active' : ''}">
+                      <input type="radio" name="doc_clear_${i}" data-doc-list="doc" data-doc="${i}" data-dk="clear" value="是" ${d.clear === '是' ? 'checked' : ''}>
+                      <span>清晰</span>
+                    </label>
+                    <label class="v5-seg-opt ${d.clear === '否' ? 'is-active' : ''}">
+                      <input type="radio" name="doc_clear_${i}" data-doc-list="doc" data-doc="${i}" data-dk="clear" value="否" ${d.clear === '否' ? 'checked' : ''}>
+                      <span>不清晰</span>
+                    </label>
+                  </div>
+                  <div class="v5-field-subhint">請留意模糊、反光或印章遮擋。建議掃描解析度 ≥ 300 DPI。</div>
                 </div>
               </div>
-              <div class="field" style="margin-bottom:0">
-                <label class="lbl">文件影像是否清晰？ <span class="req">*</span></label>
-                <div class="v5-seg-group" role="radiogroup" aria-label="文件影像是否清晰">
-                  <label class="v5-seg-opt ${d.clear === '是' ? 'is-active' : ''}">
-                    <input type="radio" name="doc_clear_${i}" data-doc-list="doc" data-doc="${i}" data-dk="clear" value="是" ${d.clear === '是' ? 'checked' : ''}>
-                    <span>清晰</span>
-                  </label>
-                  <label class="v5-seg-opt ${d.clear === '否' ? 'is-active' : ''}">
-                    <input type="radio" name="doc_clear_${i}" data-doc-list="doc" data-doc="${i}" data-dk="clear" value="否" ${d.clear === '否' ? 'checked' : ''}>
-                    <span>不清晰</span>
-                  </label>
+            </div>
+          </div>
+
+          <div class="v5-doc-subsec">
+            <div class="v5-doc-subsec-title"><span class="v5-doc-subsec-num">04</span>預計辨識時間</div>
+            <div class="v5-subsec-indent">
+              <div class="v3-grid-2">
+                <div class="field" style="margin-bottom:0">
+                  <label class="lbl">預計辨識時間 <span class="badge-opt">選填</span></label>
+                  <div class="v5-unit-input">
+                    <input type="number" min="0" step="any" data-doc-list="doc" data-doc="${i}" data-dk="expectedSeconds" data-doc-field="expectedSeconds" value="${esc(d.expectedSeconds ?? '')}" placeholder="例：5">
+                    <span class="v5-unit-suffix">秒／份</span>
+                  </div>
                 </div>
-                <div class="v5-field-subhint">請留意模糊、反光或印章遮擋。建議掃描解析度 ≥ 300 DPI。</div>
               </div>
             </div>
           </div>
@@ -591,25 +597,18 @@
         <div class="ocr-doc-card-body" ${isCollapsed ? 'hidden' : ''}>
           <div class="v5-doc-subsec">
             <div class="v5-doc-subsec-title"><span class="v5-doc-subsec-num">01</span>文件基本資料</div>
-            <div class="v3-grid-2" style="margin-bottom:10px">
-              <div class="field" style="margin-bottom:0">
-                <label class="lbl">文件名稱 <span class="req">*</span></label>
-                <input type="text" data-doc-list="expNew" data-doc="${i}" data-dk="name" value="${esc(d.name)}" placeholder="例：建物登記謄本、薪資證明">
-              </div>
-              <div class="field" style="margin-bottom:0">
-                <label class="lbl">每月文件量 <span class="req">*</span></label>
-                <div class="v5-unit-input">
-                  <input type="number" min="1" step="1" data-doc-list="expNew" data-doc="${i}" data-dk="volume" value="${esc(d.volume)}" placeholder="例：400">
-                  <span class="v5-unit-suffix">份／月</span>
+            <div class="v5-subsec-indent">
+              <div class="v3-grid-2">
+                <div class="field" style="margin-bottom:0">
+                  <label class="lbl">文件名稱 <span class="req">*</span></label>
+                  <input type="text" data-doc-list="expNew" data-doc="${i}" data-dk="name" value="${esc(d.name)}" placeholder="例：建物登記謄本、薪資證明">
                 </div>
-              </div>
-            </div>
-            <div class="v3-grid-2">
-              <div class="field" style="margin-bottom:0">
-                <label class="lbl">預計辨識時間 <span class="badge-opt">選填</span></label>
-                <div class="v5-unit-input">
-                  <input type="number" min="0" step="any" data-doc-list="expNew" data-doc="${i}" data-dk="expectedSeconds" data-doc-field="expectedSeconds" value="${esc(d.expectedSeconds ?? '')}" placeholder="例：5">
-                  <span class="v5-unit-suffix">秒／份</span>
+                <div class="field" style="margin-bottom:0">
+                  <label class="lbl">每月文件數量 <span class="req">*</span></label>
+                  <div class="v5-unit-input">
+                    <input type="number" min="1" step="1" data-doc-list="expNew" data-doc="${i}" data-dk="volume" value="${esc(d.volume)}" placeholder="例：400">
+                    <span class="v5-unit-suffix">份／月</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -617,36 +616,38 @@
 
           <div class="v5-doc-subsec">
             <div class="v5-doc-subsec-title"><span class="v5-doc-subsec-num">02</span>文件內容特性</div>
-            <div class="v3-grid-2">
-              <div class="field" style="margin-bottom:0">
-                <label class="lbl">是否僅需辨識文件欄位？ <span class="req">*</span></label>
-                <div class="v5-field-subhint" style="margin-top:0;margin-bottom:6px">若另需辨識圖像或人臉，請選否。</div>
-                <div class="v5-seg-group" role="radiogroup" aria-label="是否僅需辨識文件欄位">
-                  <label class="v5-seg-opt ${d.isOcr === '是' ? 'is-active' : ''}">
-                    <input type="radio" name="expNew_isOcr_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="isOcr" value="是" ${d.isOcr === '是' ? 'checked' : ''}>
-                    <span>是</span>
-                  </label>
-                  <label class="v5-seg-opt ${d.isOcr === '否' ? 'is-active' : ''}">
-                    <input type="radio" name="expNew_isOcr_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="isOcr" value="否" ${d.isOcr === '否' ? 'checked' : ''}>
-                    <span>否</span>
-                  </label>
+            <div class="v5-subsec-indent">
+              <div class="v3-grid-2">
+                <div class="field" style="margin-bottom:0">
+                  <label class="lbl">是否僅需辨識文件欄位？ <span class="req">*</span></label>
+                  <div class="v5-seg-group" role="radiogroup" aria-label="是否僅需辨識文件欄位">
+                    <label class="v5-seg-opt ${d.isOcr === '是' ? 'is-active' : ''}">
+                      <input type="radio" name="expNew_isOcr_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="isOcr" value="是" ${d.isOcr === '是' ? 'checked' : ''}>
+                      <span>是</span>
+                    </label>
+                    <label class="v5-seg-opt ${d.isOcr === '否' ? 'is-active' : ''}">
+                      <input type="radio" name="expNew_isOcr_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="isOcr" value="否" ${d.isOcr === '否' ? 'checked' : ''}>
+                      <span>否</span>
+                    </label>
+                  </div>
+                  <div class="v5-field-subhint">若另需辨識圖像或人臉，請選否。</div>
                 </div>
-              </div>
-              <div class="field" style="margin-bottom:0">
-                <label class="lbl">文件的手寫比例 <span class="req">*</span></label>
-                <div class="v5-seg-group" role="radiogroup" aria-label="文件的手寫比例" style="margin-top:6px">
-                  <label class="v5-seg-opt ${d.printed === '是' ? 'is-active' : ''}">
-                    <input type="radio" name="expNew_printed_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="printed" value="是" ${d.printed === '是' ? 'checked' : ''}>
-                    <span>純印刷體</span>
-                  </label>
-                  <label class="v5-seg-opt ${d.printed === '少量手寫' ? 'is-active' : ''}">
-                    <input type="radio" name="expNew_printed_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="printed" value="少量手寫" ${d.printed === '少量手寫' ? 'checked' : ''}>
-                    <span>少量手寫</span>
-                  </label>
-                  <label class="v5-seg-opt ${d.printed === '否' ? 'is-active' : ''}">
-                    <input type="radio" name="expNew_printed_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="printed" value="否" ${d.printed === '否' ? 'checked' : ''}>
-                    <span>大量手寫</span>
-                  </label>
+                <div class="field" style="margin-bottom:0">
+                  <label class="lbl">文件的手寫比例 <span class="req">*</span></label>
+                  <div class="v5-seg-group" role="radiogroup" aria-label="文件的手寫比例">
+                    <label class="v5-seg-opt ${d.printed === '是' ? 'is-active' : ''}">
+                      <input type="radio" name="expNew_printed_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="printed" value="是" ${d.printed === '是' ? 'checked' : ''}>
+                      <span>純印刷體</span>
+                    </label>
+                    <label class="v5-seg-opt ${d.printed === '少量手寫' ? 'is-active' : ''}">
+                      <input type="radio" name="expNew_printed_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="printed" value="少量手寫" ${d.printed === '少量手寫' ? 'checked' : ''}>
+                      <span>少量手寫</span>
+                    </label>
+                    <label class="v5-seg-opt ${d.printed === '否' ? 'is-active' : ''}">
+                      <input type="radio" name="expNew_printed_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="printed" value="否" ${d.printed === '否' ? 'checked' : ''}>
+                      <span>大量手寫</span>
+                    </label>
+                  </div>
                 </div>
               </div>
             </div>
@@ -654,37 +655,54 @@
 
           <div class="v5-doc-subsec">
             <div class="v5-doc-subsec-title"><span class="v5-doc-subsec-num">03</span>文件辨識難度</div>
-            <div class="v3-grid-2">
-              <div class="field" style="margin-bottom:0">
-                <label class="lbl">版面複雜度 <span class="req">*</span><span class="inline-tip-wrap"><button type="button" class="inline-tip-btn" aria-label="查看難度範例">?</button><span class="inline-tip-pop"><b>簡單：</b>401 申報表、身分證<br><b>中等：</b>發票、土地建物謄本<br><b>較複雜：</b>自編財報、稅務簽證報告</span></span></label>
-                <div class="v5-seg-group" role="radiogroup" aria-label="版面複雜度">
-                  <label class="v5-seg-opt ${d.complexity === '低' ? 'is-active' : ''}">
-                    <input type="radio" name="expNew_comp_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="complexity" value="低" ${d.complexity === '低' ? 'checked' : ''}>
-                    <span>簡單</span>
-                  </label>
-                  <label class="v5-seg-opt ${d.complexity === '中' ? 'is-active' : ''}">
-                    <input type="radio" name="expNew_comp_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="complexity" value="中" ${d.complexity === '中' ? 'checked' : ''}>
-                    <span>中等</span>
-                  </label>
-                  <label class="v5-seg-opt ${d.complexity === '高' ? 'is-active' : ''}">
-                    <input type="radio" name="expNew_comp_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="complexity" value="高" ${d.complexity === '高' ? 'checked' : ''}>
-                    <span>較複雜</span>
-                  </label>
+            <div class="v5-subsec-indent">
+              <div class="v3-grid-2">
+                <div class="field" style="margin-bottom:0">
+                  <label class="lbl">版面複雜度 <span class="req">*</span><span class="inline-tip-wrap"><button type="button" class="inline-tip-btn" aria-label="查看難度範例">?</button><span class="inline-tip-pop"><b>簡單：</b>401 申報表、身分證<br><b>中等：</b>發票、土地建物謄本<br><b>較複雜：</b>自編財報、稅務簽證報告</span></span></label>
+                  <div class="v5-seg-group" role="radiogroup" aria-label="版面複雜度">
+                    <label class="v5-seg-opt ${d.complexity === '低' ? 'is-active' : ''}">
+                      <input type="radio" name="expNew_comp_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="complexity" value="低" ${d.complexity === '低' ? 'checked' : ''}>
+                      <span>簡單</span>
+                    </label>
+                    <label class="v5-seg-opt ${d.complexity === '中' ? 'is-active' : ''}">
+                      <input type="radio" name="expNew_comp_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="complexity" value="中" ${d.complexity === '中' ? 'checked' : ''}>
+                      <span>中等</span>
+                    </label>
+                    <label class="v5-seg-opt ${d.complexity === '高' ? 'is-active' : ''}">
+                      <input type="radio" name="expNew_comp_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="complexity" value="高" ${d.complexity === '高' ? 'checked' : ''}>
+                      <span>較複雜</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="field" style="margin-bottom:0">
+                  <label class="lbl">文件影像是否清晰？ <span class="req">*</span></label>
+                  <div class="v5-seg-group" role="radiogroup" aria-label="文件影像是否清晰">
+                    <label class="v5-seg-opt ${d.clear === '是' ? 'is-active' : ''}">
+                      <input type="radio" name="expNew_clear_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="clear" value="是" ${d.clear === '是' ? 'checked' : ''}>
+                      <span>清晰</span>
+                    </label>
+                    <label class="v5-seg-opt ${d.clear === '否' ? 'is-active' : ''}">
+                      <input type="radio" name="expNew_clear_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="clear" value="否" ${d.clear === '否' ? 'checked' : ''}>
+                      <span>不清晰</span>
+                    </label>
+                  </div>
+                  <div class="v5-field-subhint">請留意模糊、反光或印章遮擋。建議掃描解析度 ≥ 300 DPI。</div>
                 </div>
               </div>
-              <div class="field" style="margin-bottom:0">
-                <label class="lbl">文件影像是否清晰？ <span class="req">*</span></label>
-                <div class="v5-seg-group" role="radiogroup" aria-label="文件影像是否清晰">
-                  <label class="v5-seg-opt ${d.clear === '是' ? 'is-active' : ''}">
-                    <input type="radio" name="expNew_clear_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="clear" value="是" ${d.clear === '是' ? 'checked' : ''}>
-                    <span>清晰</span>
-                  </label>
-                  <label class="v5-seg-opt ${d.clear === '否' ? 'is-active' : ''}">
-                    <input type="radio" name="expNew_clear_${i}" data-doc-list="expNew" data-doc="${i}" data-dk="clear" value="否" ${d.clear === '否' ? 'checked' : ''}>
-                    <span>不清晰</span>
-                  </label>
+            </div>
+          </div>
+
+          <div class="v5-doc-subsec">
+            <div class="v5-doc-subsec-title"><span class="v5-doc-subsec-num">04</span>預計辨識時間</div>
+            <div class="v5-subsec-indent">
+              <div class="v3-grid-2">
+                <div class="field" style="margin-bottom:0">
+                  <label class="lbl">預計辨識時間 <span class="badge-opt">選填</span></label>
+                  <div class="v5-unit-input">
+                    <input type="number" min="0" step="any" data-doc-list="expNew" data-doc="${i}" data-dk="expectedSeconds" data-doc-field="expectedSeconds" value="${esc(d.expectedSeconds ?? '')}" placeholder="例：5">
+                    <span class="v5-unit-suffix">秒／份</span>
+                  </div>
                 </div>
-                <div class="v5-field-subhint">請留意模糊、反光或印章遮擋。建議掃描解析度 ≥ 300 DPI。</div>
               </div>
             </div>
           </div>
@@ -766,7 +784,7 @@
     </section>`;
   }
 
-  /* ---------- ❹ 文件傳遞路徑與系統串接（依技術符合文件分組） ---------- */
+  /* ---------- ❹ 辨識文件輸入與輸出（從哪來、去哪裡）（依技術符合文件分組） ---------- */
   function renderFlowSectionHtml(e) {
     const ocrNewCol = (S._secCollapsed && S._secCollapsed.ocrNew) || {};
     const flowCol = !!ocrNewCol.newFlow;
@@ -775,14 +793,14 @@
       return `
         <section class="form-section-card ocr-step-card v5-collapsible-sec ${flowCol ? 'is-collapsed' : ''}" id="v3-ocr-flows" data-sec-group="ocrNew" data-sec-key="newFlow">
           <div class="v5-sec-head-bar">
-            <h3 class="v5-step-title"><span class="num-badge">4</span>文件傳遞路徑與系統串接</h3>
+            <h3 class="v5-step-title"><span class="num-badge">4</span>辨識文件輸入與輸出（從哪來、去哪裡）</h3>
             <div class="v5-sec-head-actions">
               <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="ocrNew" data-sec-key="newFlow">${flowCol ? '展開' : '收合'}</button>
             </div>
           </div>
-          <div class="v5-collapsible-summary">完成第 2 區技術快篩後將自動帶出文件傳遞路徑</div>
+          <div class="v5-collapsible-summary">完成第 2 區技術快篩後將自動帶出技術符合文件與輸入輸出設定</div>
           <div class="v5-collapsible-body" style="margin-top:8px">
-            <div class="ocr-flow-empty">完成上方「第 2 區 技術快篩」並至少有 1 種「技術符合」文件後，此區將自動帶出文件並設定傳遞路徑。</div>
+            <div class="ocr-flow-empty">完成上方「第 2 區 文件辨識需求評估」並至少有 1 種「技術符合」文件後，此區將自動帶出文件並設定辨識文件輸入與輸出。</div>
           </div>
         </section>`;
     }
@@ -794,10 +812,19 @@
       const d = o.docs[di];
       return (d?.name || '').trim() || `第 ${di + 1} 項文件`;
     };
+    const docSysMeta = (di) => {
+      const d = o.docs[di] || {};
+      const src = String(d.storageB2 || d.sourceA || '').trim();
+      const dst = String(d.storageD || '').trim();
+      if (src && dst) return `${src} → ${dst}`;
+      if (src || dst) return src || dst;
+      return '待填串接系統';
+    };
 
     const qualifiedChips = qualifiedIndices.map(di =>
-      `<span class="ocr-qualified-chip">✓ ${esc(docLabel(di))}</span>`
+      `<span class="ocr-qualified-chip">✓ ${esc(docLabel(di))} <small class="ocr-chip-sys">（${esc(docSysMeta(di))}）</small></span>`
     ).join('');
+    const summaryNames = qualifiedIndices.map(di => `${docLabel(di)}（${docSysMeta(di)}）`).join('、');
 
     // 多流程模式下檢查是否有尚未指定流程的技術符合文件
     let uncoveredHtml = '';
@@ -806,7 +833,7 @@
       groups.forEach(g => (g.docIndices || []).forEach(di => { if (qualifiedIndices.includes(di)) covered.add(di); }));
       const uncovered = qualifiedIndices.filter(di => !covered.has(di));
       if (uncovered.length) {
-        uncoveredHtml = `<div class="notice warn" style="margin:8px 0;font-size:12.5px">⚠ 尚有 <b>${uncovered.length} 種</b>技術符合文件未指定流程：${uncovered.map(di => `<b>${esc(docLabel(di))}</b>`).join('、')}，請於下方流程勾選歸屬。</div>`;
+        uncoveredHtml = `<div class="notice warn" style="margin:8px 0;font-size:12.5px">⚠ 尚有 <b>${uncovered.length} 種</b>技術符合文件未指定輸入與輸出流程：${uncovered.map(di => `<b>${esc(docLabel(di))}</b>`).join('、')}，請於下方勾選歸屬。</div>`;
       }
     }
 
@@ -814,9 +841,10 @@
     const groupsHtml = visibleGroups.map((g, gi) => {
       const gIdx = groups.indexOf(g);
       const assigned = new Set(sameAll ? qualifiedIndices : (g.docIndices || []).filter(di => qualifiedIndices.includes(di)));
+      const assignedNames = [...assigned].map(di => docLabel(di)).join('、');
       const selectorHtml = (!sameAll && qualifiedIndices.length > 1) ? `
         <div class="ocr-fg-doc-picker">
-          <span class="ocr-fg-picker-label">勾選走此流程的文件：</span>
+          <span class="ocr-fg-picker-label">勾選適用此輸入與輸出流程的文件：</span>
           <div class="ocr-fg-checkboxes">
             ${qualifiedIndices.map(di => `
               <label class="ocr-fg-doc-check ${assigned.has(di) ? 'is-checked' : ''}">
@@ -831,7 +859,7 @@
         <div class="ocr-systems-panel ocr-flow-group-card" id="ocr-fg-panel-${gIdx}">
           <div class="ocr-systems-panel-head">
             <div>
-              <strong>${sameAll ? `全案共用傳遞流程（套用至全部 ${qualifiedIndices.length} 種技術符合文件）` : `傳遞流程 ${gi + 1}`} <span class="req">*</span></strong>
+              <strong>${sameAll ? `共用輸入與輸出流程（適用：${esc(assignedNames)}）` : `輸入與輸出流程 ${gi + 1}`} <span class="req">*</span></strong>
             </div>
             ${(!sameAll && visibleGroups.length > 1) ? `<button type="button" class="btn btn-secondary btn-sm" data-act="del-ocr-flow-group" data-fg-idx="${gIdx}">刪除此流程</button>` : ''}
           </div>
@@ -843,22 +871,21 @@
     return `
       <section class="form-section-card ocr-step-card v5-collapsible-sec ${flowCol ? 'is-collapsed' : ''}" id="v3-ocr-flows" data-sec-group="ocrNew" data-sec-key="newFlow">
         <div class="v5-sec-head-bar">
-          <h3 class="v5-step-title"><span class="num-badge">4</span>文件傳遞路徑與系統串接</h3>
+          <h3 class="v5-step-title"><span class="num-badge">4</span>辨識文件輸入與輸出（從哪來、去哪裡）</h3>
           <div class="v5-sec-head-actions">
-            <span class="sub-hint">已自動帶出 ${qualifiedIndices.length} 種技術符合文件</span>
             <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="ocrNew" data-sec-key="newFlow">${flowCol ? '展開' : '收合'}</button>
           </div>
         </div>
-        <div class="v5-collapsible-summary">已帶出 ${qualifiedIndices.length} 種技術符合文件（${sameAll ? '共用單一傳遞流程' : `共 ${visibleGroups.length} 套傳遞流程`}）</div>
+        <div class="v5-collapsible-summary">${esc(summaryNames)}</div>
         <div class="v5-collapsible-body" style="margin-top:8px">
           <div class="ocr-qualified-bar">
-            <span class="ocr-qualified-bar-label">技術符合文件：</span>
+            <span class="ocr-qualified-bar-label">技術符合文件與串接系統：</span>
             <div class="ocr-qualified-chips">${qualifiedChips}</div>
           </div>
           ${qualifiedIndices.length > 1 ? `
             <div class="ocr-flow-mode-row">
-              <span class="ocr-flow-mode-q">這 <b>${qualifiedIndices.length}</b> 種文件是否屬於同一套傳遞流程？</span>
-              <div class="v5-seg-group" role="radiogroup" aria-label="是否屬於同一套傳遞流程" style="margin:0">
+              <span class="ocr-flow-mode-q">這 <b>${qualifiedIndices.length}</b> 種文件是否共用同一套輸入與輸出流程？</span>
+              <div class="v5-seg-group" role="radiogroup" aria-label="是否共用同一套輸入與輸出流程" style="margin:0">
                 <label class="v5-seg-opt ${sameAll ? 'is-active' : ''}"><input type="radio" name="sameFlowForAll" value="yes" ${sameAll ? 'checked' : ''}><span>是，共用同一流程</span></label>
                 <label class="v5-seg-opt ${!sameAll ? 'is-active' : ''}"><input type="radio" name="sameFlowForAll" value="no" ${!sameAll ? 'checked' : ''}><span>否，有不同流程</span></label>
               </div>
@@ -866,7 +893,7 @@
           ` : ''}
           ${uncoveredHtml}
           <div class="ocr-flow-groups-wrap">${groupsHtml}</div>
-          ${(!sameAll) ? `<button type="button" class="btn btn-secondary btn-sm" data-act="add-ocr-flow-group" style="margin-top:10px">＋ 新增另一種傳遞流程</button>` : ''}
+          ${(!sameAll) ? `<button type="button" class="btn btn-secondary btn-sm" data-act="add-ocr-flow-group" style="margin-top:10px">＋ 新增輸入與輸出流程</button>` : ''}
         </div>
       </section>`;
   }
@@ -993,7 +1020,7 @@
                 <span>新案啟動</span>
               </button>
               <button type="button" role="tab" aria-selected="${o.isExpansion === '是' ? 'true' : 'false'}" class="v5-seg-opt ${o.isExpansion === '是' ? 'is-active' : ''}" data-act="set-ocr-expansion" data-ocr-exp="是">
-                <span>既有 OCR 案件擴充（含跨單位共用）</span>
+                <span>既有 OCR 案件擴充（含跨單位共用：文件已有辨識過，本次為新增擷取欄位）</span>
               </button>
             </div>
           </section>
@@ -1009,11 +1036,14 @@
               <div class="v5-sec-head-bar">
                 <h3 class="v5-step-title"><span class="num-badge">2</span>擴充案基本資訊與文件清單</h3>
                 <div class="v5-sec-head-actions">
+                  <a class="btn btn-secondary btn-sm v5-head-expand-only" href="OCR批次匯入範本.xlsx" download="OCR批次匯入範本.xlsx">⬇ 下載範本</a>
+                  <button type="button" class="btn btn-primary btn-sm v5-head-expand-only" id="btnTriggerOcrExcelExpansion">📤 上傳 Excel</button>
                   <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="ocrExp" data-sec-key="expDocs">${colExp.expDocs ? '展開' : '收合'}</button>
                 </div>
               </div>
               <div class="v5-collapsible-summary">${o.previousCaseNo ? `原案：${esc(o.previousCaseNo)}` : '尚未填寫原案編號與擴充文件清單'}</div>
               <div class="v5-collapsible-body ocr-expansion-fields" style="margin-top:10px">
+                <p class="v5-sub-guide-line" style="grid-column:1 / -1">辨識文件數量較多時，可點選右上角下載範本並以 Excel 批次匯入；數量較少時，可直接於下方逐一填寫。</p>
                 <div class="ocr-exp-mode-box">
                   <label class="lbl" style="margin-bottom:6px">擴充情境類型 <span class="req">*</span></label>
                   <div class="v5-seg-group" role="radiogroup" aria-label="擴充情境類型" style="margin-bottom:4px">
@@ -1026,15 +1056,6 @@
                 ` : ''}
                 <div class="field"><label class="lbl">${isCrossUnit ? '原上線案件編號或名稱' : '案件編號或名稱'} <span class="req">*</span></label><input type="text" data-ocr-field="previousCaseNo" value="${esc(o.previousCaseNo)}" placeholder="${isCrossUnit ? '原上線案號、專案或共用文件名稱' : '前次案號或專案名稱'}"></div>
                 <div class="field"><label class="lbl">前案效益 FTE <span class="badge-opt">選填</span></label><input type="number" min="0" step="0.01" class="compact-num-input" data-ocr-field="previousFte" value="${esc(o.previousFte)}" placeholder="例：0.5"></div>
-                <div class="ocr-batch-bar" style="grid-column:1 / -1">
-                  <div class="ocr-batch-bar-info">
-                    <strong>文件較多？可用 Excel 批次匯入</strong>
-                  </div>
-                  <div class="ocr-batch-bar-actions">
-                    <a class="btn btn-secondary btn-sm" href="OCR批次匯入範本.xlsx" download="OCR批次匯入範本.xlsx">⬇ 下載範本</a>
-                    <button type="button" class="btn btn-primary btn-sm" id="btnTriggerOcrExcelExpansion">📤 上傳 Excel</button>
-                  </div>
-                </div>
                 ${expansionDocsInputTable('previous', isCrossUnit ? '欲共用之已上線文件' : '前次辨識文件', o.previousDocuments, isCrossUnit)}
                 ${expansionDocsInputTable('new', '本次新增文件', o.newDocuments, isCrossUnit)}
               </div>
@@ -1089,25 +1110,19 @@
               <div class="v5-sec-head-bar">
                 <h3 class="v5-step-title"><span class="num-badge">2</span>文件辨識需求評估</h3>
                 <div class="v5-sec-head-actions">
+                  <a class="btn btn-secondary btn-sm v5-head-expand-only" href="OCR批次匯入範本.xlsx" download="OCR批次匯入範本.xlsx">⬇ 下載範本</a>
+                  <button type="button" class="btn btn-primary btn-sm v5-head-expand-only" id="btnTriggerOcrExcel">📤 上傳 Excel</button>
                   <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="ocrNew" data-sec-key="newDocs">${colNew.newDocs ? '展開' : '收合'}</button>
                 </div>
               </div>
               <div class="v5-collapsible-summary">共 ${eInit.totalCount} 種文件（技術符合 ${eInit.qualifiedCount} 種、待補 ${eInit.incompleteCount} 種）</div>
               <div class="v5-collapsible-body" style="margin-top:10px">
-                <div class="ocr-batch-bar">
-                  <div class="ocr-batch-bar-info">
-                    <strong>Excel 批次匯入</strong>
-                  </div>
-                  <div class="ocr-batch-bar-actions">
-                    <a class="btn btn-secondary btn-sm" href="OCR批次匯入範本.xlsx" download="OCR批次匯入範本.xlsx">⬇ 下載範本</a>
-                    <button type="button" class="btn btn-primary btn-sm" id="btnTriggerOcrExcel">📤 上傳 Excel</button>
-                    <input type="file" id="ocrExcelImportInput" accept=".xlsx" hidden>
-                  </div>
-                </div>
+                <input type="file" id="ocrExcelImportInput" accept=".xlsx" hidden>
+                <p class="v5-sub-guide-line">辨識文件數量較多時，可點選右上角下載範本並以 Excel 批次匯入；數量較少時，可直接於下方逐一填寫。</p>
                 <div class="ocr-docs-container">
                   ${cards}
                 </div>
-                <button type="button" class="btn btn-secondary btn-sm" data-act="adddoc" style="margin-bottom:4px">＋ 新增另一種辨識文件</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-act="adddoc" style="margin-bottom:4px">＋ 新增辨識文件</button>
               </div>
             </section>
 
@@ -1376,9 +1391,15 @@
         </div>
       </div>`;
     } else if (e.otherEvalCount === 0 && e.improveQualityCount === 0) {
-      box.innerHTML = `<div class="notice ok">${summaryLine} 請繼續於下方設定「第 4 區 文件傳遞路徑與系統串接」與「第 5 區 使用者與效益評估」。</div>`;
+      box.innerHTML = `<div class="notice ok">
+        <p style="margin:0 0 4px">${summaryLine}</p>
+        <p style="margin:0">技術符合文件請繼續於下方設定「第 4 區 辨識文件輸入與輸出（從哪來、去哪裡）」與「第 5 區 使用者與效益評估」。</p>
+      </div>`;
     } else {
-      box.innerHTML = `<div class="notice warn">${summaryLine} 僅「技術符合」之 ${e.qualifiedCount} 種文件會自動帶入下方傳遞路徑、成本試算與驗測表（其餘文件不納入本次快速申請）。</div>`;
+      box.innerHTML = `<div class="notice warn">
+        <p style="margin:0 0 4px">${summaryLine}</p>
+        <p style="margin:0">技術符合文件（${e.qualifiedCount} 種）請繼續於下方設定「第 4 區 辨識文件輸入與輸出（從哪來、去哪裡）」、成本試算與驗測欄位（其餘文件不納入本次快速申請）。</p>
+      </div>`;
     }
   }
 

@@ -13,9 +13,9 @@ window.FAPGT_SAMPLES_FACTORY = function (h) {
   function makeBaseForm(projectName, useSameUnit = 'yes') {
     return {
       projectName,
-      division: '作業服務總部',
-      dept: '信託業務處',
-      section: '信託作業科',
+      division: 'OOO總處',
+      dept: 'OOO處',
+      section: 'OO科',
       name: '王小明',
       ext: '02-2755-1399 #12345',
       email: '',
@@ -38,12 +38,12 @@ window.FAPGT_SAMPLES_FACTORY = function (h) {
   return {
     general: {
       label: '一般需求（完整版）',
-      showcase: { order: 2, icon: '📝', title: '授信人員徵審報告生成', tag: '一般 AI 專案提案', desc: '從人事時地物、流程痛點到效益試算，示範一份完整的一般需求申請表。' },
+      showcase: { order: 2, icon: '📝', title: '授信人員徵審報告生成', tag: '一般 AI 專案提案', desc: '提案重點：現行作業流程與 AI 協助環節、系統與個資評估，及效益估算。' },
       editNode: 'wwwww',
       resultNode: 'out_propose',
       build() {
         const fm = makeBaseForm('授信人員徵審報告生成', 'no');
-        fm.benefit = '減少人工跨文件比對與彙整時間，降低遺漏異常條款風險，案件審查時效由 2 天縮短至 4 小時。';
+        fm.benefit = '徵審報告撰寫與覆核作業：每月約 1,200 件，整體月工時由 400 小時縮短至 158 小時（月省 242 小時，約當 1.80 FTE）；同時降低跨文件比對疏漏風險，案件審查時效由 2 天縮短至 4 小時。';
         return {
           history: ['triage', 'scenario', 'wwwww', 'start'],
           _pendingOutcome: 'out_propose',
@@ -71,7 +71,7 @@ window.FAPGT_SAMPLES_FACTORY = function (h) {
     },
     ocr_new: {
       label: 'OCR 快速驗測（新案）',
-      showcase: { order: 1, icon: '📄', title: '信託作業人員謄本辨識', tag: 'OCR 文件辨識（快速驗測）', desc: '兩種謄本的文件規格、串接儲存位置與辨識成本，示範 OCR 申請表該怎麼填。' },
+      showcase: { order: 1, icon: '📄', title: '信託作業人員謄本辨識', tag: 'OCR 文件辨識（快速驗測）', desc: '提案重點：辨識項目規格與內容、辨識資料輸入與結果輸出方式，及效益估算。' },
       editNode: 'ocr',
       resultNode: 'out_ocr_fast',
       build() {
@@ -100,15 +100,18 @@ window.FAPGT_SAMPLES_FACTORY = function (h) {
               {
                 name: '土地登記謄本',
                 sourceA: '臨櫃收件掃描',
-                noBranchB1: false,
-                transferAB1: '同步歸檔拋轉',
-                storageB1: '行內影像歸檔庫',
+                noBranchB1: true,
+                transferAB1: '無',
+                storageB1: '無',
                 transferAB2: '系統自動拋轉',
-                storageB2: '影像掃描平台暫存區',
+                storageB2: '行內影像歸檔庫',
+                entrySystem: '信託核心系統',
+                hasTempStorage: false,
+                tempStorage: '',
                 transferB2C: 'API 即時串接',
                 transferCD: 'API 即時串接',
                 storageD: '信託核心系統',
-                inputSystem: '臨櫃收件掃描 → 影像掃描平台暫存區',
+                inputSystem: '臨櫃收件掃描 → 行內影像歸檔庫',
                 outputSystem: '信託核心系統',
                 isOcr: '是',
                 volume: '500',
@@ -131,11 +134,14 @@ window.FAPGT_SAMPLES_FACTORY = function (h) {
                 transferAB1: '無',
                 storageB1: '無',
                 transferAB2: '系統自動拋轉',
-                storageB2: '影像掃描平台暫存區',
+                storageB2: '行內影像歸檔庫',
+                entrySystem: '信託核心系統',
+                hasTempStorage: false,
+                tempStorage: '',
                 transferB2C: 'API 即時串接',
                 transferCD: 'API 即時串接',
                 storageD: '信託核心系統',
-                inputSystem: '臨櫃收件掃描 → 影像掃描平台暫存區',
+                inputSystem: '臨櫃收件掃描 → 行內影像歸檔庫',
                 outputSystem: '信託核心系統',
                 isOcr: '是',
                 volume: '400',
@@ -206,7 +212,7 @@ window.FAPGT_SAMPLES_FACTORY = function (h) {
     },
     km_general: {
       label: 'KM2.0 通用型提案',
-      showcase: { order: 3, icon: '🔎', title: '分行人員內部規章檢索', tag: '知識檢索（KM2.0）', desc: '示範如何列出要檢索的文件與每人每日查詢次數，快速算出節省工時。' },
+      showcase: { order: 3, icon: '🔎', title: '分行人員內部規章檢索', tag: '知識檢索（KM2.0）', desc: '提案重點：檢索文件範圍與權限規劃、查詢入口設定，及效益估算。' },
       editNode: 'km_benefit',
       resultNode: 'out_km2g',
       build() {

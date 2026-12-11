@@ -1059,15 +1059,27 @@ body.v3-sidebar-shell .v3-outline-dot {
   border: 1px solid var(--line, #e5e3df);
   background: #fff;
 }
+.v5-showcase-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.v5-showcase-card-head-main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
 .v5-readonly-pill {
   display: inline-block;
-  padding: 2px 8px;
+  flex-shrink: 0;
+  padding: 3px 10px;
   border-radius: 999px;
   background: #f1f0ec;
   color: #5c5a55;
   font-size: 11.5px;
   font-weight: 700;
-  margin-bottom: 6px;
+  margin-top: 2px;
+  white-space: nowrap;
 }
 .v5-showcase-card-title {
   margin: 0 0 4px;
@@ -2947,7 +2959,7 @@ body.v3-sidebar-shell .km-doc-card select {
   font-size: 11px;
 }
 
-/* 4. OCR 文件辨識需求評估卡片：三段式分組（01 基本資料 / 02 內容特性 / 03 辨識難度）與單位後綴 */
+/* 4. OCR 文件辨識需求評估卡片：四段式分組（01～04）、全站子層縮排與單位後綴 */
 .v5-doc-subsec {
   padding-top: 12px;
   margin-top: 12px;
@@ -2971,6 +2983,108 @@ body.v3-sidebar-shell .km-doc-card select {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   color: var(--ink-strong, #1f1e1c);
+}
+/* 全站統一子層向右縮排層次規範（對齊次標題文字起點，不溢位） */
+.v5-subsec-indent,
+.resource-detail-box > .resource-rows,
+.ocr-expansion-docs > .ocr-exp-doc-list {
+  padding-left: 22px;
+  box-sizing: border-box;
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .v5-subsec-indent,
+  .resource-detail-box > .resource-rows,
+  .ocr-expansion-docs > .ocr-exp-doc-list {
+    padding-left: 12px;
+  }
+}
+/* 步驟 2 批次匯入精簡分流說明與收合時隱藏右上角匯入鈕 */
+.v5-sub-guide-line {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #6b6862;
+}
+.v5-collapsible-sec.is-collapsed .v5-head-expand-only {
+  display: none !important;
+}
+/* 步驟 4：技術符合文件與串接系統晶片 */
+.ocr-chip-sys {
+  font-weight: 400;
+  color: #57534e;
+  font-size: 11.5px;
+}
+/* 步驟 4.1：中繼暫存區條件勾選 */
+.ocr-temp-toggle-field {
+  justify-content: flex-start;
+}
+.ocr-temp-check-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  font-size: 12.5px;
+  color: #57534e;
+  cursor: pointer;
+}
+.ocr-temp-check-lbl input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  flex-shrink: 0;
+}
+/* 步驟 4.2：OCR 辨識與處理（To-Be）單列連續流程 */
+.ocr-tobe-flow-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 0.95fr) auto minmax(0, 1fr) auto minmax(0, 1.05fr);
+  gap: 6px;
+  align-items: end;
+  min-width: 0;
+}
+.ocr-tobe-flow-row > .u-field {
+  min-width: 0;
+}
+.ocr-tobe-flow-row .u-field-lbl {
+  font-size: 11.5px;
+  white-space: normal;
+  line-height: 1.3;
+}
+.ocr-tobe-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  color: #9b9891;
+  font-weight: 700;
+  font-size: 14px;
+  user-select: none;
+}
+.ocr-fixed-sys-box {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: #f1efe9;
+  border: 1px solid #e6e3dd;
+  color: #37352f;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-sizing: border-box;
+}
+@media (max-width: 960px) {
+  .ocr-tobe-flow-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .ocr-tobe-arrow {
+    display: none;
+  }
 }
 .v5-unit-input {
   display: flex;

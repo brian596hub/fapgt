@@ -80,6 +80,9 @@
       storageB1: '無',
       transferAB2: '',
       storageB2: '',
+      entrySystem: '',
+      hasTempStorage: false,
+      tempStorage: '',
       transferB2C: '',
       transferCD: '',
       storageD: '',
@@ -180,7 +183,7 @@
     if (Array.isArray(val)) return val.map(x => String(x || '').trim()).filter(Boolean).slice().sort().join(',');
     return String(val || '').trim();
   }
-  const OCR_SYS_KEYS = ['sourceA', 'noBranchB1', 'transferAB1', 'storageB1', 'transferAB2', 'storageB2', 'transferB2C', 'transferCD', 'storageD'];
+  const OCR_SYS_KEYS = ['sourceA', 'noBranchB1', 'transferAB1', 'storageB1', 'transferAB2', 'storageB2', 'entrySystem', 'hasTempStorage', 'tempStorage', 'transferB2C', 'transferCD', 'storageD'];
   function blankOcrFlowGroup(docIndices = []) {
     return {
       id: newId(),
@@ -191,6 +194,9 @@
       storageB1: '無',
       transferAB2: '',
       storageB2: '',
+      entrySystem: '',
+      hasTempStorage: false,
+      tempStorage: '',
       transferB2C: '',
       transferCD: '',
       storageD: ''
@@ -1591,7 +1597,7 @@
           { target: 'v3-ocr-type', num: '1', label: '新案／舊案擴充', done: Boolean(o.isExpansion) },
           { target: 'v3-ocr-docs', num: '2', label: '文件辨識快篩', done: eOcr.totalCount > 0 && eOcr.incompleteCount === 0 },
           { target: 'v3-ocr-summary-sec', num: '3', label: '快篩結果總結', done: eOcr.qualifiedCount > 0 },
-          { target: 'v3-ocr-flows', num: '4', label: '文件傳遞路徑', done: flowDone },
+          { target: 'v3-ocr-flows', num: '4', label: '辨識文件輸入與輸出', done: flowDone },
           { target: 'v3-ocr-benefit', num: '5', label: '成本與效益評估', done: benefitSecDone }
         ];
       }
@@ -1745,7 +1751,7 @@
           if (eOcr.ocrDocs.length > 0 && eOcr.qualifiedCount === 0) {
             missing.push({ label: '尚無技術符合文件（需改善或改填一般案）', selector: '#v3-ocr-summary-sec' });
           }
-          if (eOcr.qualifiedCount > 0 && eOcr.techPassPendingCount > 0) missing.push({ label: '文件傳遞路徑', selector: '#v3-ocr-flows' });
+          if (eOcr.qualifiedCount > 0 && eOcr.techPassPendingCount > 0) missing.push({ label: '辨識文件輸入與輸出', selector: '#v3-ocr-flows' });
           if (userRowsMissing().length > 0 || totOcr.validRows === 0 || apiBad) {
             missing.push({ label: apiBad ? '預估 API 串接費用' : '成本與效益評估', selector: '#v3-ocr-benefit' });
           }
@@ -2004,12 +2010,12 @@
 
   const FORM_REQ_NOTE_PAGES = new Set(['wwwww', 'km_benefit', 'ocr', 'ocr_verify', 'meta_info', 'start']);
   const V5_PAGE_SCOPE_HINTS = {
-    ocr: '這頁主要填寫：要辨識的文件類型、大約每月件數、文件傳遞路徑與預期效益',
-    ocr_verify: '這頁主要填寫：要辨識的文件欄位清單與範例示意，並確認 5/30 份樣本規範',
-    km1: '這頁主要填寫：使用對象、文件類型與預計使用的查詢入口',
-    km_benefit: '這頁主要填寫：要查找的文件清單（或來源）、使用角色人數與預期效益',
-    wwwww: '這頁主要填寫：誰在做這件事、現有流程與希望 AI 協助的環節、預期效益與系統／個資／預算評估',
-    start: '這頁主要填寫：提案單位、聯絡窗口與專案名稱（填完下一頁即可下載 PPT）'
+    ocr: '主要填寫項目：辨識文件規格、每月文件數量、辨識文件輸入與輸出，及預期效益',
+    ocr_verify: '主要填寫項目：辨識欄位清單與範例示意，及 5/30 份樣本規範確認',
+    km1: '主要填寫項目：使用對象、文件類型與查詢入口',
+    km_benefit: '主要填寫項目：檢索文件清單、使用角色人數與預期效益',
+    wwwww: '主要填寫項目：使用角色、現行作業流程與 AI 協助環節、預期效益，及系統／個資／預算評估',
+    start: '主要填寫項目：提案單位、聯絡窗口與專案名稱'
   };
   function head(node, eyebrow) {
     const curId = current();
@@ -4527,6 +4533,26 @@
         groups[gIdx].docIndices = (groups[gIdx].docIndices || []).filter(di => di !== docIdx);
       }
       syncFlowGroupsToDocs();
+      save();
+      render();
+    }));
+    $$('[data-fg-temp-toggle]', view).forEach(el => el.addEventListener('change', () => {
+      const gIdx = Number(el.dataset.fgTempToggle);
+      const g = S.ocr.flowGroups?.[gIdx];
+      if (!g) return;
+      g.hasTempStorage = el.checked;
+      if (!g.hasTempStorage) g.tempStorage = '';
+      syncFlowGroupsToDocs();
+      save();
+      render();
+    }));
+    $$('[data-doc-temp-toggle]', view).forEach(el => el.addEventListener('change', () => {
+      const dIdx = Number(el.dataset.docTempToggle);
+      const list = el.dataset.docList === 'expNew' ? S.ocr.newDocuments : S.ocr.docs;
+      const d = list?.[dIdx];
+      if (!d) return;
+      d.hasTempStorage = el.checked;
+      if (!d.hasTempStorage) d.tempStorage = '';
       save();
       render();
     }));

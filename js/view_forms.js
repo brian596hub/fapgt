@@ -31,7 +31,7 @@
     const resumeMeta = savedTime ? `自動暫存 ${savedTime}` : '';
     return `<div class="hero v5-hero">
       <div class="eyebrow">智能金融處｜AI專案提案導引</div>
-      <h1>這項工作適合用 AI 協助嗎？</h1>
+      <h1>評估這項工作是否適合 AI 協助</h1>
       <p class="v5-hero-sub">回答幾個簡單問題，系統自動幫您判斷方向、試算效益，並產出可簽核的提案簡報。</p>
       <div class="intro-actions v5-intro-actions">
         ${has
@@ -736,7 +736,7 @@
       if (opt.id === 'km') {
         guideHtml = `<div class="notice tip" id="scenarioNotice"><b>✓ ${esc(opt.label)}</b>：下一步回答 3 題，判斷知識庫方案。</div>`;
       } else if (opt.id === 'ocr') {
-        guideHtml = `<div class="notice tip" id="scenarioNotice"><b>✓ ${esc(opt.label)}</b>：下一步填寫文件規格與傳遞路徑。</div>`;
+        guideHtml = `<div class="notice tip" id="scenarioNotice"><b>✓ ${esc(opt.label)}</b>：下一步填寫文件規格與辨識文件輸入輸出。</div>`;
       } else if (opt.id === 'call') {
         guideHtml = `<div class="notice tip" id="scenarioNotice"><b>✓ 專責窗口：</b>請洽「作服總部 作業智能規劃科」辦理，免填本系統提案表。</div>`;
       } else if (opt.id === 'unknown') {

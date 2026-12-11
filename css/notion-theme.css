@@ -12,7 +12,7 @@
   --accent: #1aae39;
   --ink: #37352f;
   --ink-strong: #1a1a1a;
-  --muted: #787671;
+  --muted: #686660;
   --line: #e5e3df;
   --line-strong: #c8c4be;
 
@@ -1558,7 +1558,7 @@ body.is-demo-readonly #view select:disabled {
   padding: 2px 0 !important;
   font-size: 13px;
   font-weight: 600;
-  color: var(--accent, #0075de);
+  color: var(--primary, #0075de);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -3127,7 +3127,7 @@ body.v3-sidebar-shell .v5-unit-input > input,
 }
 .v5-field-subhint {
   font-size: 12px;
-  color: #787671;
+  color: var(--muted, #686660);
   line-height: 1.45;
   margin-top: 5px;
 }
@@ -3146,6 +3146,7 @@ body.v3-sidebar-shell .km-eval-decision-card {
   padding: 14px 16px !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
+  color: var(--ink, #1f1e1c) !important;
 }
 body.v3-sidebar-shell .v4-insp-head,
 body.v3-sidebar-shell .lp-head,
@@ -3199,4 +3200,35 @@ body.v3-sidebar-shell .lp-section {
   border: 1px solid #e6e3dd !important;
   border-radius: 8px !important;
   padding: 10px 12px !important;
+}
+
+/* v5.2.2 P3-KM1 右側「需求分流即時分析」看板白底高對比配色（修補舊版深底白字殘留） */
+body.v3-sidebar-shell .km-eval-decision-card .km-decision-path {
+  color: #57534e !important;
+  margin-bottom: 12px !important;
+}
+body.v3-sidebar-shell .km-eval-decision-card .km-decision-crumb {
+  background: #f1f0ec !important;
+  border: 1px solid #e0ddd7 !important;
+  color: #2f2e2c !important;
+  font-weight: 600 !important;
+}
+body.v3-sidebar-shell .km-eval-decision-card .km-decision-arrow {
+  color: #64748b !important;
+  font-weight: 600;
+}
+body.v3-sidebar-shell .km-eval-decision-card .km-decision-target {
+  background: #f7f6f3 !important;
+  border: 1px solid #e6e3dd !important;
+  border-radius: 8px !important;
+  padding: 12px 14px !important;
+  margin-bottom: 0 !important;
+}
+body.v3-sidebar-shell .km-eval-decision-card .km-decision-target h4 {
+  color: #005fb8 !important;
+  font-size: 16px !important;
+  line-height: 1.4 !important;
+}
+body.v3-sidebar-shell .km-eval-decision-card .km-decision-target p {
+  color: #3f3e3b !important;
 }

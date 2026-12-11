@@ -94,7 +94,7 @@
           if (userScope === 'all' && docType === 'faq_excel' && platform === 'fubon_teams') {
             recTitle = '推薦轉介：資訊總部 IT（公開 FAQ 富幫手）';
             recDesc = '資料為全行公開的標準化問答集，無須向智金處提案，請直接轉介「資訊總部 IT」申請上架富幫手。';
-            drawioAlertHtml = `<div class="km-decision-alert info" style="background:rgba(59,130,246,0.18);border-color:#60a5fa;color:#e0f2fe">
+            drawioAlertHtml = `<div class="km-decision-alert info">
               <div style="font-weight:700;margin-bottom:4px">轉介結果：請洽「資訊總部 IT」</div>
               <div>1. 整理預計提供的標準化 FAQ 問答清冊（Excel）<br>2. 逕洽資訊總部 IT 確認富幫手申請、建置及驗測方式</div>
             </div>`;
@@ -152,7 +152,7 @@
     }
 
     const crumbHtml = pathCrumb.length
-      ? pathCrumb.map(c => `<span class="km-decision-crumb">${esc(c)}</span>`).join(' <span style="color:#60a5fa">➔</span> ')
+      ? pathCrumb.map(c => `<span class="km-decision-crumb">${esc(c)}</span>`).join(' <span class="km-decision-arrow">➔</span> ')
       : '<span class="km-decision-crumb">尚未選擇</span>';
 
     return head(node) + `

@@ -71,7 +71,7 @@
 .ocr-doc-num {
   font-weight: 700;
   font-size: 13px;
-  color: var(--primary);
+  color: var(--primary-dark, #005bab);
   background: var(--primary-soft);
   padding: 3px 9px;
   border-radius: 6px;
@@ -671,7 +671,7 @@
   color: #ffffff;
 }
 .flow-step-ai-badge.ai-no {
-  background: #94a3b8;
+  background: #64748b;
   color: #ffffff;
 }
 .flow-step-ai-help {

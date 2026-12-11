@@ -857,7 +857,7 @@ body.v3-sidebar-shell .v3-outline-dot {
 .v5-resume-btn-sub {
   font-size: 12px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.88);
+  color: #ffffff;
   max-width: 320px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -983,7 +983,7 @@ body.v3-sidebar-shell .v3-outline-dot {
   border: 1px solid #d5d2cc;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--accent, #0075de);
+  color: var(--primary, #0075de);
   flex-shrink: 0;
 }
 .v5-flow-arrow {
@@ -1015,8 +1015,8 @@ body.v3-sidebar-shell .v3-outline-dot {
 }
 .v5-showcase-entry-btn:hover {
   background: var(--sidebar-bg, #f7f6f3);
-  border-color: var(--accent, #0075de);
-  color: var(--accent, #0075de);
+  border-color: var(--primary, #0075de);
+  color: var(--primary, #0075de);
 }
 
 /* 唯讀成品範例預覽彈窗 */
@@ -1050,8 +1050,8 @@ body.v3-sidebar-shell .v3-outline-dot {
 }
 .v5-showcase-tab.is-active {
   background: #edf6ff;
-  border-color: var(--accent, #0075de);
-  color: var(--accent, #0075de);
+  border-color: var(--primary, #0075de);
+  color: var(--primary, #0075de);
 }
 .v5-showcase-card-readonly {
   padding: 18px;
@@ -1523,7 +1523,7 @@ body.is-demo-readonly #view select:disabled {
   color: #b91c1c;
 }
 .v5-flow-stat-inline strong.is-ai {
-  color: var(--accent, #0075de);
+  color: var(--primary, #0075de);
 }
 .v5-stat-sep {
   color: #d0cdc6;
@@ -1591,7 +1591,7 @@ body.is-demo-readonly #view select:disabled {
 .v5-showcase-entry-btn {
   border: none !important;
   background: transparent !important;
-  color: var(--accent, #0075de) !important;
+  color: var(--primary, #0075de) !important;
   text-decoration: underline;
   text-underline-offset: 3px;
   padding: 6px 8px !important;
@@ -2004,7 +2004,7 @@ body.v3-sidebar-shell .main-card {
 .v5-sp-badge {
   font-size: 11px;
   font-weight: 700;
-  color: #0075de;
+  color: #005bab;
   background: rgba(0, 117, 222, 0.09);
   padding: 2px 7px;
   border-radius: 999px;
@@ -2108,7 +2108,7 @@ body.v3-sidebar-shell .main-card {
 .v5-sp-more,
 .v5-sp-empty {
   font-size: 12px;
-  color: #8a867e;
+  color: #686660;
 }
 .v5-sp-col.is-kpi {
   border-left: 1px solid rgba(55, 53, 47, 0.1);

@@ -14,7 +14,7 @@ window.FLOW = {
   meta: {
     title: 'AI專案提案導引',
     org: '智能金融處 智能應用科',
-    version: 'v5.2.2（2026/12/11）',
+    version: 'v5.2.3（2026/12/11）',
     fteBase: 1612.8, // 6.4h/日 × 21日/月 × 12月
     fteBaseText: '6.4h/日 × 21日/月 × 12月 = 1612.8h/年',
     fteUrl: ''

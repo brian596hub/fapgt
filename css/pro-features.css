@@ -284,7 +284,7 @@
 }
 .quality-score-pill.is-ok { background: var(--ok-soft); color: var(--ok); }
 .quality-score-pill.is-warn { background: var(--warn-soft); color: var(--warn); }
-.quality-score-pill.is-bad { background: var(--bad-soft); color: var(--bad); }
+.quality-score-pill.is-bad { background: var(--bad-soft); color: #b91c1c; }
 
 .quality-list {
   list-style: none;
@@ -1322,7 +1322,7 @@ body.v3-sidebar-shell main.layout:has(.v3-section-studio) {
   word-break: break-word;
 }
 .lp-slide-title.is-placeholder {
-  color: #9b9a97;
+  color: #686660;
   font-weight: 600;
   font-size: 14px;
 }

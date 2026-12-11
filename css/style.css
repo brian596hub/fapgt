@@ -929,7 +929,7 @@ a { color: var(--primary); }
 .tl { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; position: relative; font-size: 13px; background: #fff; }
 .tl .n { font-size: 11px; font-weight: 700; color: var(--primary); }
 .tl.zj { background: #f2fbf9; border-color: #bfe6df; }
-.tl.zj .n { color: var(--accent); }
+.tl.zj .n { color: var(--ok, #14852d); }
 .tl b { display: block; margin: 2px 0; }
 .tl small { color: var(--muted); display: block; }
 .tl .time { display: inline-block; margin-top: 4px; font-size: 11px; background: var(--warn-soft); color: var(--warn); padding: 0 6px; border-radius: 4px; }

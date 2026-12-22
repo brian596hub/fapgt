@@ -2955,7 +2955,7 @@ dialog.ocr-excel-dialog::backdrop {
   display: grid;
   grid-template-columns: minmax(200px, 1.1fr) minmax(180px, 1fr);
   gap: 10px;
-  align-items: end;
+  align-items: start;
 }
 .ocr-api-cost-note {
   margin-top: 8px;
@@ -3293,9 +3293,9 @@ textarea.auto-grow-ta[readonly] {
 }
 .u-grid-outsource {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(130px, 1fr) minmax(130px, 1fr);
+  grid-template-columns: minmax(150px, 1.35fr) minmax(120px, 1fr) minmax(120px, 1fr);
   gap: 10px 12px;
-  align-items: end;
+  align-items: start;
 }
 .u-field {
   display: flex;

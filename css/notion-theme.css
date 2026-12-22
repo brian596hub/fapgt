@@ -3241,15 +3241,52 @@ body.v3-sidebar-shell .km-eval-decision-card .km-decision-target p {
    v5.2.4 全站文字與版面對齊精修（1280px / 1440px 零錯位、零異常折行）
    ========================================================================== */
 
-/* 1. P3-OCR 系統 API 串接費用：頂部切齊、按鈕不折行、週期 2×2 對稱排列 */
+/* 1. P3-OCR 系統 API 串接費用：頂部切齊、左卡全左對齊、按鈕不折行、週期 2×2 對稱排列且零溢位 */
 .ocr-api-cost-row {
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr) !important;
+  gap: 10px 12px !important;
   align-items: start !important;
 }
+.ocr-api-cost-row > .field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0 !important;
+}
+.ocr-api-cost-row > .field > label.lbl {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  font-size: 12.5px !important;
+  line-height: 1.45;
+  white-space: normal !important;
+  max-width: 100%;
+  min-height: 36px;
+}
+.ocr-api-cost-row input.compact-num-input {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
 .fte-cost-duo-grid {
-  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.25fr) !important;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.25fr) !important;
+}
+.fte-cost-duo-grid .fte-unit-cost-bar {
+  align-items: stretch !important;
+  min-width: 0 !important;
+}
+.fte-cost-duo-grid .fte-unit-cost-bar > *,
+.fte-cost-duo-grid .ocr-api-cost-box > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.fte-cost-duo-grid .ocr-api-cost-box {
+  min-width: 0 !important;
 }
 .fte-cost-duo-grid .ocr-api-cost-row {
-  grid-template-columns: minmax(156px, 1fr) minmax(185px, 1.15fr) !important;
+  grid-template-columns: minmax(154px, 0.95fr) minmax(0, 1.25fr) !important;
   gap: 10px 12px !important;
   align-items: start !important;
 }
@@ -3257,12 +3294,14 @@ body.v3-sidebar-shell .km-eval-decision-card .km-decision-target p {
   .fte-cost-duo-grid {
     grid-template-columns: 1fr !important;
   }
-  .fte-cost-duo-grid .ocr-api-cost-row {
-    grid-template-columns: minmax(175px, 1fr) minmax(220px, 1.25fr) !important;
+  .fte-cost-duo-grid .ocr-api-cost-row,
+  .ocr-api-cost-row {
+    grid-template-columns: minmax(160px, 0.95fr) minmax(0, 1.25fr) !important;
   }
 }
 @media (max-width: 760px) {
-  .fte-cost-duo-grid .ocr-api-cost-row {
+  .fte-cost-duo-grid .ocr-api-cost-row,
+  .ocr-api-cost-row {
     grid-template-columns: 1fr !important;
   }
 }
@@ -3270,9 +3309,11 @@ body.v3-sidebar-shell .km-eval-decision-card .km-decision-target p {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  max-width: 100%;
 }
 .ocr-api-cost-row .v5-seg-opt {
   white-space: nowrap !important;
+  max-width: 100%;
 }
 .ocr-api-cost-row .v5-seg-group.v5-seg-compact {
   display: grid !important;
@@ -3283,19 +3324,22 @@ body.v3-sidebar-shell .km-eval-decision-card .km-decision-target p {
 .ocr-api-cost-row .v5-seg-group.v5-seg-compact .v5-seg-opt {
   justify-content: center;
   text-align: center;
-  padding: 5px 6px !important;
-  font-size: 12px !important;
+  padding: 5px 4px !important;
+  font-size: 11.5px !important;
+  white-space: normal !important;
+  line-height: 1.25 !important;
 }
-.ocr-api-cost-row .field > label.lbl,
+/* 允許標題與小標籤在卡片寬度不足時自然換行，絕不衝出卡片邊框 */
 .fte-unit-cost-bar .field > label.lbl,
 .fte-unit-cost-bar > .fte-unit-cost-input-wrap > label.lbl {
   display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 4px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 4px;
   font-size: 12.5px !important;
-  line-height: 1.4;
-  white-space: nowrap;
+  line-height: 1.45;
+  white-space: normal !important;
+  max-width: 100%;
 }
 .fte-unit-cost-bar .badge-opt,
 .ocr-api-cost-row .badge-opt,
@@ -3308,28 +3352,15 @@ body.v3-sidebar-shell .km-eval-decision-card .km-decision-target p {
 }
 .benefit-narrative .benefit-narrative-head > label.lbl {
   display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 4px;
-  white-space: nowrap;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  white-space: normal !important;
   font-size: 13px !important;
-}
-@media (max-width: 1359px) {
-  .benefit-narrative .benefit-narrative-head > label.lbl {
-    font-size: 12.5px !important;
-  }
-}
-@media (max-width: 760px) {
-  .ocr-api-cost-row .field > label.lbl,
-  .fte-unit-cost-bar .field > label.lbl,
-  .fte-unit-cost-bar > .fte-unit-cost-input-wrap > label.lbl,
-  .benefit-narrative .benefit-narrative-head > label.lbl {
-    white-space: normal;
-    flex-wrap: wrap;
-  }
+  max-width: 100%;
 }
 
-/* 2. P3-OCR 步驟 4.2 To-Be 四欄流程列：頂部切齊、輸入框同高對齊 */
+/* 2. P3-OCR 步驟 4.2 To-Be 四欄流程列：頂部切齊、輸入框同高對齊、下拉選單絕不超出欄寬 */
 .ocr-tobe-flow-row {
   align-items: start !important;
 }
@@ -3354,14 +3385,34 @@ body.v3-sidebar-shell .km-eval-decision-card .km-decision-target p {
     margin-top: 66px;
   }
 }
+.ocr-gs-select,
+.ocr-gs-input,
+.u-field > select,
+.u-field > input:not([type="checkbox"]):not([type="radio"]) {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
 
-/* 3. P3-R1 / P3-KM2 委外替代成本三欄：頂部切齊、標籤不直向擠壓 */
+/* 3. P3-R1 / P3-KM2 委外替代成本三欄 & 效益模式按鈕：頂部切齊且絕不超出卡片 */
 .u-grid-outsource {
-  grid-template-columns: minmax(150px, 1.35fr) minmax(120px, 1fr) minmax(120px, 1fr) !important;
-  align-items: start !important;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr) !important;
+  align-items: stretch !important;
+}
+.u-grid-outsource > .u-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0 !important;
 }
 .u-grid-outsource .u-field-lbl {
-  white-space: nowrap;
+  white-space: normal !important;
+  font-size: 12px !important;
+  flex: 1 0 auto;
+}
+.pro-benefit-modes {
+  flex-wrap: wrap !important;
+  max-width: 100% !important;
 }
 
 /* 4. P3-R1 流程卡片「AI 後省略」標籤不直向折行 ＋ 表單模式 3 顆 AI 按鈕單行顯示 */
@@ -3378,49 +3429,60 @@ body.v3-sidebar-shell .km-eval-decision-card .km-decision-target p {
   font-size: 12.5px !important;
 }
 
-/* 5. 全站並排欄位（P3-OCR / P3-R1 / P4）：標題不因差 1-2 字折行造成輸入框高低錯開 */
+/* 5. 全站並排欄位（P3-OCR / P3-R1 / P4）：頂部切齊、自然換行不溢位，不因鄰欄高度拉伸標籤 */
 @media (min-width: 761px) {
   .v3-grid-2,
   .u-grid-3,
   .v3-contact-grid,
-  .grid-3 {
-    align-items: stretch !important;
+  .grid-3,
+  .v5-benefit-grid-5,
+  .v5-benefit-grid-4 {
+    align-items: start !important;
   }
   .v3-grid-2 > .field,
   .v3-contact-grid > .field,
-  .grid-3 > .field {
+  .grid-3 > .field,
+  .u-grid-3 > .u-field {
     display: flex;
     flex-direction: column;
+    min-width: 0;
   }
-  .v3-grid-2 .field > label.lbl,
+  .v3-grid-2 > .field > label.lbl,
   .v3-contact-grid > .field > label.lbl,
-  .grid-3 > .field > label.lbl {
-    font-size: 12.5px;
-    white-space: nowrap;
-  }
+  .grid-3 > .field > label.lbl,
   .u-grid-3 > .u-field > .u-field-lbl {
-    font-size: 12px;
-    white-space: nowrap;
+    white-space: normal !important;
+    flex: 0 0 auto;
+    max-width: 100%;
+  }
+  .v5-benefit-grid-5 .u-field-lbl,
+  .v5-benefit-grid-4 .u-field-lbl {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.3 !important;
   }
 }
+/* P3-OCR-2 驗測欄位寬表：確保卡片內可橫向捲動，不溢出卡片右緣 */
+.ocr-doc-card {
+  overflow-x: auto;
+}
 
-/* 6. P3-OCR 頂部案件類型單選列：兩顆按鈕等高單行 */
+/* 6. P3-OCR 頂部案件類型單選列：兩顆按鈕等高、絕不超出卡片 */
 #v3-ocr-type .v5-seg-group {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch !important;
+  max-width: 100%;
 }
 #v3-ocr-type .v5-seg-opt {
   display: inline-flex;
   align-items: center;
   min-height: 36px;
-}
-@media (min-width: 1081px) and (max-width: 1359px) {
-  #v3-ocr-type .v5-seg-opt {
-    font-size: 11.5px !important;
-    padding: 6px 9px !important;
-    white-space: nowrap !important;
-  }
+  max-width: 100%;
+  white-space: normal !important;
+  text-align: left;
+  line-height: 1.35;
 }
 
 /* 7. P3-OCR 辨識成本試算表：表頭不壓成 50px 碎塊 */

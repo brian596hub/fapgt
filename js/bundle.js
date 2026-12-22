@@ -1,5 +1,5 @@
 /*
- * 一鍵送案完整包 (.zip) ＋ 標準送案通知文稿（純本機離線打包，免後端）
+ * 一鍵送案完整包 (.zip) ＋ 標準送案通知文稿(純本機離線打包，免後端)
  */
 (function () {
   const CORE = window.FAPGT_CORE;
@@ -21,35 +21,35 @@
     const sum = CORE.computeExportSummary();
     const isOcr = node.kind === 'FAST_OCR';
     const lines = [
-      `主旨：【AI 提案送件】${String(sum.projectName || '').trim() || '未命名專案'}（${sum.dept || '提案單位'}）`,
+      `主旨：【AI 提案送件】${String(sum.projectName || '').trim() || '未命名專案'}(${sum.dept || '提案單位'})`,
       '',
       '您好，以下為本單位整理完成的 AI 需求提案摘要，完整簡報與草稿檔詳如附件：',
       '',
       `一、專案名稱：${String(sum.projectName || '').trim() || '未命名專案'}`,
-      `二、提案單位：${sum.unit || '（未填）'}`,
-      `三、聯絡窗口：${sum.contact || '（未填）'}`,
+      `二、提案單位：${sum.unit || '(未填)'}`,
+      `三、聯絡窗口：${sum.contact || '(未填)'}`,
       `四、AI 場景分類：${sum.scenario || '一般 AI 專案需求'}`,
       `五、系統判斷結論：${node.title || ''}`,
       `六、建議辦理方式：${sum.route || '由智金處評估'}`,
-      `七、預估效益摘要：${sum.benefitText || '（未估算時間數據）'}${sum.annualSavingAmt > 0 ? `（約省 $${CORE.fmtN(sum.annualSavingAmt, 0)} 元／年）` : ''}`
+      `七、預估效益摘要：${sum.benefitText || '(未估算時間數據)'}${sum.annualSavingAmt > 0 ? `(約省 $${CORE.fmtN(sum.annualSavingAmt, 0)} 元／年)` : ''}`
     ];
 
     if (isOcr) {
-      lines.push(`八、OCR 辨識概況：合格文件 ${sum.ocrQualifiedCount} 種；預估月辨識成本約 $${CORE.fmtN(sum.ocrMonthlyCost, 0)} 元（年約 $${CORE.fmtN(sum.ocrYearlyCost, 0)} 元）；系統 API 串接費：${sum.ocrApiCost || '待評估'}`);
+      lines.push(`八、OCR 辨識概況：合格文件 ${sum.ocrQualifiedCount} 種；預估月辨識成本約 $${CORE.fmtN(sum.ocrMonthlyCost, 0)} 元(年約 $${CORE.fmtN(sum.ocrYearlyCost, 0)} 元)；系統 API 串接費：${sum.ocrApiCost || '待評估'}`);
     }
 
     lines.push(
       '',
       '【附件檢核清單】',
-      '1. 正式提案申請表簡報（.pptx，請依單位流程完成簽核）',
-      '2. 專案可續編草稿檔（.json，供窗口後續彙整統計與接手調整）',
-      '3. 一頁式主管摘要（.html，雙擊即可預覽或列印成 PDF）'
+      '1. 正式提案申請表簡報(.pptx，請依單位流程完成簽核)',
+      '2. 專案可續編草稿檔(.json，供窗口後續彙整統計與接手調整)',
+      '3. 一頁式主管摘要(.html，雙擊即可預覽或列印成 PDF)'
     );
     if (isOcr) {
-      lines.push('4. OCR 待驗測文件與欄位清單（.xlsx，已依系統填寫內容預先整理）');
-      lines.push('5. 各類文件代表性樣本（送件前每種至少先備妥 5 份、派案後寄給負責窗口，核准後補齊 30 份）');
+      lines.push('4. OCR 待驗測文件與欄位清單(.xlsx，已依系統填寫內容預先整理)');
+      lines.push('5. 各類文件代表性樣本(送件前每種至少先備妥 5 份、派案後寄給負責窗口，核准後補齊 30 份)');
     }
-    lines.push('', `（本通知由 ${CORE.FLOW.meta.title} ${CORE.FLOW.meta.version} 產生）`);
+    lines.push('', `(本通知由 ${CORE.FLOW.meta.title} ${CORE.FLOW.meta.version} 產生)`);
     return lines.join('\n');
   }
 
@@ -94,7 +94,7 @@
       return CORE.toast('打包元件尚未載入，請重新整理後再試');
     }
     try {
-      CORE.toast('正在打包送案完整包（.zip），請稍候...');
+      CORE.toast('正在打包送案完整包(.zip)，請稍候...');
       const pptRes = await CORE.generatePptxBlob({ silent: false });
       if (!pptRes) return;
 
@@ -104,7 +104,7 @@
 
       // 1. 正式簡報 PPTX
       bundleZip.file(pptRes.filename, pptRes.blob);
-      // 2. 可續編草稿 JSON（含統計摘要與圖片）
+      // 2. 可續編草稿 JSON(含統計摘要與圖片)
       bundleZip.file(`${baseName}_專案草稿.json`, JSON.stringify(draftPayload, null, 2));
       // 3. 一頁式主管摘要 HTML
       if (window.FAPGT_QUALITY?.buildStandaloneSummaryHtml) {
@@ -149,7 +149,7 @@
           <button type="button" class="btn-link" id="btnPrintExecSummary">🖨 列印一頁摘要</button>
         `;
         extraSlot.querySelector('#btnCopyNoticeText')?.addEventListener('click', () => {
-          CORE.copyTextToClipboard(buildNoticeText(id, node), '已複製標準送案通知文稿（可直接貼上 Outlook 或 Teams）');
+          CORE.copyTextToClipboard(buildNoticeText(id, node), '已複製標準送案通知文稿(可直接貼上 Outlook 或 Teams)');
         });
         extraSlot.querySelector('#btnPrintExecSummary')?.addEventListener('click', () => {
           window.FAPGT_QUALITY?.printExecutiveSummary();
@@ -158,7 +158,7 @@
       return;
     }
 
-    // 向下相容 fallback（若外部未提供 v5 插槽）
+    // 向下相容 fallback(若外部未提供 v5 插槽)
     const grid = window.FAPGT_QUALITY?.ensureProResultContainer(view);
     if (!grid || grid.querySelector('#submissionBundleCard')) return;
     const isOcr = node.kind === 'FAST_OCR';
@@ -170,13 +170,13 @@
       <div class="bundle-actions">
         <button type="button" class="btn btn-primary" id="btnDownloadBundle">📦 下載送案完整包 (.zip)</button>
         <button type="button" class="btn btn-secondary" id="btnCopyNoticeText">📋 複製標準送案通知文稿</button>
-        <button type="button" class="btn btn-secondary" id="btnPrintExecSummary">🖨 列印／存成 PDF（一頁式主管摘要）</button>
+        <button type="button" class="btn btn-secondary" id="btnPrintExecSummary">🖨 列印／存成 PDF(一頁式主管摘要)</button>
       </div>
     `;
     grid.appendChild(card);
     card.querySelector('#btnDownloadBundle')?.addEventListener('click', () => downloadSubmissionBundle(id, node));
     card.querySelector('#btnCopyNoticeText')?.addEventListener('click', () => {
-      CORE.copyTextToClipboard(buildNoticeText(id, node), '已複製標準送案通知文稿（可直接貼上 Outlook 或 Teams）');
+      CORE.copyTextToClipboard(buildNoticeText(id, node), '已複製標準送案通知文稿(可直接貼上 Outlook 或 Teams)');
     });
     card.querySelector('#btnPrintExecSummary')?.addEventListener('click', () => {
       window.FAPGT_QUALITY?.printExecutiveSummary();

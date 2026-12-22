@@ -3783,3 +3783,852 @@ body.v3-sidebar-shell .ocr-doc-card .ocr-systems-panel,
   justify-content: center !important;
   box-sizing: border-box !important;
 }
+
+/* ==========================================================================
+   v5.3.1 UX 四大升級：進階折疊條、看板缺漏直達鈕、OCR-2 批次貼上與卡片列、P5 主管 3 秒決策卡與兩步送案
+   ========================================================================== */
+
+/* 1. 建議 1：進階選填折疊條（單一人力成本／全案實際件數、OCR 參考成本、API 費用） */
+.v5-opt-fold.v5-fte-adv-fold,
+.v5-opt-fold.v5-ocr-cost-fold,
+.v5-opt-fold.v5-ocr-api-fold {
+  margin-top: 10px;
+  padding: 0;
+  border: 1px solid #e6e3dd;
+  border-radius: 8px;
+  background: #ffffff;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.v5-opt-fold.v5-fte-adv-fold > summary,
+.v5-opt-fold.v5-ocr-cost-fold > summary,
+.v5-opt-fold.v5-ocr-api-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #f7f6f3;
+  border: none;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #3f3e3b;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.v5-opt-fold.v5-fte-adv-fold > summary::-webkit-details-marker,
+.v5-opt-fold.v5-ocr-cost-fold > summary::-webkit-details-marker,
+.v5-opt-fold.v5-ocr-api-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.v5-opt-fold.v5-fte-adv-fold > summary:hover,
+.v5-opt-fold.v5-ocr-cost-fold > summary:hover,
+.v5-opt-fold.v5-ocr-api-fold > summary:hover {
+  background: #efede8;
+  color: #1f1e1c;
+}
+.v5-opt-fold.v5-fte-adv-fold > summary::after,
+.v5-opt-fold.v5-ocr-cost-fold > summary::after,
+.v5-opt-fold.v5-ocr-api-fold > summary::after {
+  content: '▸';
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #57534e;
+  transition: transform 0.16s ease;
+}
+.v5-opt-fold.v5-fte-adv-fold[open] > summary,
+.v5-opt-fold.v5-ocr-cost-fold[open] > summary,
+.v5-opt-fold.v5-ocr-api-fold[open] > summary {
+  border-bottom-color: #e6e3dd;
+}
+.v5-opt-fold.v5-fte-adv-fold[open] > summary::after,
+.v5-opt-fold.v5-ocr-cost-fold[open] > summary::after,
+.v5-opt-fold.v5-ocr-api-fold[open] > summary::after {
+  transform: rotate(90deg);
+}
+.v5-opt-fold.v5-fte-adv-fold[open] > *:not(summary),
+.v5-opt-fold.v5-ocr-cost-fold[open] > *:not(summary),
+.v5-opt-fold.v5-ocr-api-fold[open] > *:not(summary) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.v5-opt-fold.v5-fte-adv-fold > .fte-unit-cost-bar,
+.v5-opt-fold.v5-ocr-api-fold > .ocr-api-cost-box,
+.v5-opt-fold.v5-ocr-cost-fold > .ocr-cost-summary-card {
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+}
+.v5-opt-fold.v5-ocr-cost-fold > .ocr-cost-table-wrap,
+.v5-opt-fold.v5-ocr-cost-fold > .v5-opt-fold-body,
+.v5-opt-fold.v5-ocr-api-fold > .v5-opt-fold-body,
+.v5-opt-fold.v5-fte-adv-fold > .v5-opt-fold-body {
+  padding: 12px;
+}
+
+/* 2. 建議 2：右側即時看板「缺漏項目」點擊直達按鈕（WCAG AA 對比 >= 5.9:1，零水平溢位） */
+.lp-missing-list:has(.lp-missing-jump-btn) {
+  list-style: none;
+  padding-left: 0 !important;
+  margin: 4px 0 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lp-missing-list > li:has(> .lp-missing-jump-btn) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+.lp-missing-jump-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #9a3412;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.lp-missing-jump-btn:hover,
+.lp-missing-jump-btn:focus-visible {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: #7c2d12;
+  outline: none;
+}
+.lp-missing-jump-btn:focus-visible {
+  box-shadow: 0 0 0 2px rgba(154, 52, 18, 0.22);
+}
+.lp-missing-jump-btn:not(:has(.lp-missing-jump-arrow))::after {
+  content: '→';
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: #9a3412;
+  transition: transform 0.14s ease;
+}
+.lp-missing-jump-btn:hover::after,
+.lp-missing-jump-btn:focus-visible::after {
+  transform: translateX(2px);
+  color: #7c2d12;
+}
+.lp-missing-jump-arrow {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: #9a3412;
+}
+
+/* 3. 建議 3：P3-OCR-2 多行貼上批次建欄位 ＋ 展開式卡片列（嚴守鐵律 7：textarea 禁設固定 height !important） */
+.ocr-batch-paste-fold {
+  margin: 8px 0 10px;
+  padding: 0;
+  border: 1px solid #e6e3dd;
+  border-radius: 8px;
+  background: #ffffff;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.ocr-batch-paste-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f7f6f3;
+  border-bottom: 1px solid transparent;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #3f3e3b;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.ocr-batch-paste-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.ocr-batch-paste-fold > summary:hover {
+  background: #efede8;
+  color: #1f1e1c;
+}
+.ocr-batch-paste-fold[open] > summary {
+  border-bottom-color: #e6e3dd;
+}
+.ocr-batch-paste-fold > *:not(summary) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ocr-batch-paste-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ocr-batch-paste-fold textarea {
+  min-height: 76px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid #d6d3cd;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1f1e1c;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.ocr-batch-paste-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ocr-tf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.ocr-tf-item {
+  background: #ffffff;
+  border: 1px solid #e6e3dd;
+  border-radius: 8px;
+  padding: 10px 12px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  transition: border-color 0.14s ease;
+}
+.ocr-tf-item:focus-within {
+  border-color: #93c5fd;
+}
+.ocr-tf-main {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1.2fr) auto auto 28px;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.ocr-tf-main > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ocr-tf-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: #eceae4;
+  color: #44403c;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.ocr-tf-main input[type="text"],
+.ocr-tf-main input:not([type="radio"]):not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ocr-tf-main .v5-seg-group.v5-seg-compact {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  gap: 3px !important;
+  flex-shrink: 0;
+}
+.ocr-tf-main .v5-seg-group.v5-seg-compact .v5-seg-opt {
+  white-space: nowrap !important;
+  padding: 4px 7px !important;
+  font-size: 11.5px !important;
+  line-height: 1.25 !important;
+}
+.ocr-tf-more-btn {
+  white-space: nowrap !important;
+  flex-shrink: 0;
+  font-size: 12px !important;
+  color: #3f3e3b !important;
+  background: #f7f6f3 !important;
+  border: 1px solid #d6d3cd !important;
+}
+.ocr-tf-more-btn:hover {
+  background: #efede8 !important;
+  color: #1f1e1c !important;
+}
+.ocr-tf-item.is-open .ocr-tf-more-btn {
+  background: #eff6ff !important;
+  border-color: #93c5fd !important;
+  color: #1e40af !important;
+}
+.ocr-tf-del-btn {
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0;
+}
+.ocr-tf-extra {
+  display: none;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ocr-tf-item.is-open .ocr-tf-extra,
+.ocr-tf-extra.is-open {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #e6e3dd;
+  align-items: start;
+}
+.ocr-tf-extra > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ocr-tf-extra label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #57534e;
+  margin-bottom: 4px;
+  line-height: 1.35;
+}
+.ocr-tf-extra input,
+.ocr-tf-extra select,
+.ocr-tf-extra textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 12px;
+}
+@media (max-width: 1120px) {
+  .ocr-tf-main {
+    grid-template-columns: 28px minmax(0, 1fr) 28px;
+  }
+  .ocr-tf-main .v5-seg-group.v5-seg-compact,
+  .ocr-tf-main .ocr-tf-more-btn {
+    grid-column: 2 / 3;
+    justify-self: start;
+  }
+}
+@media (max-width: 900px) {
+  .ocr-tf-item.is-open .ocr-tf-extra,
+  .ocr-tf-extra.is-open {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .ocr-tf-item.is-open .ocr-tf-extra,
+  .ocr-tf-extra.is-open {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 4. 建議 5：P5 結果頁「主管 3 秒摘要卡」決策 KPI 列、風險燈號與兩步送案動線（WCAG AA >= 4.5:1） */
+.v5-exec-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  align-items: stretch;
+}
+.v5-exec-kpi-item,
+.v5-exec-kpi-box,
+.v5-exec-kpi-strip > div {
+  background: #f7f6f3;
+  border: 1px solid #e6e3dd;
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.v5-exec-kpi-lbl,
+.v5-exec-kpi-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #57534e;
+  line-height: 1.35;
+}
+.v5-exec-kpi-val,
+.v5-exec-kpi-num {
+  font-size: 18px;
+  font-weight: 800;
+  color: #005bab;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.v5-exec-kpi-sub {
+  font-size: 12px;
+  color: #44403c;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.v5-risk-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 2px;
+}
+.v5-risk-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  max-width: 100%;
+  border: 1px solid #dcd9d0;
+  background: #ffffff;
+  color: #3f3e3b;
+}
+.v5-risk-pill.is-ok,
+.v5-risk-pill.is-low,
+.v5-risk-pill.is-safe {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+.v5-risk-pill.is-warn,
+.v5-risk-pill.is-has,
+.v5-risk-pill.is-alert {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: #9a3412;
+}
+.v5-risk-pill.is-danger,
+.v5-risk-pill.is-high {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+.v5-risk-pill.is-info {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e40af;
+}
+
+.v5-two-step-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  align-items: stretch;
+}
+.v5-step-action-card,
+.v5-two-step-card,
+.v5-two-step-actions > div {
+  background: #f7f6f3;
+  border: 1px solid #e6e3dd;
+  border-radius: 10px;
+  padding: 12px 14px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v5-step-action-head,
+.v5-two-step-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1f1e1c;
+  line-height: 1.35;
+}
+.v5-step-action-num,
+.v5-two-step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #005bab;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.v5-step-action-btns,
+.v5-two-step-btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.v5-two-step-actions #v5ResultBundleSlot,
+.v5-two-step-actions #v5ResultExtraToolsSlot {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+.v5-two-step-actions .btn,
+.v5-two-step-actions a.btn {
+  min-height: 40px !important;
+  height: auto !important;
+  padding: 8px 14px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  line-height: 1.25 !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+}
+.v5-step-action-note,
+.v5-two-step-note {
+  margin: 0;
+  font-size: 12px;
+  color: #57534e;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 860px) {
+  .v5-exec-kpi-strip,
+  .v5-two-step-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   v5.2.8 全站三層階梯視覺縮排系統 (L1 0px -> L2 30px -> L3 58px)
+   + 子章節標頭列 + 從屬明細左導線 + 去框包框 + 低調 FTE 說明 + 質化效益直露欄
+   ========================================================================== */
+
+/* 1. L2 子章節容器：對齊 L1 藍圓 (22px) + 間距 (8px) = 30px 處的標題文字 */
+.v5-tier-l2,
+body.v3-sidebar-shell .v5-collapsible-sec > .v5-collapsible-body,
+body.v3-sidebar-shell .workflow-stage-card > .workflow-stage-body {
+  padding-left: 30px !important;
+  box-sizing: border-box;
+  min-width: 0;
+}
+body.v3-sidebar-shell .workflow-stage-card > .workflow-stage-body {
+  padding-right: 0 !important;
+  padding-top: 10px !important;
+  padding-bottom: 2px !important;
+}
+/* 防止雙重縮排：若 .v5-tier-l2 嵌套在已縮排的 body 或另一層 .v5-tier-l2 內，歸零 */
+body.v3-sidebar-shell .v5-collapsible-sec > .v5-collapsible-body .v5-tier-l2,
+body.v3-sidebar-shell .workflow-stage-card > .workflow-stage-body .v5-tier-l2,
+.v5-tier-l2 .v5-tier-l2 {
+  padding-left: 0 !important;
+}
+
+/* 2. L3 子章節內填寫內容：左縮 28px + 細導線 + 內距 12px，對齊 5-1/2-1 後方文字 */
+.v5-tier-l3 {
+  margin-left: 28px;
+  padding-left: 12px;
+  border-left: 2px solid #ebe8e1;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.v5-tier-l3 .v5-tier-l3 {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: none;
+}
+
+/* 3. 子章節標頭列 (5-1 / 5-2 / 5-3 / 2-1 / 2-2 + 右側操作按鈕) */
+.v5-subsec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 14px 0 8px;
+  min-width: 0;
+}
+.v5-subsec-head:first-child {
+  margin-top: 2px;
+}
+.v5-subsec-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-strong, #1f1e1c);
+  line-height: 1.4;
+  min-width: 0;
+}
+.v5-subsec-code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #efede8;
+  color: #4a4843;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  flex-shrink: 0;
+}
+.v5-subsec-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* 4. 從屬展開明細區 (單選展開後清楚歸屬於上方題目) */
+.resource-detail:not(.km-documents),
+#diffUnitBox,
+#kmPlatformOtherField {
+  margin-left: 20px;
+  padding: 10px 0 10px 12px !important;
+  border: none !important;
+  border-left: 2px solid #e6e3dd !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+/* 5. 消除 L1 大卡片內框包框 (.benefit-section 與 .km-documents.resource-detail) */
+.v5-collapsible-body .benefit-section,
+.workflow-stage-body .benefit-section,
+.form-section-card .benefit-section,
+.v5-collapsible-body .km-documents.resource-detail,
+.form-section-card .km-documents.resource-detail {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 6. FTE 算式說明降級為低調行內附註摺疊 */
+.fte-formula-collapsible,
+details.fte-formula-collapsible {
+  margin: 6px 0 2px !important;
+  padding: 2px 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 12px !important;
+  color: #686660 !important;
+}
+.fte-formula-collapsible > summary,
+.fte-formula-collapsible .fte-formula-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: #686660 !important;
+  cursor: pointer;
+}
+.fte-formula-collapsible > summary:hover,
+.fte-formula-collapsible .fte-formula-header:hover {
+  color: #3f3e3b !important;
+  text-decoration: underline;
+}
+.fte-formula-collapsible .fte-formula-title {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: inherit !important;
+}
+.fte-formula-collapsible .fte-base-pill {
+  background: transparent !important;
+  color: #686660 !important;
+  padding: 0 !important;
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+}
+.fte-formula-collapsible[open] .fte-formula-body {
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-left: 2px solid #e6e3dd;
+  background: #faf9f7;
+  border-radius: 0 6px 6px 0;
+  color: #4f4d47;
+  font-size: 12px;
+}
+
+/* 7. 質化效益直露輸入區 (清爽間距、WCAG AA 對比、保留 textarea 自動長高) */
+.v5-qual-benefit-box {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #ebe8e1;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.v5-qual-benefit-box label,
+.v5-qual-benefit-box .v5-qual-benefit-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2f2e2b;
+}
+.v5-qual-benefit-box textarea {
+  width: 100%;
+  min-height: 60px;
+  box-sizing: border-box;
+  background: #ffffff;
+  color: #1f1e1c;
+  border: 1px solid #d6d3cd;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 8. 管理員頁分區卡 (admin.html Tab 3 獨立卡片分隔) */
+.admin-section-card {
+  background: #ffffff;
+  border: 1px solid #e6e3dd;
+  border-radius: 10px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  box-sizing: border-box;
+}
+.admin-section-card:last-child {
+  margin-bottom: 0;
+}
+
+/* 9. 響應式防溢位：1280px 略緊湊縮排；<= 760px 手機完全歸零 */
+@media (max-width: 1280px) {
+  .v5-tier-l2,
+  body.v3-sidebar-shell .v5-collapsible-sec > .v5-collapsible-body,
+  body.v3-sidebar-shell .workflow-stage-card > .workflow-stage-body {
+    padding-left: 26px !important;
+  }
+  body.v3-sidebar-shell .v5-collapsible-sec > .v5-collapsible-body .v5-tier-l2,
+  body.v3-sidebar-shell .workflow-stage-card > .workflow-stage-body .v5-tier-l2,
+  .v5-tier-l2 .v5-tier-l2 {
+    padding-left: 0 !important;
+  }
+  .v5-tier-l3 {
+    margin-left: 20px;
+    padding-left: 10px;
+  }
+  .resource-detail:not(.km-documents),
+  #diffUnitBox,
+  #kmPlatformOtherField {
+    margin-left: 14px;
+    padding-left: 10px !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .v5-tier-l2,
+  body.v3-sidebar-shell .v5-collapsible-sec > .v5-collapsible-body,
+  body.v3-sidebar-shell .workflow-stage-card > .workflow-stage-body {
+    padding-left: 0 !important;
+  }
+  .v5-tier-l3 {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: none;
+  }
+  .resource-detail:not(.km-documents),
+  #diffUnitBox,
+  #kmPlatformOtherField {
+    margin-left: 0;
+    padding-left: 0 !important;
+    border-left: none !important;
+  }
+}

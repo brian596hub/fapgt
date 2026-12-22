@@ -1,7 +1,7 @@
 /*
- * FAPGT 營運工具邏輯（100% 純本機離線運算，免後端）
- * 1. 離線提案彙整總表（支援 .json 與送案完整包 .zip）
- * 2. 既有專案名單更新產生器（existing_projects.js）
+ * FAPGT 營運工具邏輯(100% 純本機離線運算，免後端)
+ * 1. 離線提案彙整總表(支援 .json 與送案完整包 .zip)
+ * 2. 既有專案名單更新產生器(existing_projects.js)
  * 3. 系統設定健康檢查與窗口信箱片段產生器
  */
 (function () {
@@ -33,7 +33,7 @@
 
   // 顯示版本號
   if ($('#adminVersionSub') && F.meta?.version) {
-    $('#adminVersionSub').textContent = `${F.meta.org || '智能金融處'}｜目前網站版本：${F.meta.version}（僅供營運窗口本機使用）`;
+    $('#adminVersionSub').textContent = `${F.meta.org || '智能金融處'}｜目前網站版本：${F.meta.version}(僅供營運窗口本機使用)`;
   }
 
   // 分頁切換
@@ -133,7 +133,7 @@
       contact,
       scenario,
       outcomeId: curId,
-      outcomeTitle: node.title || (curId ? curId : '填寫中（尚未抵達結果頁）'),
+      outcomeTitle: node.title || (curId ? curId : '填寫中(尚未抵達結果頁)'),
       route: fm.route || '',
       yearlyHours,
       fte,
@@ -157,7 +157,7 @@
       return;
     }
     if (!data || typeof data !== 'object' || !Array.isArray(data.history)) {
-      errors.push({ file: sourceName, reason: '非本系統匯出之提案草稿（缺少 history 結構）' });
+      errors.push({ file: sourceName, reason: '非本系統匯出之提案草稿(缺少 history 結構)' });
       return;
     }
     const sum = (data._summary && typeof data._summary === 'object' && data._summary.projectName !== undefined)
@@ -181,7 +181,7 @@
     for (const file of files) {
       const name = file.name || '未命名檔案';
       if (file.size === 0) {
-        errors.push({ file: name, reason: '檔案為空白（0 Byte）' });
+        errors.push({ file: name, reason: '檔案為空白(0 Byte)' });
         continue;
       }
       if (file.size > MAX_ADMIN_FILE_BYTES) {
@@ -209,17 +209,17 @@
             parseJsonText(txt, `${name} ➔ ${entry.name}`);
           }
         } catch (_e) {
-          errors.push({ file: name, reason: '無法開啟 .zip 壓縮檔（可能已損毀）' });
+          errors.push({ file: name, reason: '無法開啟 .zip 壓縮檔(可能已損毀)' });
         }
       } else {
-        errors.push({ file: name, reason: '不支援的副檔名（僅接受 .json 或 .zip 送案包）' });
+        errors.push({ file: name, reason: '不支援的副檔名(僅接受 .json 或 .zip 送案包)' });
       }
     }
 
     renderConsolidation();
     const added = records.length - addedBefore;
     const newErrs = errors.length - errBefore;
-    toast(`已匯入 ${added} 筆有效提案${newErrs ? `（另有 ${newErrs} 筆異常已略過）` : ''}`);
+    toast(`已匯入 ${added} 筆有效提案${newErrs ? `(另有 ${newErrs} 筆異常已略過)` : ''}`);
   }
 
   function renderConsolidation() {
@@ -239,7 +239,7 @@
     const dupNames = Object.keys(nameCounts).filter(k => nameCounts[k] > 1);
 
     if (errors.length) {
-      errEl.innerHTML = `<div class="notice warn"><strong>以下 ${errors.length} 個檔案未能匯入（已自動略過）：</strong><ul style="margin:6px 0 0;padding-left:20px">${errors.map(e => `<li><b>${esc(e.file)}</b>：${esc(e.reason)}</li>`).join('')}</ul></div>`;
+      errEl.innerHTML = `<div class="notice warn"><strong>以下 ${errors.length} 個檔案未能匯入(已自動略過)：</strong><ul style="margin:6px 0 0;padding-left:20px">${errors.map(e => `<li><b>${esc(e.file)}</b>：${esc(e.reason)}</li>`).join('')}</ul></div>`;
     } else {
       errEl.innerHTML = '';
     }
@@ -267,7 +267,7 @@
     `;
 
     actionsEl.hidden = false;
-    dupHint.textContent = dupNames.length ? `⚠ 偵測到重複案名：${dupNames.join('、')}（請確認是否重複匯入）` : '';
+    dupHint.textContent = dupNames.length ? `⚠ 偵測到重複案名：${dupNames.join('、')}(請確認是否重複匯入)` : '';
     wrapEl.hidden = false;
 
     tbody.innerHTML = records.map((r, i) => {
@@ -279,7 +279,7 @@
       return `<tr>
         <td>${i + 1}</td>
         <td style="font-size:12px;color:#787671">${esc(r.sourceFile)}</td>
-        <td><strong>${esc(pName || '（未命名）')}</strong></td>
+        <td><strong>${esc(pName || '(未命名)')}</strong></td>
         <td>${esc(r.unit || '—')}</td>
         <td>${esc(r.contact || '—')}</td>
         <td>${esc(r.scenario || '—')}</td>
@@ -423,8 +423,8 @@
     if (!cleaned.length) return toast('找不到有效的專案名稱列');
     const today = new Date().toISOString().slice(0, 10);
     generatedProjectsJs = `/*
- * 既有 AI 專案名稱名單（供 P4-1 專案名稱重複／相似檢查使用）
- * 最後更新日期：${today}（由營運工具 admin.html 產生，共 ${cleaned.length} 筆）
+ * 既有 AI 專案名稱名單(供 P4-1 專案名稱重複／相似檢查使用)
+ * 最後更新日期：${today}(由營運工具 admin.html 產生，共 ${cleaned.length} 筆)
  */
 (function () {
   const EXISTING_PROJECTS_RAW = \`
@@ -459,7 +459,7 @@ ${cleaned.join('\n')}
     if (!generatedProjectsJs) return;
     const blob = new Blob([generatedProjectsJs], { type: 'application/javascript;charset=utf-8' });
     window.FAPGT_XLSX.downloadBlob(blob, 'existing_projects.js');
-    toast('已下載新版 existing_projects.js（覆蓋至 js/ 資料夾即可生效）');
+    toast('已下載新版 existing_projects.js(覆蓋至 js/ 資料夾即可生效)');
   });
   $('#btnCopyProjectsJs')?.addEventListener('click', async () => {
     if (!generatedProjectsJs) return;
@@ -503,13 +503,13 @@ ${cleaned.join('\n')}
           <tbody>
             <tr>
               <td>流程圖分支開關</td>
-              <td>${F.features?.enableWorkflowBranch !== false ? '開啟（最多 ' + (F.features?.maxBranchPaths || 3) + ' 條分支）' : '關閉（單線模式）'}</td>
+              <td>${F.features?.enableWorkflowBranch !== false ? '開啟(最多 ' + (F.features?.maxBranchPaths || 3) + ' 條分支)' : '關閉(單線模式)'}</td>
               <td><span class="status-chip ok">正常</span></td>
             </tr>
             <tr>
               <td>窗口聯絡信箱設定</td>
-              <td>已設定 ${filledContacts} / ${totalContacts} 組（請於下方表單直接檢視與編輯）</td>
-              <td>${filledContacts === totalContacts ? '<span class="status-chip ok">已全部設定</span>' : '<span class="status-chip warn">尚有 ' + (totalContacts - filledContacts) + ' 組留空（留空時 Outlook 收件人為空白）</span>'}</td>
+              <td>已設定 ${filledContacts} / ${totalContacts} 組(請於下方表單直接檢視與編輯)</td>
+              <td>${filledContacts === totalContacts ? '<span class="status-chip ok">已全部設定</span>' : '<span class="status-chip warn">尚有 ' + (totalContacts - filledContacts) + ' 組留空(留空時 Outlook 收件人為空白)</span>'}</td>
             </tr>
           </tbody>
         </table>
@@ -519,7 +519,7 @@ ${cleaned.join('\n')}
     const grid = $('#contactEditorGrid');
     grid.innerHTML = Object.entries(CONTACT_LABELS).map(([k, label]) => `
       <div class="contact-field">
-        <label for="ce_${k}">${esc(label)}</label>
+        <label for="ce_${k}">${esc(label)} <span class="badge-opt">選填，留空沿用預設</span></label>
         <input type="email" id="ce_${k}" data-ck="${k}" value="${esc(contacts[k] || '')}" placeholder="例：name@fubon.com">
       </div>
     `).join('');

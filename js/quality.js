@@ -1,5 +1,5 @@
 /*
- * 送案前提案品質健檢 ＋ 一頁式主管摘要（列印 / 存 PDF）
+ * 送案前提案品質健檢 ＋ 一頁式主管摘要(列印 / 存 PDF)
  */
 (function () {
   const CORE = window.FAPGT_CORE;
@@ -29,11 +29,11 @@
       items.push({ status: 'bad', title: '專案名稱與既有案件重複', detail: `「${pName}」與現有案件名稱相同，建議調整區隔或確認是否為舊案擴充。`, target: 'start', selector: '[data-k="projectName"]' });
     } else if (pName.length > 10 || badWords.length) {
       const reasons = [];
-      if (pName.length > 10) reasons.push(`目前 ${pName.length} 字（建議 10 字內）`);
+      if (pName.length > 10) reasons.push(`目前 ${pName.length} 字(建議 10 字內)`);
       if (badWords.length) reasons.push(`包含模糊詞「${badWords.join('、')}」`);
       items.push({ status: 'warn', title: '專案命名可再精簡', detail: `${reasons.join('；')}，精準命名有助主管與智金處快速辨識。`, target: 'start', selector: '[data-k="projectName"]' });
     } else {
-      items.push({ status: 'ok', title: '專案命名符合規範', detail: `「${pName}」（${pName.length} 字，無重複衝突）` });
+      items.push({ status: 'ok', title: '專案命名符合規範', detail: `「${pName}」(${pName.length} 字，無重複衝突)` });
     }
 
     // 2. 提案單位與聯絡窗口
@@ -46,14 +46,14 @@
       const contactSel = !fm.division ? '[data-k="division"]' : (!fm.dept ? '[data-k="dept"]' : (!fm.name ? '[data-k="name"]' : '[data-k="ext"]'));
       items.push({ status: 'bad', title: '提案單位或窗口資料未齊', detail: `尚缺：${missingContact.join('、')}。`, target: 'start', selector: contactSel });
     } else {
-      items.push({ status: 'ok', title: '提案單位與聯絡窗口完整', detail: `${[fm.division, fm.dept, fm.section].filter(Boolean).join(' ')}｜${fm.name}（${fm.ext}）` });
+      items.push({ status: 'ok', title: '提案單位與聯絡窗口完整', detail: `${[fm.division, fm.dept, fm.section].filter(Boolean).join(' ')}｜${fm.name}(${fm.ext})` });
     }
 
     // 3. 效益評估完整度
     const ben = CORE.getNormalizedBenefitSummary(isOcr);
     const benefitSel = isOcr ? '#v3-ocr-benefit, #ocrExpansionFteSection, .benefit-section' : (isKm ? '#v3-km-benefit .benefit-section, .benefit-section' : '#v3-sec-4, .benefit-section');
     if (ben.noNewFte) {
-      items.push({ status: 'ok', title: '效益評估已確認（沿用前案）', detail: `本次為擴充案且無新增 FTE（${ben.benefitSub}）。` });
+      items.push({ status: 'ok', title: '效益評估已確認(沿用前案)', detail: `本次為擴充案且無新增 FTE(${ben.benefitSub})。` });
     } else if (ben.effectiveValidRows > 0 && ben.effectiveFte > 0) {
       items.push({ status: 'ok', title: '量化節省效益已試算', detail: ben.webSummaryText || `約 ${CORE.fmtN(ben.effectiveFte, 2)} FTE` });
     } else if ((fm.benefit || '').trim()) {
@@ -75,7 +75,7 @@
           if (incomplete.length) {
             items.push({ status: 'bad', title: `有 ${incomplete.length} 種文件欄位未填完`, detail: `待補：${incomplete.map(d => d.name || '未命名').join('、')}。`, target: 'ocr', selector: '#v3-ocr-flows, #v3-ocr-docs' });
           } else {
-            items.push({ status: 'ok', title: `OCR 規格與串接位置完整（${docs.length} 種文件）`, detail: `${CORE.ocrCostCoverageText(costInfo)}；送件前請先備妥每種文件至少 5 份代表性樣本（派案後寄給負責窗口）。` });
+            items.push({ status: 'ok', title: `OCR 規格與串接位置完整(${docs.length} 種文件)`, detail: `${CORE.ocrCostCoverageText(costInfo)}；送件前請先備妥每種文件至少 5 份代表性樣本(派案後寄給負責窗口)。` });
           }
         }
       } else {
@@ -115,7 +115,7 @@
         items.push({
           status: 'warn',
           title: '評估資訊建議補強',
-          detail: `流程尚未填寫：${evalMissing.join('、')}（建議補齊以利智金處評估）。`,
+          detail: `流程尚未填寫：${evalMissing.join('、')}(建議補齊以利智金處評估)。`,
           target: 'wwwww',
           selector: '#v3-sec-2'
         });
@@ -126,7 +126,7 @@
       if (!fm.hasPII || fm.hasPII.includes('不確定')) pending.push('個人資料');
       if (fm.hasBudget && fm.hasBudget.includes('不確定')) pending.push('專案預算');
       if (pending.length) {
-        items.push({ status: 'warn', title: '部分資源條件待後續確認', detail: `待與窗口確認：${pending.join('、')}（仍可先下載申請表提案）。`, target: 'wwwww', selector: '#v3-sec-5' });
+        items.push({ status: 'warn', title: '部分資源條件待後續確認', detail: `待與窗口確認：${pending.join('、')}(仍可先下載申請表提案)。`, target: 'wwwww', selector: '#v3-sec-5' });
       } else {
         items.push({ status: 'ok', title: '系統、個資與預算條件皆已明確', detail: `系統：${fm.hasSys}｜個資：${fm.hasPII}${fm.hasBudget ? `｜預算：${fm.hasBudget}` : ''}` });
       }
@@ -146,7 +146,7 @@
     const overall = badCount > 0 ? 'bad' : (warnCount > 0 ? 'warn' : 'ok');
     const badgeText = badCount > 0
       ? `尚有 ${badCount} 項需修正`
-      : (warnCount > 0 ? `可送案（${okCount}/${items.length} 項已就緒，${warnCount} 項建議補強）` : `全部 ${items.length}/${items.length} 項已就緒`);
+      : (warnCount > 0 ? `可送案(${okCount}/${items.length} 項已就緒，${warnCount} 項建議補強)` : `全部 ${items.length}/${items.length} 項已就緒`);
 
     return { items, okCount, warnCount, badCount, overall, badgeText };
   }
@@ -175,7 +175,7 @@
           ${docs.length ? `<table class="exec-sheet-table">
             <thead><tr><th>#</th><th>文件名稱</th><th>每月件數</th><th>字體／清晰度</th><th>難度</th><th>頁數</th></tr></thead>
             <tbody>${docs.map((doc, i) => `<tr><td>${i + 1}</td><td>${CORE.esc(doc.name)}</td><td>${CORE.esc(doc.volume)}</td><td>${CORE.esc(doc.printed)}／${CORE.esc(doc.clear)}</td><td>${CORE.esc(doc.complexity)}</td><td>${CORE.esc(doc.avgPages || '待估')}</td></tr>`).join('')}</tbody>
-          </table>` : '<p style="margin:0">（本案為既有案件欄位異動擴充，無新增全新文件）</p>'}
+          </table>` : '<p style="margin:0">(本案為既有案件欄位異動擴充，無新增全新文件)</p>'}
         </div>`;
     } else if (isKm) {
       const docs = (S.kmDocuments || []).filter(x => (x.name || '').trim());
@@ -211,12 +211,12 @@
       <div class="exec-sheet-grid">
         <div class="exec-sheet-kv"><b>提案單位與窗口</b>${CORE.esc(sum.unit || '未填')}｜${CORE.esc(sum.contact || '未填')}</div>
         <div class="exec-sheet-kv"><b>AI 場景與判斷結論</b>${CORE.esc(sum.scenario || '一般 AI 需求')}｜${CORE.esc(node.title || '')}</div>
-        <div class="exec-sheet-kv"><b>建議辦理方式</b>${CORE.esc(d.route || '由智金處評估')}（受理：${CORE.esc(node.unit || '智能金融處')}）</div>
-        <div class="exec-sheet-kv"><b>預估量化／質化效益</b>${CORE.esc(sum.benefitText || '尚未估算')}${sum.annualSavingAmt > 0 ? `（約省 $${CORE.fmtN(sum.annualSavingAmt, 0)} 元／年）` : ''}</div>
+        <div class="exec-sheet-kv"><b>建議辦理方式</b>${CORE.esc(d.route || '由智金處評估')}(受理：${CORE.esc(node.unit || '智能金融處')})</div>
+        <div class="exec-sheet-kv"><b>預估量化／質化效益</b>${CORE.esc(sum.benefitText || '尚未估算')}${sum.annualSavingAmt > 0 ? `(約省 $${CORE.fmtN(sum.annualSavingAmt, 0)} 元／年)` : ''}</div>
       </div>
       ${detailSection}
       <div class="exec-sheet-section">
-        <h2>送案前品質健檢結果（${CORE.esc(q.badgeText)}）</h2>
+        <h2>送案前品質健檢結果(${CORE.esc(q.badgeText)})</h2>
         <table class="exec-sheet-table">
           <thead><tr><th>狀態</th><th>檢核項目</th><th>說明</th></tr></thead>
           <tbody>${q.items.map(it => `<tr><td>${it.status === 'ok' ? '✓ 就緒' : (it.status === 'warn' ? '△ 建議補強' : '✕ 需修正')}</td><td>${CORE.esc(it.title)}</td><td>${CORE.esc(it.detail)}</td></tr>`).join('')}</tbody>
@@ -284,7 +284,7 @@
     card.className = 'result-record v5-quality-details';
     card.innerHTML = `
       <summary class="v5-quality-summary">
-        <span class="v5-quality-summary-title">提案完整度檢核（點擊展開明細）</span>
+        <span class="v5-quality-summary-title">提案完整度檢核(點擊展開明細)</span>
         <span class="quality-score-pill is-${q.overall}">${CORE.esc(q.badgeText)}</span>
       </summary>
       <div class="result-record-body">

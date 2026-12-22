@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FAPGT — 效益試算與核心檢核引擎模組（免建置純靜態，支援 file:// 直接開啟）
+   FAPGT — 效益試算與核心檢核引擎模組(免建置純靜態，支援 file:// 直接開啟)
    涵蓋：FTE 與工時節省公式、OCR 適用規格與完整性檢核、KM2.0 與人事時地物檢核、表單填寫進度輔助
    ========================================================================== */
 (function (global) {
@@ -152,17 +152,17 @@
         freq: `${pLabel}整體工時`,
         current: `${fmtN(b.currentHours)} 小時`,
         future: `${fmtN(b.futureHours)} 小時`,
-        line: `• ${b.task}（整體專案耗時）：${pLabel}現行約 ${fmtN(b.currentHours)} 小時，預計導入後約 ${fmtN(b.futureHours)} 小時；每月平均工時差額 ${fmtN(r.savedMonthly)} 小時。`
+        line: `• ${b.task}(整體專案耗時)：${pLabel}現行約 ${fmtN(b.currentHours)} 小時，預計導入後約 ${fmtN(b.futureHours)} 小時；每月平均工時差額 ${fmtN(r.savedMonthly)} 小時。`
       };
     }
     if (mode === 'overall_pct') {
       const pLabel = (overallPeriods[b.overallPeriod || 'month'] || overallPeriods.month).label;
       return {
         people: '整體專案',
-        freq: `${pLabel}（省 ${fmtN(b.savingPct)}%）`,
+        freq: `${pLabel}(省 ${fmtN(b.savingPct)}%)`,
         current: `${fmtN(b.currentHours)} 小時`,
         future: `${fmtN(r.futureHours)} 小時`,
-        line: `• ${b.task}（整體工時×節省比例）：${pLabel}現行約 ${fmtN(b.currentHours)} 小時，預估可節省 ${fmtN(b.savingPct)}%（未來約 ${fmtN(r.futureHours)} 小時）；每月平均工時差額 ${fmtN(r.savedMonthly)} 小時。`
+        line: `• ${b.task}(整體工時×節省比例)：${pLabel}現行約 ${fmtN(b.currentHours)} 小時，預估可節省 ${fmtN(b.savingPct)}%(未來約 ${fmtN(r.futureHours)} 小時)；每月平均工時差額 ${fmtN(r.savedMonthly)} 小時。`
       };
     }
     if (mode === 'total') {
@@ -172,7 +172,7 @@
         freq: `${pLabel}總計 ${fmtN(b.totalVolume)} 件`,
         current: `${b.currentMinutes} 分鐘/件`,
         future: `${b.futureMinutes} 分鐘/件`,
-        line: `• ${b.task}（全單位總量）：${pLabel}共 ${fmtN(b.totalVolume)} 件；現行每次 ${b.currentMinutes} 分鐘，預計每次 ${b.futureMinutes} 分鐘；每月平均工時差額 ${fmtN(r.savedMonthly)} 小時。`
+        line: `• ${b.task}(全單位總量)：${pLabel}共 ${fmtN(b.totalVolume)} 件；現行每次 ${b.currentMinutes} 分鐘，預計每次 ${b.futureMinutes} 分鐘；每月平均工時差額 ${fmtN(r.savedMonthly)} 小時。`
       };
     }
     const pLabel = benefitPeriods[b.frequencyUnit]?.label || '月';
@@ -256,16 +256,16 @@
     const exclNote = c.excludedCount > 0 ? `；另有 ${c.excludedCount} 種不適用／非 OCR 文件未計入送案成本` : '';
     if (c.hasData) {
       if (c.isPartial) {
-        return `已知部分月估參考 $${fmtN(Math.round(c.monthly), 0)} 元（年估約 $${fmtN(Math.round(c.yearly), 0)} 元；僅涵蓋已填頁數與單價之 ${c.pricedCount}／${c.qualifiedCount} 種合格送案文件，另有 ${c.unpricedCount} 種合格文件待驗測評估${exclNote}）`;
+        return `已知部分月估參考 $${fmtN(Math.round(c.monthly), 0)} 元(年估約 $${fmtN(Math.round(c.yearly), 0)} 元；僅涵蓋已填頁數與單價之 ${c.pricedCount}／${c.qualifiedCount} 種合格送案文件，另有 ${c.unpricedCount} 種合格文件待驗測評估${exclNote})`;
       }
-      return `月估參考 $${fmtN(Math.round(c.monthly), 0)} 元（年估約 $${fmtN(Math.round(c.yearly), 0)} 元；涵蓋本次送案全部 ${c.qualifiedCount} 種合格文件，實際成本待驗測確認${exclNote}）`;
+      return `月估參考 $${fmtN(Math.round(c.monthly), 0)} 元(年估約 $${fmtN(Math.round(c.yearly), 0)} 元；涵蓋本次送案全部 ${c.qualifiedCount} 種合格文件，實際成本待驗測確認${exclNote})`;
     }
     if (c.qualifiedCount > 0) {
-      return `待驗測後評估（本次送案共 ${c.qualifiedCount} 種合格文件尚未填寫參考頁數與單價${exclNote}）`;
+      return `待驗測後評估(本次送案共 ${c.qualifiedCount} 種合格文件尚未填寫參考頁數與單價${exclNote})`;
     }
     return S.ocr?.isExpansion === '是'
-      ? `無新增文件辨識單價試算（沿用既有／共用文件${exclNote}）`
-      : `待驗測後評估${exclNote ? `（${exclNote.slice(1)}）` : ''}`;
+      ? `無新增文件辨識單價試算(沿用既有／共用文件${exclNote})`
+      : `待驗測後評估${exclNote ? `(${exclNote.slice(1)})` : ''}`;
   }
 
   function totalExternalSystemCost() {
@@ -318,9 +318,9 @@
     };
     const pLabel = periodMap[S.ocr?.apiCostPeriod || 'once'] || '計價週期待確認';
     if (S.ocr && S.ocr.apiCostStatus === 'amount' && isFiniteNonNeg(S.ocr.apiCostAmount, MAX_API_COST)) {
-      return `預估 $${fmtN(Math.round(Number(S.ocr.apiCostAmount)), 0)} 元（${pLabel}；由需求單位負擔，實際費用待確認）`;
+      return `預估 $${fmtN(Math.round(Number(S.ocr.apiCostAmount)), 0)} 元(${pLabel}；由需求單位負擔，實際費用待確認)`;
     }
-    return '待評估（系統串接相關費用由需求單位負擔）';
+    return '待評估(系統串接相關費用由需求單位負擔)';
   }
 
   function ocrDocSystemSummary(doc) {
@@ -363,27 +363,27 @@
 
     const lines = [];
     const annualBenefitPart = tot.validRows
-      ? `節省約 ${fmtN(tot.totalYearly, 1)} 小時（${fteImpactText(tot.totalFte)}${annualDollarSaving != null ? `，約 $${fmtN(Math.round(annualDollarSaving), 0)} 元/年` : ''}）`
+      ? `節省約 ${fmtN(tot.totalYearly, 1)} 小時(${fteImpactText(tot.totalFte)}${annualDollarSaving != null ? `，約 $${fmtN(Math.round(annualDollarSaving), 0)} 元/年` : ''})`
       : '待補充時間估算';
     lines.push(`• 預估全年效益：${annualBenefitPart}`);
-    lines.push(`• 月案件量：${monthlyCases > 0 ? `約 ${fmtN(Math.round(monthlyCases), 0)} 件／月` : '未填寫（整體工時模式）'}`);
+    lines.push(`• 月案件量：${monthlyCases > 0 ? `約 ${fmtN(Math.round(monthlyCases), 0)} 件／月` : '未填寫(整體工時模式)'}`);
 
     if (tot.validRows) {
-      lines.push(`• 案件處理時間：現行 ${fmtN(tot.currentMonthly)} 小時/月 > 預計 ${fmtN(tot.futureMonthly)} 小時/月（每月差額 ${fmtN(tot.totalMonthly)} 小時）`);
+      lines.push(`• 案件處理時間：現行 ${fmtN(tot.currentMonthly)} 小時/月 > 預計 ${fmtN(tot.futureMonthly)} 小時/月(每月差額 ${fmtN(tot.totalMonthly)} 小時)`);
     } else {
       lines.push(`• 案件處理時間：現行 — > 預計 —`);
     }
 
     const fteCostNote = hasUnitCost
-      ? `（換算年效益約 $${fmtN(Math.round(annualDollarSaving || 0), 0)} 元${perCaseCost != null ? `；現行每案處理成本約 $${fmtN(Math.round(perCaseCost), 0)}` : ''}）`
+      ? `(換算年效益約 $${fmtN(Math.round(annualDollarSaving || 0), 0)} 元${perCaseCost != null ? `；現行每案處理成本約 $${fmtN(Math.round(perCaseCost), 0)}` : ''})`
       : '';
     lines.push(`• FTE：${tot.validRows ? `${fmtN(tot.totalFte, 2)} FTE` : '—'}${fteCostNote}`);
 
     if (isOcrCase) {
       if (ocrCost.hasData) {
-        lines.push(`• OCR 辨識參考成本：約 $${fmtN(Math.round(ocrCost.yearly), 0)} 元／年（每月約 $${fmtN(Math.round(ocrCost.monthly), 0)} 元，僅供參考；以單面頁數計價，實際每頁辨識成本需驗測後確認）`);
+        lines.push(`• OCR 辨識參考成本：約 $${fmtN(Math.round(ocrCost.yearly), 0)} 元／年(每月約 $${fmtN(Math.round(ocrCost.monthly), 0)} 元，僅供參考；以單面頁數計價，實際每頁辨識成本需驗測後確認)`);
       } else {
-        lines.push(`• OCR 辨識參考成本：待填寫每份平均單面頁數與參考單價（一般印刷體 1 元/單面頁、少量手寫/複雜表格 3 元/單面頁，僅供參考，實際每頁辨識成本需驗測後確認）`);
+        lines.push(`• OCR 辨識參考成本：待填寫每份平均單面頁數與參考單價(一般印刷體 1 元/單面頁、少量手寫/複雜表格 3 元/單面頁，僅供參考，實際每頁辨識成本需驗測後確認)`);
       }
       lines.push(`• 系統 API 串接費用：${ocrApiCostSummaryText()}`);
     }
@@ -398,7 +398,7 @@
   function fteImpactText(fte) {
     if (fte > 0) return `節省 ${fmtN(fte, 2)} FTE`;
     if (fte < 0) return `增加 ${fmtN(Math.abs(fte), 2)} FTE`;
-    return '工時無增減（0 FTE）';
+    return '工時無增減(0 FTE)';
   }
 
   function fteStatusInfo(fte) {
@@ -412,14 +412,14 @@
     if (fte < 0) {
       return {
         cls: 'neg',
-        tip: '工時增加（負值）',
-        alert: '<div class="notice warn" style="margin:8px 0;font-size:13px">⚠ <b>提醒</b>：目前計算之年度 FTE 差額為負值（預計耗時多於現行），代表導入後人工工時不減反增。若此專案是為了新增人工覆核或風控防線，請於下方「質化效益」欄位中強調風險防範或品質提升等效益。</div>'
+        tip: '工時增加(負值)',
+        alert: '<div class="notice warn" style="margin:8px 0;font-size:13px">⚠ <b>提醒</b>：目前計算之年度 FTE 差額為負值(預計耗時多於現行)，代表導入後人工工時不減反增。若此專案是為了新增人工覆核或風控防線，請於下方「質化效益」欄位中強調風險防範或品質提升等效益。</div>'
       };
     }
     return {
       cls: 'zero',
-      tip: '工時持平（0 FTE）',
-      alert: '<div class="notice info" style="margin:8px 0;font-size:13px"><b>提醒</b>：目前計算之年度 FTE 為 0（現行與預計工時相同）。若主要成效為提升正確率、流程加速或降低作業風險，請於下方「質化效益」欄位進一步說明質化價值。</div>'
+      tip: '工時持平(0 FTE)',
+      alert: '<div class="notice info" style="margin:8px 0;font-size:13px"><b>提醒</b>：目前計算之年度 FTE 為 0(現行與預計工時相同)。若主要成效為提升正確率、流程加速或降低作業風險，請於下方「質化效益」欄位進一步說明質化價值。</div>'
     };
   }
 
@@ -436,7 +436,7 @@
     S.users.forEach((u, i) => {
       if (!String(u.unit || '').trim()) missing.push({ index: i, key: 'unit', label: '所屬總處部' });
       if (!String(u.role || '').trim()) missing.push({ index: i, key: 'role', label: '角色名稱' });
-      if (!isStrictPositiveIntStr(u.count, MAX_BENEFIT_PEOPLE)) missing.push({ index: i, key: 'count', label: '正確人數（正整數）' });
+      if (!isStrictPositiveIntStr(u.count, MAX_BENEFIT_PEOPLE)) missing.push({ index: i, key: 'count', label: '正確人數(正整數)' });
       if (!String(u.task || '').trim()) missing.push({ index: i, key: 'task', label: '負責工作職掌' });
     });
     return missing;
@@ -453,7 +453,7 @@
     const input = first && $(`[data-u="${first.index}"][data-uk="${first.key}"]`);
     input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     input?.focus();
-    toast(first ? `請完整填寫第 ${first.index + 1} 筆使用者的${first.label}（已紅框標記）` : '請新增使用者角色與工作職掌');
+    toast(first ? `請完整填寫第 ${first.index + 1} 筆使用者的${first.label}(已紅框標記)` : '請新增使用者角色與工作職掌');
     return false;
   }
 
@@ -598,8 +598,8 @@
       toast(overflowOrRangeErr
         ? '效益或成本欄位數值不合法：人數／件數／現行耗時須大於 0，AI 後耗時與 API 費用可填 0 但不得為負數，請修正紅框項目'
         : (requireQuant
-            ? 'OCR 案件之量化效益（省下的時間）與已選預估金額為必填欄位，請補齊紅框標記項目'
-            : '紅框標記之效益評估欄位尚未填妥，請補齊資料（若為純質化效益，請於下方「質化效益」欄位詳細填寫）'));
+            ? 'OCR 案件之量化效益(省下的時間)與已選預估金額為必填欄位，請補齊紅框標記項目'
+            : '紅框標記之效益評估欄位尚未填妥，請補齊資料(若為純質化效益，請於下方「質化效益」欄位詳細填寫)'));
       return false;
     }
     return true;
@@ -634,7 +634,7 @@
       return {
         state: 'non_ocr',
         cls: okNonOcr ? 'st bad' : 'st warn',
-        text: okNonOcr ? '↗ 另案評估（非文件辨識）' : '↗ 另案評估（待補名稱／修正數值）',
+        text: okNonOcr ? '↗ 另案評估(非文件辨識)' : '↗ 另案評估(待補名稱／修正數值)',
         isComplete: okNonOcr
       };
     }
@@ -653,7 +653,7 @@
       return {
         state: 'unqualified',
         cls: 'st bad',
-        text: '↗ 另案評估（大量手寫）',
+        text: '↗ 另案評估(大量手寫)',
         isComplete: hasName && isStrictPositiveIntStr(volStr, MAX_OCR_DOC_VOL) && ['低', '中', '高'].includes(doc.complexity) && avgPagesValid && targetFieldsValid
       };
     }
@@ -666,7 +666,7 @@
     if (allValid) {
       return { state: 'ready', cls: 'st ok', text: '✓ 技術符合・已填妥', isComplete: true };
     }
-    return { state: 'tech_pass_pending', cls: 'st ok', text: '✓ 技術符合（待補串接／明細）', isComplete: false };
+    return { state: 'tech_pass_pending', cls: 'st ok', text: '✓ 技術符合(待補串接／明細)', isComplete: false };
   }
 
   function expandOcrCardForValidation(i, listKind = 'doc') {
@@ -794,7 +794,7 @@
       }
     });
 
-    // 2. 檢核 ❹ 文件傳遞路徑與系統串接（針對技術符合之文件）
+    // 2. 檢核 ❹ 文件傳遞路徑與系統串接(針對技術符合之文件)
     const qualifiedIndices = [];
     (S.ocr.docs || []).forEach((d, idx) => { if (docPass(d)) qualifiedIndices.push(idx); });
     if (qualifiedIndices.length > 0) {
@@ -834,17 +834,17 @@
       first.scrollIntoView({ behavior: 'smooth', block: 'center' });
       first.focus?.();
       toast(customErr || (hasNumericErr
-        ? '紅框標記之每月件數或平均頁數須為大於 0 的正整數（不可填小數、0 或負數），請修正後再繼續'
+        ? '紅框標記之每月件數或平均頁數須為大於 0 的正整數(不可填小數、0 或負數)，請修正後再繼續'
         : '紅框標記之辨識文件快篩或輸入與輸出必填欄位尚未填妥，請補齊資料'));
       return false;
     }
     return true;
   }
 
-  /* ================= 單一來源共用驗證（供大綱／頁尾／看板／下一步共用） ================= */
+  /* ================= 單一來源共用驗證(供大綱／頁尾／看板／下一步共用) ================= */
   function validateProjectNameValue(raw) {
     const pName = String(raw || '').trim();
-    if (!pName) return { ok: false, code: 'empty', message: '專案名稱（2～15 字）', len: 0 };
+    if (!pName) return { ok: false, code: 'empty', message: '專案名稱(2～15 字)', len: 0 };
     if (pName.length < 2) return { ok: false, code: 'too_short', message: '專案名稱至少需 2 個字', len: pName.length };
     if (pName.length > 15) return { ok: false, code: 'too_long', message: '專案名稱超過 15 字', len: pName.length };
     return { ok: true, code: 'ok', message: '', len: pName.length };
@@ -948,7 +948,7 @@
         expandCardOf(firstNameInput);
         if (!first) {
           first = firstNameInput;
-          firstReason = `「${it.name}」請至少填寫 1 個欲辨識欄位名稱（例如：日期、金額、統編）`;
+          firstReason = `「${it.name}」請至少填寫 1 個欲辨識欄位名稱(例如：日期、金額、統編)`;
         }
       }
     });
@@ -994,13 +994,13 @@
       const prevFteIn = $('[data-ocr-field="previousFte"]');
       prevFteIn?.classList.add('invalid');
       first = first || prevFteIn;
-      customErrMsg = customErrMsg || '前案效益 FTE 必須為 0 以上的合理數字（不可填負數或極端數值），或留白不填';
+      customErrMsg = customErrMsg || '前案效益 FTE 必須為 0 以上的合理數字(不可填負數或極端數值)，或留白不填';
     }
     if (S.ocr.apiCostStatus === 'amount' && !isFiniteNonNeg(S.ocr.apiCostAmount, MAX_API_COST)) {
       const apiAmtIn = $('#ocrExpansionFields [data-ocr-field="apiCostAmount"]');
       apiAmtIn?.classList.add('invalid');
       first = first || apiAmtIn;
-      customErrMsg = customErrMsg || '請填寫正確的系統 API 串接預估金額（0 以上的合理數值），或改選「待評估」';
+      customErrMsg = customErrMsg || '請填寫正確的系統 API 串接預估金額(0 以上的合理數值)，或改選「待評估」';
     }
     S.ocr.previousDocuments.forEach((doc, i) => {
       const nameIn = $(`#ocr-previous-doc-${i}`);
@@ -1113,7 +1113,7 @@
     } else if (S.choices.kmUserScope === 'dept') {
       ids = new Set(['dept_private', 'bank_docs', 'eip_docs', 'external_web', ...selected]);
     } else if (S.choices.kmUserScope === 'all') {
-      // 支援全行工具內含混合權限（部分處部內部限閱資料），由文件清單確認可閱對象
+      // 支援全行工具內含混合權限(部分處部內部限閱資料)，由文件清單確認可閱對象
       ids = new Set(['bank_docs', 'eip_docs', 'dept_private', 'external_web', ...selected]);
     } else {
       ids = new Set([...selected, 'external_web']);
@@ -1217,7 +1217,7 @@
       const sAiHelp = (s.aiHelp || '').trim();
       if (sName || (s.action || '').trim() || (s.pain || '').trim() || sAiHelp) hasAnyWhat = true;
       if (s.stage === 'tobe_only') {
-        if (!sName && !sAiHelp) whatMissing.push(`步驟 ${code}（AI 後新增）之「新增作業內容」`);
+        if (!sName && !sAiHelp) whatMissing.push(`步驟 ${code}(AI 後新增)之「新增作業內容」`);
       } else if (!sName) {
         whatMissing.push(`步驟 ${code} 之「步驟名稱」`);
       }
@@ -1238,7 +1238,7 @@
         if (aiHelp || manual) hasAnyTobe = true;
         const displayCode = String(code || '').startsWith('2.') ? code : `2.${code}`;
         if (!aiHelp || aiHelp.length < 2) {
-          tobeMissing.push(`步驟 ${displayCode}（${s.name || '未命名'}）之「希望 AI 如何協助」`);
+          tobeMissing.push(`步驟 ${displayCode}(${s.name || '未命名'})之「希望 AI 如何協助」`);
         }
       });
     }
@@ -1332,7 +1332,7 @@
       }
     });
 
-    // 2. 特殊動態表格或區塊（若可見）
+    // 2. 特殊動態表格或區塊(若可見)
     // 使用者表格
     const userInputs = $$('.users-table input[data-u][data-uk]', view).filter(inp => !inp.closest('[hidden]'));
     userInputs.forEach(inp => {
@@ -1358,7 +1358,7 @@
       });
     }
 
-    // 系統與個資資源表格（若可見）
+    // 系統與個資資源表格(若可見)
     const sysSection = $('[data-resource-section="system"]', view);
     if (sysSection && !sysSection.hidden) {
       const sysInputs = $$('input[data-resource="system"], select[data-resource="system"]', sysSection);
@@ -1384,7 +1384,7 @@
       });
     }
 
-    // 檢查非必填欄位的 is-filled 狀態（也為選填欄位加上淡綠色填妥狀態）
+    // 檢查非必填欄位的 is-filled 狀態(也為選填欄位加上淡綠色填妥狀態)
     const optInputs = $$('.field:not(:has(.req)) input:not([type="hidden"]), .field:not(:has(.req)) textarea, .field:not(:has(.req)) select', view);
     optInputs.forEach(inp => {
       inp.classList.toggle('is-filled', !!(inp.value && inp.value.trim().length > 0));

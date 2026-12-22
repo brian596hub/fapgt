@@ -1,5 +1,5 @@
 /*
- * 多案件草稿匣模組（純本機 localStorage 管理，100% 向下相容舊版單檔儲存）
+ * 多案件草稿匣模組(純本機 localStorage 管理，100% 向下相容舊版單檔儲存)
  */
 (function () {
   const CORE = window.FAPGT_CORE;
@@ -197,7 +197,7 @@
     const src = idx.items.find(it => it.id === sourceId);
     if (!src) return;
     const data = readDraftData(sourceId) || CORE.blankState();
-    const copyName = `${src.customTitle || src.title}（副本）`;
+    const copyName = `${src.customTitle || src.title}(副本)`;
     createDraft(data, copyName);
   }
 
@@ -205,7 +205,7 @@
     const idx = ensureActiveDraft();
     const item = idx.items.find(it => it.id === targetId);
     if (!item) return;
-    const next = prompt('請輸入新的草稿備忘名稱（留空則自動使用專案名稱）：', item.customTitle || item.title);
+    const next = prompt('請輸入新的草稿備忘名稱(留空則自動使用專案名稱)：', item.customTitle || item.title);
     if (next === null) return;
     item.customTitle = next.trim();
     if (item.customTitle) {
@@ -275,7 +275,7 @@
               </div>
               <div class="draft-item-meta">
                 <span>情境：${CORE.esc(it.scenario || '尚未分流')}</span>
-                <span>進度：${CORE.esc(it.stepLabel || '尚未開始')}（${Number(it.progressPct) || 0}%）</span>
+                <span>進度：${CORE.esc(it.stepLabel || '尚未開始')}(${Number(it.progressPct) || 0}%)</span>
               </div>
               <div class="draft-progress-bar"><div class="draft-progress-fill" style="width:${Math.min(100, Math.max(0, Number(it.progressPct) || 0))}%"></div></div>
               <div class="draft-item-actions">

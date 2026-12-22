@@ -1,5 +1,5 @@
 /*
- * 經典案例唯讀成品預覽與安全對照模式（v5.0：絕不覆寫使用者原本的正式草稿）
+ * 經典案例唯讀成品預覽與安全對照模式(v5.0：絕不覆寫使用者原本的正式草稿)
  */
 (function () {
   const CORE = window.FAPGT_CORE;
@@ -29,7 +29,7 @@
       });
       view.querySelectorAll('button, [role="checkbox"], [data-opt]').forEach(el => {
         const act = el.dataset?.act || '';
-        const keepActs = ['home', 'back', 'next', 'copy-page-id', 'v3-scroll-to', 'pptx-preview-draft', 'pptx-blank-template', 'download-pptx', 'download-bundle', 'print', 'toggle-w-stage', 'toggle-all-w-stages', 'toggle-sec-collapse', 'toggle-all-sec', 'open-flow-inspector'];
+        const keepActs = ['home', 'back', 'next', 'copy-page-id', 'v3-scroll-to', 'v5-jump-missing', 'pptx-preview-draft', 'pptx-blank-template', 'download-pptx', 'download-bundle', 'print', 'toggle-w-stage', 'toggle-all-w-stages', 'toggle-sec-collapse', 'toggle-all-sec', 'open-flow-inspector'];
         if (keepActs.includes(act) || el.closest('.result-actions') || el.classList.contains('v5-top-home-btn')) return;
         if (el.tagName === 'BUTTON') {
           el.setAttribute('data-demo-was-disabled', el.disabled ? '1' : '0');
@@ -50,7 +50,7 @@
     const rolesText = users.map(u => {
       const r = (u.role || '').trim();
       const c = Number(u.count) || 0;
-      return r ? (c > 0 ? `${r}（${c}人）` : r) : '';
+      return r ? (c > 0 ? `${r}(${c}人)` : r) : '';
     }).filter(Boolean).join('、') || '作業人員';
 
     const highlights = [];
@@ -58,12 +58,12 @@
       raw.ocr.docs.slice(0, 4).forEach(d => {
         const rawVol = d.volume || d.vol;
         const vol = rawVol ? `約 ${Number(rawVol) || 0} 份／月` : '';
-        highlights.push(`${d.name || '待辨識文件'}${vol ? `（${vol}）` : ''}`);
+        highlights.push(`${d.name || '待辨識文件'}${vol ? `(${vol})` : ''}`);
       });
     } else if (Array.isArray(raw.kmDocuments) && raw.kmDocuments.length) {
       raw.kmDocuments.slice(0, 4).forEach(d => {
         const cnt = d.count ? `約 ${Number(d.count) || 0} 份` : '';
-        highlights.push(`${d.name || '檢索文件'}${cnt ? `（${cnt}）` : ''}`);
+        highlights.push(`${d.name || '檢索文件'}${cnt ? `(${cnt})` : ''}`);
       });
     } else if (Array.isArray(raw.workflowSteps) && raw.workflowSteps.length) {
       raw.workflowSteps.slice(0, 4).forEach((st, idx) => {
@@ -87,7 +87,7 @@
         const savedMin = Math.max(0, Number(b.currentMinutes) - (Number(b.futureMinutes) || 0));
         const annualHrs = (Number(b.totalVolume) * savedMin / 60) * periodMult;
         const fteTxt = fmtFte(annualHrs);
-        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${periodTxt}約 ${Number(b.totalVolume).toLocaleString('en-US')} 件，單件耗時由 ${Number(b.currentMinutes)} 分鐘縮短至 ${Number(b.futureMinutes) || 0} 分鐘（單件節省 ${savedMin} 分鐘${fteTxt ? `，${fteTxt}` : ''}）。`;
+        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${periodTxt}約 ${Number(b.totalVolume).toLocaleString('en-US')} 件，單件耗時由 ${Number(b.currentMinutes)} 分鐘縮短至 ${Number(b.futureMinutes) || 0} 分鐘(單件節省 ${savedMin} 分鐘${fteTxt ? `，${fteTxt}` : ''})。`;
       } else if (mode === 'per_person' && Number(b.peopleCount) > 0 && Number(b.currentMinutes) > 0) {
         const unitTxt = b.frequencyUnit === 'day' ? '每日' : (b.frequencyUnit === 'year' ? '每年' : '每月');
         const freqMult = b.frequencyUnit === 'day' ? 21 : (b.frequencyUnit === 'year' ? (1 / 12) : 1);
@@ -95,19 +95,19 @@
         const savedMin = Math.max(0, Number(b.currentMinutes) - (Number(b.futureMinutes) || 0));
         const annualHrs = (monthlyCnt * savedMin / 60) * 12;
         const fteTxt = fmtFte(annualHrs);
-        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}${Number(b.peopleCount)} 人、每人${unitTxt} ${Number(b.frequencyCount) || 1} 次（每月約 ${monthlyCnt.toLocaleString('en-US')} 次），單次耗時由 ${Number(b.currentMinutes)} 分鐘縮短至 ${Number(b.futureMinutes) || 0} 分鐘${fteTxt ? `（${fteTxt}）` : ''}。`;
+        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}${Number(b.peopleCount)} 人、每人${unitTxt} ${Number(b.frequencyCount) || 1} 次(每月約 ${monthlyCnt.toLocaleString('en-US')} 次)，單次耗時由 ${Number(b.currentMinutes)} 分鐘縮短至 ${Number(b.futureMinutes) || 0} 分鐘${fteTxt ? `(${fteTxt})` : ''}。`;
       } else if (mode === 'overall' && Number(b.currentHours) > 0) {
         const periodTxt = b.overallPeriod === 'year' ? '年' : '月';
         const periodMult = b.overallPeriod === 'year' ? 1 : 12;
         const savedHrs = Math.max(0, Number(b.currentHours) - (Number(b.futureHours) || 0));
         const fteTxt = fmtFte(savedHrs * periodMult);
-        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${periodTxt}整體工時由 ${Number(b.currentHours)} 小時縮短至 ${Number(b.futureHours) || 0} 小時${fteTxt ? `（${fteTxt}）` : ''}。`;
+        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${periodTxt}整體工時由 ${Number(b.currentHours)} 小時縮短至 ${Number(b.futureHours) || 0} 小時${fteTxt ? `(${fteTxt})` : ''}。`;
       } else if (mode === 'overall_pct' && Number(b.currentHours) > 0 && Number(b.savingPct) > 0) {
         const periodTxt = b.overallPeriod === 'year' ? '年' : '月';
         const periodMult = b.overallPeriod === 'year' ? 1 : 12;
         const savedHrs = Number(b.currentHours) * (Number(b.savingPct) / 100);
         const fteTxt = fmtFte(savedHrs * periodMult);
-        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${periodTxt}現行 ${Number(b.currentHours)} 小時，預估可節省約 ${Number(b.savingPct)}%${fteTxt ? `（${fteTxt}）` : ''}。`;
+        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${periodTxt}現行 ${Number(b.currentHours)} 小時，預估可節省約 ${Number(b.savingPct)}%${fteTxt ? `(${fteTxt})` : ''}。`;
       }
     } else if (users.length) {
       const first = users[0];
@@ -183,7 +183,7 @@
 
         <div class="v5-showcase-modal-actions">
           <button type="button" class="btn btn-primary" data-showcase-download="${CORE.esc(currentKey)}">⬇ 一鍵下載此範例 PPT</button>
-          <button type="button" class="btn btn-secondary" data-showcase-inspect="${CORE.esc(currentKey)}">查看唯讀填寫對照（不可修改）</button>
+          <button type="button" class="btn btn-secondary" data-showcase-inspect="${CORE.esc(currentKey)}">查看唯讀填寫對照(不可修改)</button>
         </div>
       </div>
     `;
@@ -263,13 +263,13 @@
     const title = preset?.showcase?.title || preset?.label || '範例案件';
     banner.innerHTML = `
       <div class="demo-banner-left">
-        <span>正在瀏覽「<strong>${CORE.esc(title)}</strong>」— 此畫面已鎖定為<strong>唯讀（不可修改）</strong>，不會影響您原本的正式草稿。</span>
+        <span>正在瀏覽「<strong>${CORE.esc(title)}</strong>」— 此畫面已鎖定為<strong>唯讀(不可修改)</strong>，不會影響您原本的正式草稿。</span>
       </div>
       <div class="demo-banner-actions">
         <span class="demo-banner-badge">唯讀範例對照</span>
         <button type="button" class="btn-demo-jump" data-demo-act="goto-edit">看填寫對照</button>
         <button type="button" class="btn-demo-jump" data-demo-act="goto-result">看成果與下載頁</button>
-        <button type="button" class="btn-demo-exit" data-demo-act="exit">✕ 結束預覽（還原我的草稿）</button>
+        <button type="button" class="btn-demo-exit" data-demo-act="exit">✕ 結束預覽(還原我的草稿)</button>
       </div>
     `;
     banner.hidden = false;
@@ -334,7 +334,7 @@
     btn.type = 'button';
     btn.id = 'btnOpenShowcase';
     btn.className = 'v5-showcase-entry-btn';
-    btn.innerHTML = `<span>👀 先看完成後長什麼樣子？（${items.length} 個範例預覽）</span>`;
+    btn.innerHTML = `<span>👀 先看完成後長什麼樣子？(${items.length} 個範例預覽)</span>`;
     btn.addEventListener('click', () => openModal());
     host.appendChild(btn);
   }

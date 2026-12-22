@@ -154,7 +154,7 @@
       if (valid.length) {
         normalized.targetFields = valid.map(f => normalizeOcrField({
           name: f.change === '修改' && f.newName ? f.newName : f.name,
-          notes: f.change ? `（${f.change}）` : ''
+          notes: f.change ? `(${f.change})` : ''
         }));
       } else {
         normalized.targetFields = [blankOcrField()];
@@ -173,7 +173,7 @@
       if (valid.length) {
         normalized.targetFields = valid.map(f => normalizeOcrField({
           name: f.change === '修改' && f.newName ? f.newName : f.name,
-          notes: f.change && f.change !== '保留' ? `（${f.change}）` : ''
+          notes: f.change && f.change !== '保留' ? `(${f.change})` : ''
         }));
       }
     }
@@ -868,7 +868,7 @@
           }
         });
         const bNames = bParts.join(' → ');
-        return `${lbl}${bNames ? `：${bNames}` : ''}${p.endsFlow ? '（結束）' : ''}`;
+        return `${lbl}${bNames ? `：${bNames}` : ''}${p.endsFlow ? '(結束)' : ''}`;
       });
       return `【${cond}：${pathStrs.join(sep)}】`;
     };
@@ -878,7 +878,7 @@
     (steps || []).forEach((s) => {
       const name = (s.name || '').trim();
       if (name) {
-        const tag = s.stage === 'tobe_only' ? '（AI後新增）' : (s.stage === 'asis_only' ? '（AI後省略）' : '');
+        const tag = s.stage === 'tobe_only' ? '(AI後新增)' : (s.stage === 'asis_only' ? '(AI後省略)' : '');
         parts.push(name + tag);
       }
       if (branchOn && s.branch && Array.isArray(s.branch.paths) && s.branch.paths.length) {
@@ -901,7 +901,7 @@
         if (s.roleCustom && s.roleCustom.trim() && !rList.includes(s.roleCustom.trim())) {
           rList.push(s.roleCustom.trim());
         }
-        const rStr = rList.length ? `（執行：${rList.join('、')}）` : '';
+        const rStr = rList.length ? `(執行：${rList.join('、')})` : '';
         const prefix = isBranch ? `  ↳ ${code}. [${branchCondition ? branchCondition + ' → ' : ''}${branchLabel}] ` : `${code}. `;
         const parts = [
           `${prefix}【${s.name || '步驟 ' + code}】${rStr}`,
@@ -918,7 +918,7 @@
       .map(({ step: s, code }) => {
         const pNum = painMap.byStep.get(s);
         const label = pNum ? `痛點 ${pNum}` : `步驟 ${code}`;
-        return `${label}（${s.name || '未命名'}）：${s.pain.trim()}`;
+        return `${label}(${s.name || '未命名'})：${s.pain.trim()}`;
       })
       .join('\n');
 
@@ -937,7 +937,7 @@
     const nonBlank = flat.filter(({ step: s }) => s.frequency && s.frequency.trim());
     if (nonBlank.length) {
       targetState.situations = nonBlank.map(({ step: s, code }) => ({
-        situation: `步驟 ${code}：${s.name || '現行作業'}${s.action ? `（${s.action}）` : ''}`,
+        situation: `步驟 ${code}：${s.name || '現行作業'}${s.action ? `(${s.action})` : ''}`,
         frequency: s.frequency
       }));
     }
@@ -949,7 +949,7 @@
     const el = $('#v5AutosaveHint');
     if (!el) return;
     if (demoMode) {
-      el.textContent = '唯讀預覽（不覆寫草稿）';
+      el.textContent = '唯讀預覽(不覆寫草稿)';
       return;
     }
     if (S && S.updatedAt) {
@@ -1020,6 +1020,14 @@
       if (btn) btn.textContent = '收合';
       const studio = sec.closest?.('.v3-section-studio');
       studio?.querySelectorAll('.is-panel-collapsed').forEach(p => p.classList.remove('is-panel-collapsed'));
+    }
+    const ocrCard = targetEl.classList?.contains('ocr-doc-card')
+      ? targetEl
+      : targetEl.closest?.('.ocr-doc-card');
+    if (ocrCard && ocrCard.classList.contains('is-collapsed')) {
+      const toggle = ocrCard.querySelector('[data-act="toggle-ocr-verify-card"], [data-act="toggle-ocr-card"], [data-act="toggle-doc-card"], .ocr-doc-toggle');
+      if (toggle) toggle.click();
+      else ocrCard.classList.remove('is-collapsed');
     }
     const det = targetEl.tagName === 'DETAILS' ? targetEl : targetEl.closest?.('details');
     if (det && !det.open) det.open = true;
@@ -1198,7 +1206,7 @@
           } else if (chosenOpts.length > 1) {
             d.scenario = chosenOpts.map(o => o.set?.scenario || o.label).join(' ＋ ');
             d.scenarioCode = d.scenarioCodes[0] || '09';
-            d.route = 'PoC 驗測（複合型需求）';
+            d.route = 'PoC 驗測(複合型需求)';
             d.isMultiScenario = true;
           }
         } else {
@@ -1217,7 +1225,7 @@
       const docType = S.choices.kmDocType;
       const platform = S.choices.kmPlatform;
       if (!isDept && docType === 'faq_excel' && platform === 'fubon_teams') {
-        d.kmType = '公開 FAQ（富幫手）'; d.fastTrack = 'faq'; d.route = '請洽資訊總部 IT 詢問富幫手使用方式';
+        d.kmType = '公開 FAQ(富幫手)'; d.fastTrack = 'faq'; d.route = '請洽資訊總部 IT 詢問富幫手使用方式';
       } else {
         d.kmType = isDept ? 'KM2.0 專用型需求評估' : 'KM2.0 通用型需求評估';
         d.fastTrack = 'km2';
@@ -1258,7 +1266,7 @@
     window.FAPGT_INTEGRATIONS?.trackPage?.(pageId || 'HOME');
     updateAutosaveHint();
     const topHomeBtn = node
-      ? `<button class="btn-ghost v5-top-home-btn" data-act="home" type="button" title="回到首頁（目前填寫進度會自動保留）">🏠 回首頁</button>`
+      ? `<button class="btn-ghost v5-top-home-btn" data-act="home" type="button" title="回到首頁(目前填寫進度會自動保留)">🏠 回首頁</button>`
       : '';
     const badgeHtml = topHomeBtn
       ? `<div class="v5-top-right-tools">${topHomeBtn}</div>`
@@ -1350,7 +1358,7 @@
     $('[data-act="km-submit"]', view)?.addEventListener('click', e => {
       const act = e.currentTarget.dataset.target;
       if (act === 'go_out_faq') {
-        S.choices.kmType = '公開 FAQ（富幫手）';
+        S.choices.kmType = '公開 FAQ(富幫手)';
         S.form.fastTrack = 'faq';
         S.form.route = '請洽資訊總部 IT 詢問富幫手使用方式';
         go('out_faq');
@@ -1369,7 +1377,7 @@
         else if (p === 'unsure_suggest') S.form.kmInterface = '待智金處建議合適入口';
         else if (p === 'other') {
           const customName = (S.form.kmPlatformOther || '').trim();
-          S.form.kmInterface = customName ? `其他（${customName}）` : '其他（自行輸入）';
+          S.form.kmInterface = customName ? `其他(${customName})` : '其他(自行輸入)';
           S.form.kmInterfaceOther = customName;
         }
 
@@ -1418,7 +1426,7 @@
     // 介面選擇切換「其他」輸入框
     $$('input[name="kmInterface"]', view).forEach(el => el.addEventListener('change', () => {
       const wrap = $('#kmInterfaceOtherWrap', view);
-      if (wrap) wrap.hidden = el.value !== '其他（自行輸入）';
+      if (wrap) wrap.hidden = !String(el.value || '').startsWith('其他');
     }));
     $('[data-k="kmInterfaceOther"]', view)?.addEventListener('input', e => {
       S.form.kmInterfaceOther = e.target.value;
@@ -1467,7 +1475,7 @@
         if (e.target && e.target.dataset?.uk === 'role') {
           const rIdx = e.target.dataset.u;
           const titleEl = root.querySelector(`[data-role-title-idx="${rIdx}"]`);
-          if (titleEl) titleEl.textContent = e.target.value.trim() || `角色 ${Number(rIdx) + 1}（待填寫）`;
+          if (titleEl) titleEl.textContent = e.target.value.trim() || `角色 ${Number(rIdx) + 1}(待填寫)`;
         }
       });
     }
@@ -1666,7 +1674,7 @@
       if (!S.form.useSameUnit) missing.push({ label: '使用單位選項', selector: '#v5-start-unit' });
       else if (S.form.useSameUnit === 'no') {
         const badIdx = (S.form.useUnits || []).findIndex(u => !(u.division || '').trim() || !(u.dept || '').trim() || !(u.testerName || '').trim());
-        if (badIdx >= 0) missing.push({ label: `使用單位 #${badIdx + 1}（含驗測人員類別）`, selector: `[data-use-unit="${badIdx}"]` });
+        if (badIdx >= 0) missing.push({ label: `使用單位 #${badIdx + 1}(含驗測人員類別)`, selector: `[data-use-unit="${badIdx}"]` });
       }
       return missing;
     }
@@ -1749,7 +1757,7 @@
         const allNonOcr = docs.length > 0 && docs.every(d => d.isOcr === '否');
         if (!allNonOcr) {
           if (eOcr.ocrDocs.length > 0 && eOcr.qualifiedCount === 0) {
-            missing.push({ label: '尚無技術符合文件（需改善或改填一般案）', selector: '#v3-ocr-summary-sec' });
+            missing.push({ label: '尚無技術符合文件(需改善或改填一般案)', selector: '#v3-ocr-summary-sec' });
           }
           if (eOcr.qualifiedCount > 0 && eOcr.techPassPendingCount > 0) missing.push({ label: '辨識文件輸入與輸出', selector: '#v3-ocr-flows' });
           if (userRowsMissing().length > 0 || totOcr.validRows === 0 || apiBad) {
@@ -1776,7 +1784,7 @@
       slot.innerHTML = `<span class="v5-nav-text-status is-ok">✓ 本頁已填妥</span>`;
     } else {
       const first = missing[0];
-      slot.innerHTML = `<span class="v5-nav-text-status is-warn">尚缺 <strong>${missing.length}</strong> 項必填（${esc(first.label)}）</span><button type="button" class="v5-nav-jump-link" data-act="v5-jump-missing" data-selector="${esc(first.selector || '')}" data-flow-sec="${esc(first.flowSec || '')}" title="點擊直接前往第一個待補欄位">帶我去填 →</button>`;
+      slot.innerHTML = `<span class="v5-nav-text-status is-warn">尚缺 <strong>${missing.length}</strong> 項必填(${esc(first.label)})</span><button type="button" class="v5-nav-jump-link" data-act="v5-jump-missing" data-selector="${esc(first.selector || '')}" data-flow-sec="${esc(first.flowSec || '')}" title="點擊直接前往第一個待補欄位">帶我去填 →</button>`;
     }
   }
 
@@ -1883,7 +1891,7 @@
       editButton.type = 'button';
       editButton.className = 'copy-button-edit';
       editButton.textContent = '✎';
-      editButton.title = `編輯按鈕文案（${copyCode}）`;
+      editButton.title = `編輯按鈕文案(${copyCode})`;
       editButton.setAttribute('aria-label', `編輯按鈕文案：${target.textContent}`);
       editButton.addEventListener('click', event => {
         event.preventDefault();
@@ -2024,7 +2032,7 @@
     const scopeHint = V5_PAGE_SCOPE_HINTS[curId] || '';
     const stageName = F.stages[node.stage] || F.stages[F.stages.length - 1] || '';
     const combinedNote = scopeHint
-      ? `${scopeHint}${showReqNote ? '。（除標示「選填」外皆為必填）' : ''}`
+      ? `${scopeHint}${showReqNote ? '。(除標示「選填」外皆為必填)' : ''}`
       : (showReqNote ? '除標示「選填」外，其餘欄位皆為必填。' : '');
     return `<div class="eyebrow">${esc(eyebrow || ('STEP ' + visibleStep(node) + '｜' + stageName))}</div>
       <h2 class="view-title">${esc(node.title)}</h2>
@@ -2201,7 +2209,7 @@
             const sumEl = $('#sysExtCostSummary', view);
             if (sumEl) {
               sumEl.hidden = !(extTotal > 0);
-              sumEl.innerHTML = `外部廠商開發費用合計：<strong>$${fmtN(Math.round(extTotal), 0)} 元</strong>（將自動計入效益說明與簡報）`;
+              sumEl.innerHTML = `外部廠商開發費用合計：<strong>$${fmtN(Math.round(extTotal), 0)} 元</strong>(將自動計入效益說明與簡報)`;
             }
           }
         }
@@ -2479,7 +2487,7 @@
     if (counter) {
       const len = pName.trim().length;
       counter.className = 'char-counter' + ((len > 15 || len === 1) ? ' over' : (len >= 13 ? ' warn' : ''));
-      const suffix = len > 15 ? '（超過 15 字將無法繼續）' : (len === 1 ? '（至少需 2 個字）' : '');
+      const suffix = len > 15 ? '(超過 15 字將無法繼續)' : (len === 1 ? '(至少需 2 個字)' : '');
       counter.textContent = `${pName.length} / 15 字${suffix}`;
     }
     const dupEl = $('#pNameDupCheck');
@@ -2515,7 +2523,7 @@
                   const customInput = $('.workflow-role-custom-input', selector);
                   const customVal = customInput ? customInput.value : '';
                   selector.innerHTML = availableRolePillsHtml(S.workflowSteps[sIdx], sIdx) +
-                    `<input type="text" class="workflow-role-custom-input" data-step-idx="${sIdx}" data-step-field="roleCustom" value="${esc(customVal)}" placeholder="手動補充其他人員／協辦角色（例：外部廠商、跨部門經辦）">`;
+                    `<input type="text" class="workflow-role-custom-input" data-step-idx="${sIdx}" data-step-field="roleCustom" value="${esc(customVal)}" placeholder="手動補充其他人員／協辦角色(例：外部廠商、跨部門經辦)">`;
                   $$('[data-act="toggle-step-role"]', selector).forEach(pill => pill.addEventListener('click', (ev) => {
                     ev.preventDefault();
                     const role = pill.dataset.role;
@@ -2577,7 +2585,7 @@
       const isDone = Boolean(r && r.savedMonthly > 0);
       if (cell) {
         const rowFte = r ? (r.savedMonthly * 12) / F.meta.fteBase : 0;
-        cell.textContent = r ? `月省 ${fmtN(r.savedMonthly)}h（約 ${fmtN(rowFte, 2)} FTE）` : '填完自動試算';
+        cell.textContent = r ? `月省 ${fmtN(r.savedMonthly)}h(約 ${fmtN(rowFte, 2)} FTE)` : '填完自動試算';
       }
       if (card) {
         card.classList.toggle('is-done', isDone);
@@ -2762,11 +2770,11 @@
           <div class="flow-insert-menu-sep"></div>
           <button type="button" class="flow-insert-menu-item" data-pop-act="branch-decision">
             <span class="fim-ico">◇</span>
-            <span>${isSubBranch ? '加入子分支（依條件走一條）' : '加入分支（依條件走一條）'}</span>
+            <span>${isSubBranch ? '加入子分支(依條件走一條)' : '加入分支(依條件走一條)'}</span>
           </button>
           <button type="button" class="flow-insert-menu-item" data-pop-act="branch-parallel">
             <span class="fim-ico">∥</span>
-            <span>${isSubBranch ? '加入子分支（同時進行）' : '加入分支（同時進行）'}</span>
+            <span>${isSubBranch ? '加入子分支(同時進行)' : '加入分支(同時進行)'}</span>
           </button>` : ''}
       `;
       document.body.appendChild(menu);
@@ -3037,7 +3045,7 @@
             updateWorkflowDiagramPreview();
             updateFlowRightPanel();
             updateW();
-            toast(toSkip ? '已改為直接略過（貫穿線）' : '已恢復為可填寫步驟');
+            toast(toSkip ? '已改為直接略過(貫穿線)' : '已恢復為可填寫步驟');
           }
           return;
         }
@@ -3433,7 +3441,7 @@
             updateFlowEditModal();
             updateWorkflowDiagramPreview();
             updateW();
-            toast('已將此軌道改為直接略過（貫穿線）');
+            toast('已將此軌道改為直接略過(貫穿線)');
           }
           return;
         }
@@ -3623,7 +3631,7 @@
           }
           openMailtoDraft({
             to: F.contacts?.[referralContactKey(rid)] || '',
-            subject: `[非AI需求轉介] ${formData.title || routeObj.label}（${formData.unit || '提案單位'}）`,
+            subject: `[非AI需求轉介] ${formData.title || routeObj.label}(${formData.unit || '提案單位'})`,
             body: text
           });
         } else if (a === 'referral-download') {
@@ -4411,7 +4419,7 @@
         const doc = kind === 'doc' ? S.ocr.docs[idx] : (kind === 'expNew' ? S.ocr.newDocuments[idx] : S.ocr.previousDocuments[idx]);
         if (doc) {
           const samples = [
-            { name: '客戶姓名', hasPii: '有', maskedContent: '王○明（遮蔽中間字）', exampleAnswer: '王小明', notes: '僅遮蔽中間一字' },
+            { name: '客戶姓名', hasPii: '有', maskedContent: '王○明(遮蔽中間字)', exampleAnswer: '王小明', notes: '僅遮蔽中間一字' },
             { name: '身分證字號', hasPii: '有', maskedContent: 'A123****89', exampleAnswer: 'A123456789', notes: '遮蔽第 5～8 碼' },
             { name: '申請日期', hasPii: '無', maskedContent: '', exampleAnswer: '2026/12/01', notes: '民國年統一轉西元年' },
             { name: '申貸金額', hasPii: '無', maskedContent: '', exampleAnswer: '1,500,000', notes: '僅取數字不含幣別' }
@@ -4420,7 +4428,7 @@
           doc.targetFields = existing.length ? [...existing, ...samples] : samples;
           save();
           render();
-          toast('已帶入 4 筆常見欄位與個資遮蔽範例（可直接修改或刪除）');
+          toast('已帶入 4 筆常見欄位與個資遮蔽範例(可直接修改或刪除)');
         }
       }
       else if (a === 'add-ocr-field') {
@@ -4441,6 +4449,57 @@
         if (doc?.targetFields) {
           doc.targetFields.splice(fIdx, 1);
           save(); render();
+        }
+      }
+      else if (a === 'batch-paste-ocr-fields') {
+        const kind = el.dataset.docList || el.dataset.fieldKind || 'doc';
+        const idx = Number(el.dataset.docIndex ?? el.dataset.docIdx);
+        const doc = kind === 'doc' ? S.ocr.docs?.[idx] : (kind === 'expNew' ? S.ocr.newDocuments?.[idx] : S.ocr.previousDocuments?.[idx]);
+        if (doc) {
+          const fold = el.closest('.ocr-batch-paste-fold');
+          const ta = fold ? fold.querySelector('textarea[data-batch-paste-input]') : null;
+          const raw = String(ta?.value || '');
+          const lines = raw
+            .split(/\r?\n/)
+            .map(line => line.trim().replace(/^\s*(?:\d+[.、)）]\s*|[-•*・]\s*)/, '').trim())
+            .filter(Boolean);
+          if (!lines.length) {
+            toast('請先於上方文字框貼上欄位名稱(每行一個)');
+            if (ta) ta.focus();
+            return;
+          }
+          const rawExisting = Array.isArray(doc.targetFields) ? doc.targetFields : [];
+          const hasRealRow = rawExisting.some(f =>
+            String(f?.name || '').trim() ||
+            String(f?.maskedContent || '').trim() ||
+            String(f?.exampleAnswer || '').trim() ||
+            String(f?.notes || '').trim()
+          );
+          const kept = hasRealRow ? rawExisting.map(normalizeOcrField) : [];
+          const seenNames = new Set(kept.map(f => String(f.name || '').trim()).filter(Boolean));
+          let addedCount = 0;
+          lines.forEach(name => {
+            if (seenNames.has(name)) return;
+            seenNames.add(name);
+            kept.push(normalizeOcrField({ name }));
+            addedCount++;
+          });
+          if (addedCount === 0) {
+            toast('貼上的欄位名稱皆已存在於清單中，未重複加入');
+            return;
+          }
+          doc.targetFields = kept;
+          if (ta) ta.value = '';
+          save();
+          render();
+          toast(`已批次加入 ${addedCount} 個辨識欄位`);
+        }
+      }
+      else if (a === 'toggle-ocr-tf-extra') {
+        const item = el.closest('.ocr-tf-item');
+        if (item) {
+          const isOpen = item.classList.toggle('is-open');
+          el.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         }
       }
       else if (a === 'del-ocr-layout-img') {
@@ -4470,9 +4529,9 @@
       else if (a === 'proposal-report-mailto') {
         const d = derived();
         const benOut = getNormalizedBenefitSummary(node.kind === 'FAST_OCR');
-        const unitStr = [S.form.division, S.form.dept, S.form.section].filter(Boolean).join(' / ') || '（未填）';
-        const contactStr = [S.form.name, S.form.ext].filter(Boolean).join(' ') || '（未填）';
-        const benStr = benOut.webSummaryText || (S.form.benefit || '（未估算時間數據）');
+        const unitStr = [S.form.division, S.form.dept, S.form.section].filter(Boolean).join(' / ') || '(未填)';
+        const contactStr = [S.form.name, S.form.ext].filter(Boolean).join(' ') || '(未填)';
+        const benStr = benOut.webSummaryText || (S.form.benefit || '(未估算時間數據)');
         const bodyLines = [
           `【AI 提案結果回報】${S.form.projectName || '未命名專案'}`,
           `判斷結論：${node.title || ''}`,
@@ -4481,13 +4540,13 @@
           `聯絡窗口：${contactStr}`,
           `預估效益：${benStr}`,
           '----------------------------------------',
-          `作業流程概要：\n${typeof formatWorkflowSummaryText === 'function' ? formatWorkflowSummaryText() : ((S.workflowSteps || []).filter(x => x.name).map(x => x.name).join(' → ') || S.form.flow || '（見附件簡報）')}`,
+          `作業流程概要：\n${typeof formatWorkflowSummaryText === 'function' ? formatWorkflowSummaryText() : ((S.workflowSteps || []).filter(x => x.name).map(x => x.name).join(' → ') || S.form.flow || '(見附件簡報)')}`,
           '----------------------------------------',
-          '※ 請記得一併夾帶剛下載的提案申請表（.pptx）附件寄出。'
+          '※ 請記得一併夾帶剛下載的提案申請表(.pptx)附件寄出。'
         ];
         openMailtoDraft({
           to: F.contacts?.aiIntake || '',
-          subject: `[AI提案回報] ${S.form.projectName || '未命名專案'}（${S.form.dept || '提案單位'}）`,
+          subject: `[AI提案回報] ${S.form.projectName || '未命名專案'}(${S.form.dept || '提案單位'})`,
           body: bodyLines.join('\n')
         });
       }
@@ -4765,7 +4824,7 @@
         }
         if (dk === 'name') {
           const tEl = $(listKind === 'expNew' ? `#ocr-expnew-doc-title-${docIdx}` : `#ocr-doc-title-${docIdx}`);
-          if (tEl) tEl.textContent = el.value.trim() || '（尚未填寫文件名稱）';
+          if (tEl) tEl.textContent = el.value.trim() || '(尚未填寫文件名稱)';
         } else if (dk === 'volume') {
           const vEl = $(listKind === 'expNew' ? `#ocr-expnew-doc-vol-${docIdx}` : `#ocr-doc-vol-${docIdx}`);
           if (vEl) {
@@ -4902,7 +4961,7 @@
         if (hasError) {
           firstInvalid?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           firstInvalid?.focus();
-          return toast('請完整填寫跨單位提案之使用單位（已紅框標記）');
+          return toast('請完整填寫跨單位提案之使用單位(已紅框標記)');
         }
       }
       go(inferOutcomeFromHistory());
@@ -4917,7 +4976,7 @@
       const isScenarioChanged = prevScenarioKey && prevScenarioKey !== curScenarioKey;
       if (isScenarioChanged) {
         if (hasScenarioSpecificContent()) {
-          const ok = confirm('偵測到您已填寫需求相關資料（包括使用者角色、流程步驟、效益試算、質化效益說明等）。\n\n系統將為您自動安全暫存先前填寫的內容（基本資料亦會保留），日後若切回該場景可自動還原。\n\n請問是否確定切換？');
+          const ok = confirm('偵測到您已填寫需求相關資料(包括使用者角色、流程步驟、效益試算、質化效益說明等)。\n\n系統將為您自動安全暫存先前填寫的內容(基本資料亦會保留)，日後若切回該場景可自動還原。\n\n請問是否確定切換？');
           if (!ok) {
             if (prevScenarioKey) {
               S.choices.scenario = prevScenarioKey.split(',').filter(Boolean);
@@ -4979,12 +5038,12 @@
         const hasPrivateDoc = S.kmDocuments.some(r => r.source === 'dept_private');
         const hasWebDoc = S.kmDocuments.some(r => r.source === 'external_web');
         return toast(hasBadWebUrl
-          ? '請填寫正確的外部網站網址（須以 http:// 或 https:// 開頭，例：https://example.com）'
+          ? '請填寫正確的外部網站網址(須以 http:// 或 https:// 開頭，例：https://example.com)'
           : (hasPrivateDoc
             ? '請完整填寫每筆檢索文件；處部內部資料另須填寫文件管理者、誰可以看到這份資料與更新頻率'
             : (hasWebDoc
-              ? '請完整填寫每筆檢索文件（名稱、資料來源、存放位置／網站網址；行內文件須填預估份數）'
-              : '請完整填寫每筆檢索文件（文件名稱、資料來源、存放位置與預估份數）')));
+              ? '請完整填寫每筆檢索文件(名稱、資料來源、存放位置／網站網址；行內文件須填預估份數)'
+              : '請完整填寫每筆檢索文件(文件名稱、資料來源、存放位置與預估份數)')));
       }
       if (!validateUserRows()) return;
       if (!validateBenefitRows()) return;
@@ -5053,7 +5112,7 @@
           wrap.classList.add('invalid');
           wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
-        return toast('請先勾選「送件前必勾確認」（5 份／30 份樣本規範）');
+        return toast('請先勾選「送件前必勾確認」(5 份／30 份樣本規範)');
       }
       S._pendingOutcome = 'out_ocr_fast';
       go('start');
@@ -5073,7 +5132,7 @@
       const missingList = e.secs.filter(sec => sec.status !== 'ok')
         .flatMap(sec => (sec.missing || []).map(m => `<li><a href="#" class="gate-missing-link" data-scroll-sec="${sec.key}">${esc(m)}</a></li>`)).join('');
       const gate = $('#wGate');
-      gate.innerHTML = `<details class="notice warn nav-gate-details" open><summary class="nav-gate-summary">⚠ 上方還有 ${missingCount} 個資訊尚未填寫完整（點擊項目快速補齊）</summary><ul class="nav-gate-list">${missingList}</ul></details>`;
+      gate.innerHTML = `<details class="notice warn nav-gate-details" open><summary class="nav-gate-summary">⚠ 上方還有 ${missingCount} 個資訊尚未填寫完整(點擊項目快速補齊)</summary><ul class="nav-gate-list">${missingList}</ul></details>`;
       gate.hidden = false;
     }
   }
@@ -5224,11 +5283,11 @@
     if (modal) {
       const pName = (S.form.projectName || '').trim();
       const span = $('#resetModalProject');
-      if (span) span.textContent = pName ? `（「${pName}」）` : '';
+      if (span) span.textContent = pName ? `(「${pName}」)` : '';
       modal.hidden = false;
       return;
     }
-    if (!confirm('確定要清除所有暫存資料（含附件圖片）並重新開始填寫嗎？此動作無法復原。')) return;
+    if (!confirm('確定要清除所有暫存資料(含附件圖片)並重新開始填寫嗎？此動作無法復原。')) return;
     doResetState();
   }
   function fmtTime(iso) {
@@ -5418,8 +5477,12 @@
           : targetEl.querySelector('input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled])');
         if (focusEl) {
           focusEl.focus();
-          focusEl.classList.add('flash-attention');
-          setTimeout(() => focusEl.classList.remove('flash-attention'), 1500);
+          const flashTarget = (focusEl.type === 'radio' || focusEl.type === 'checkbox') ? targetEl : focusEl;
+          flashTarget.classList.add('flash-attention');
+          setTimeout(() => flashTarget.classList.remove('flash-attention'), 1500);
+        } else {
+          targetEl.classList.add('flash-attention');
+          setTimeout(() => targetEl.classList.remove('flash-attention'), 1500);
         }
       }
     });
@@ -5524,8 +5587,8 @@
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
         toast(skippedImgs > 0
-          ? `已匯出草稿（有 ${skippedImgs} 張暫存圖片無法讀取已略過，文字與流程資料均完整保留）`
-          : '已匯出草稿（含附件圖片與統計摘要）');
+          ? `已匯出草稿(有 ${skippedImgs} 張暫存圖片無法讀取已略過，文字與流程資料均完整保留)`
+          : '已匯出草稿(含附件圖片與統計摘要)');
       } catch (err) {
         console.error('匯出草稿失敗：', err);
         toast(err.message || '匯出草稿失敗');
@@ -5535,7 +5598,7 @@
       const file = e.target.files[0]; if (!file) return;
       if (file.size === 0) {
         e.target.value = '';
-        return toast('草稿檔案內容為空白（0 Byte），請選擇正確的 .json 草稿檔');
+        return toast('草稿檔案內容為空白(0 Byte)，請選擇正確的 .json 草稿檔');
       }
       if (file.size > 30 * 1024 * 1024) {
         e.target.value = '';
@@ -5543,7 +5606,7 @@
       }
       if (!/\.json$/i.test(file.name || '')) {
         e.target.value = '';
-        return toast('草稿匯入僅支援系統匯出的 .json 檔案（若要批次匯入 OCR 文件請點選 OCR 頁面上的「上傳 Excel 批次寫入」）');
+        return toast('草稿匯入僅支援系統匯出的 .json 檔案(若要批次匯入 OCR 文件請點選 OCR 頁面上的「上傳 Excel 批次寫入」)');
       }
       const r = new FileReader();
       r.onload = async () => {
@@ -5570,7 +5633,7 @@
           let importedImageBytes = 0;
           for (const img of referencedImages) {
             const contents = files[img.id];
-            if (!/^data:image\/(png|jpeg);base64,/i.test(contents)) throw new Error('草稿內的附件圖片格式不正確（僅支援 PNG 或 JPG）');
+            if (!/^data:image\/(png|jpeg);base64,/i.test(contents)) throw new Error('草稿內的附件圖片格式不正確(僅支援 PNG 或 JPG)');
             const blob = await (await fetch(contents)).blob();
             if (blob.size > IMAGE_LIMIT || !['image/png', 'image/jpeg'].includes(blob.type)) throw new Error('草稿內的附件圖片超過 5 MB 或格式不正確');
             importedImageBytes += blob.size;
@@ -5642,7 +5705,7 @@
         </p>
         <div class="confirm-modal-actions" style="justify-content:flex-end">
           <button type="button" class="btn btn-secondary" id="importModalRestart">從第 1 步開始檢視</button>
-          <button type="button" class="btn btn-primary" id="importModalResume">前往上次進度（STEP ${stepNum}） ➔</button>
+          <button type="button" class="btn btn-primary" id="importModalResume">前往上次進度(STEP ${stepNum}) ➔</button>
         </div>
       </div>
     `;
@@ -5685,18 +5748,18 @@
     try {
       const blank = blankState();
       blank.history = ['triage', 'scenario', 'wwwww'];
-      blank.form.projectName = '（請填寫專案名稱）';
-      blank.form.division = '（請填寫處別）';
-      blank.form.dept = '（請填寫部別）';
-      blank.form.name = '（聯絡人）';
-      blank.form.ext = '（分機）';
-      blank.form.output = '（請填寫希望 AI 產出的成果格式與內容）';
-      blank.form.channel = '（請填寫同仁操作入口或系統串接方式）';
-      blank.users = [{ unit: '（執行單位）', role: '（執行角色）', count: '', task: '（負責作業內容）', freq: '', minutes: '', times: '' }];
+      blank.form.projectName = '(請填寫專案名稱)';
+      blank.form.division = '(請填寫處別)';
+      blank.form.dept = '(請填寫部別)';
+      blank.form.name = '(聯絡人)';
+      blank.form.ext = '(分機)';
+      blank.form.output = '(請填寫希望 AI 產出的成果格式與內容)';
+      blank.form.channel = '(請填寫同仁操作入口或系統串接方式)';
+      blank.users = [{ unit: '(執行單位)', role: '(執行角色)', count: '', task: '(負責作業內容)', freq: '', minutes: '', times: '' }];
       blank.workflowSteps = [
-        Object.assign(blankWorkflowStep('both'), { name: '步驟 1（請填寫現行步驟）', action: '', pain: '', isAiAssisted: false }),
-        Object.assign(blankWorkflowStep('both'), { name: '步驟 2（請填寫 AI 協助步驟）', action: '', pain: '（請填寫現行痛點）', isAiAssisted: true, aiHelp: '（請填寫希望 AI 如何協助）', manualWork: '（請填寫人員覆核方式）' }),
-        Object.assign(blankWorkflowStep('both'), { name: '步驟 3（請填寫後續步驟）', action: '', pain: '', isAiAssisted: false })
+        Object.assign(blankWorkflowStep('both'), { name: '步驟 1(請填寫現行步驟)', action: '', pain: '', isAiAssisted: false }),
+        Object.assign(blankWorkflowStep('both'), { name: '步驟 2(請填寫 AI 協助步驟)', action: '', pain: '(請填寫現行痛點)', isAiAssisted: true, aiHelp: '(請填寫希望 AI 如何協助)', manualWork: '(請填寫人員覆核方式)' }),
+        Object.assign(blankWorkflowStep('both'), { name: '步驟 3(請填寫後續步驟)', action: '', pain: '', isAiAssisted: false })
       ];
       S = blank;
       await downloadPptx({ blankTemplate: true });
@@ -5900,7 +5963,7 @@
       save();
       render(true);
       if (!silentToast) {
-        toast(`已載入測試範本：${preset.label}（${goToResult ? '直達結果頁' : '停在填寫頁'}）`);
+        toast(`已載入測試範本：${preset.label}(${goToResult ? '直達結果頁' : '停在填寫頁'})`);
       }
       return true;
     }
@@ -5914,7 +5977,7 @@
       return DEV_CATS.filter(c => c.id !== 'all').map(cat => {
         const list = entries.filter(([, p]) => p.category === cat.id);
         if (!list.length) return '';
-        return `<optgroup label="${esc(cat.label)}（${list.length} 案）">${list.map(([k, p]) => `<option value="${esc(k)}">${esc(p.label)}</option>`).join('')}</optgroup>`;
+        return `<optgroup label="${esc(cat.label)}(${list.length} 案)">${list.map(([k, p]) => `<option value="${esc(k)}">${esc(p.label)}</option>`).join('')}</optgroup>`;
       }).join('');
     }
 
@@ -6017,7 +6080,7 @@
       if (devOpen) sessionStorage.setItem(DEV_KEY, '1');
       else sessionStorage.removeItem(DEV_KEY);
       renderDevBar();
-      toast(devOpen ? '已開啟 DEV 開發者測試模式（Ctrl+Shift+D 可切換）' : '已關閉 DEV 開發者測試模式');
+      toast(devOpen ? '已開啟 DEV 開發者測試模式(Ctrl+Shift+D 可切換)' : '已關閉 DEV 開發者測試模式');
     }
 
     document.addEventListener('keydown', e => {

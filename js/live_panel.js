@@ -26,6 +26,15 @@
 
   let refreshTimer = null;
 
+  function renderMissingListHtml(items) {
+    return `<ul class="lp-missing-list">${items.map(it => {
+      const obj = typeof it === 'string' ? { label: it, selector: '' } : it;
+      const selAttr = obj.selector ? ` data-selector="${esc(obj.selector)}"` : '';
+      const flowAttr = obj.flowSec ? ` data-flow-sec="${esc(obj.flowSec)}"` : '';
+      return `<li><button type="button" class="lp-missing-jump-btn" data-act="v5-jump-missing"${selAttr}${flowAttr} title="點擊展開並定位到此待補項目"><span>${esc(obj.label)}</span><span class="lp-missing-arrow" aria-hidden="true">→</span></button></li>`;
+    }).join('')}</ul>`;
+  }
+
   function calcAnnualSaving(isOcr) {
     const S = C.getState();
     const tot = C.totalUserFte();
@@ -77,7 +86,7 @@
             ${yrAmt > 0 ? `<small>約 $${fmtN(yrAmt, 0)}/年</small>` : ''}
           </div>
         </div>
-        ${opts.showQuality && benText ? `<div class="lp-kv-line" style="margin-top:8px"><span>質化說明</span><b>已填（${benText.length} 字）</b></div>` : ''}
+        ${opts.showQuality && benText ? `<div class="lp-kv-line" style="margin-top:8px"><span>質化說明</span><b>已填(${benText.length} 字)</b></div>` : ''}
       </div>`;
   }
 
@@ -113,7 +122,7 @@
 
     const docListHtml = docs.length ? docs.map((d, i) => {
       const info = C.ocrDocCompletionInfo(d);
-      const name = (d.name || '').trim() || `第 ${i + 1} 項文件（未命名）`;
+      const name = (d.name || '').trim() || `第 ${i + 1} 項文件(未命名)`;
       const vol = d.volume ? `${fmtN(Number(d.volume), 0)} 件/月` : '未填件數';
       const dotCls = info.isComplete ? 'is-ok' : (info.state === 'non_ocr' || info.state === 'unqualified' ? 'is-muted' : 'is-warn');
       const shortTag = info.state === 'ready' ? '✓ 符合'
@@ -132,13 +141,13 @@
     }).join('') : '<div class="lp-empty-note">尚未新增待辨識文件</div>';
 
     const docMissing = [];
-    if (e.incompleteCount > 0) docMissing.push(`尚有 ${e.incompleteCount} 種文件未完成快篩勾選`);
-    if (e.techPassPendingCount > 0) docMissing.push(`尚有 ${e.techPassPendingCount} 種技術符合文件待補輸入輸出或必填明細`);
+    if (e.incompleteCount > 0) docMissing.push({ label: `尚有 ${e.incompleteCount} 種文件未完成快篩勾選`, selector: '#v3-ocr-docs' });
+    if (e.techPassPendingCount > 0) docMissing.push({ label: `尚有 ${e.techPassPendingCount} 種技術符合文件待補輸入輸出或必填明細`, selector: '#v3-ocr-flows' });
 
     return `
       <div class="lp-head">
         <div>
-          <div class="lp-eyebrow">即時對照（第 2～4 區）</div>
+          <div class="lp-eyebrow">即時對照(第 2～4 區)</div>
           <h3 class="lp-title">快篩總結與文件輸入輸出</h3>
         </div>
         <span class="lp-live-dot">即時同步</span>
@@ -146,7 +155,7 @@
       ${renderPriorContextChips()}
       <div class="lp-section">
         <div class="lp-section-title">
-          <span>快篩分類（共 ${docs.length} 種）</span>
+          <span>快篩分類(共 ${docs.length} 種)</span>
           <span class="lp-badge ${e.qualifiedCount > 0 && e.incompleteCount === 0 ? 'is-ok' : 'is-warn'}">符合 ${e.qualifiedCount}</span>
         </div>
         <div class="lp-kv-line"><span>技術符合</span><b>${e.qualifiedCount} 種</b></div>
@@ -162,7 +171,7 @@
       </div>
       <div class="lp-section lp-status-foot">
         ${docMissing.length
-          ? `<div class="lp-missing-title">快篩與串接待補</div><ul class="lp-missing-list">${docMissing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
+          ? `<div class="lp-missing-title">快篩與串接待補</div>${renderMissingListHtml(docMissing)}`
           : '<div class="lp-all-ok">✓ 快篩與文件輸入輸出皆已填妥，可往下填成本與效益</div>'}
       </div>`;
   }
@@ -177,25 +186,25 @@
     const totalPeople = users.reduce((sum, u) => sum + (Number(u.count) || 0), 0);
     const tot = C.totalUserFte();
     const benMissing = [];
-    if (!tot.validRows) benMissing.push('尚未完成量化效益試算（必填）');
-    if (o.apiCostStatus === 'amount' && !isValidNonNegApiCost(o.apiCostAmount)) benMissing.push('已選預估 API 費用，請填寫正確的非負金額');
+    if (!tot.validRows) benMissing.push({ label: '尚未完成量化效益試算(必填)', selector: '#v3-ocr-benefit .benefit-section' });
+    if (o.apiCostStatus === 'amount' && !isValidNonNegApiCost(o.apiCostAmount)) benMissing.push({ label: '已選預估 API 費用，請填寫正確的非負金額', selector: '[data-ocr-field="apiCostAmount"]' });
 
     return `
       <div class="lp-head">
         <div>
-          <div class="lp-eyebrow">即時對照（第 5 區・成本與效益）</div>
+          <div class="lp-eyebrow">即時對照(第 5 區・成本與效益)</div>
           <h3 class="lp-title">OCR 成本與全案效益結算</h3>
         </div>
         <span class="lp-live-dot">即時同步</span>
       </div>
       <div class="lp-section">
         <div class="lp-section-title">OCR 辨識參考費用</div>
-        <div class="lp-kv-line"><span>預估年費用</span><b>${cost.yearly > 0 ? `$${fmtN(Math.round(cost.yearly), 0)} 元/年` : '待補頁數／單價'}</b></div>
-        ${cost.monthly > 0 ? `<div class="lp-kv-sub">（約 $${fmtN(Math.round(cost.monthly), 0)} 元/月，僅供參考）</div>` : ''}
+        <div class="lp-kv-line"><span>預估年費用</span><b>${cost.yearly > 0 ? `$${fmtN(Math.round(cost.yearly), 0)} 元/年` : '<button type="button" class="lp-missing-jump-btn" style="width:auto;padding:2px 6px;display:inline-flex" data-act="v5-jump-missing" data-selector=".v5-ocr-cost-fold" title="點擊展開 5-3 OCR 辨識參考成本區">選填・未估算(點此展開)</button>'}</b></div>
+        ${cost.monthly > 0 ? `<div class="lp-kv-sub">(約 $${fmtN(Math.round(cost.monthly), 0)} 元/月，僅供參考)</div>` : ''}
       </div>
       <div class="lp-section">
         <div class="lp-section-title">參與對象</div>
-        <div class="lp-kv-line"><span>使用角色</span><b>${users.length ? `${users.length} 類（共 ${totalPeople} 人）` : '尚未填寫'}</b></div>
+        <div class="lp-kv-line"><span>使用角色</span><b>${users.length ? `${users.length} 類(共 ${totalPeople} 人)` : '尚未填寫'}</b></div>
       </div>
       ${renderBenefitKpiBlock(true, { showQuality: true })}
       <div class="lp-section">
@@ -205,7 +214,7 @@
       ${(() => {
         const ocrHints = [];
         if (totalPeople > 0 && tot.totalMonthly > totalPeople * 168) {
-          ocrHints.push(`預估每月省時（${fmtN(tot.totalMonthly)} 小時）已超過 ${totalPeople} 人全月工時上限（${totalPeople * 168} 小時），建議再確認單位。`);
+          ocrHints.push(`預估每月省時(${fmtN(tot.totalMonthly)} 小時)已超過 ${totalPeople} 人全月工時上限(${totalPeople * 168} 小時)，建議再確認單位。`);
         }
         const highSecDocs = (o.docs || []).filter(d => Number(d.expectedSeconds) > 300);
         if (highSecDocs.length) {
@@ -217,7 +226,7 @@
       })()}
       <div class="lp-section lp-status-foot">
         ${benMissing.length
-          ? `<div class="lp-missing-title">效益區待補</div><ul class="lp-missing-list">${benMissing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
+          ? `<div class="lp-missing-title">效益區待補</div>${renderMissingListHtml(benMissing)}`
           : '<div class="lp-all-ok">✓ 效益與費用皆已填妥，可點「下一步」填寫驗測欄位</div>'}
       </div>`;
   }
@@ -242,27 +251,27 @@
           <span class="lp-dot ${dotCls}"></span>
           <span class="lp-doc-main">
             <strong>${esc(it.name)}</strong>
-            <small>${isPrevExempt && fCnt === 0 ? '沿用既有欄位（免重填）' : `${fCnt} 個欄位`}${iCnt ? ` ｜ ${iCnt} 張示意圖` : ''}</small>
+            <small>${isPrevExempt && fCnt === 0 ? '沿用既有欄位(免重填)' : `${fCnt} 個欄位`}${iCnt ? ` ｜ ${iCnt} 張示意圖` : ''}</small>
           </span>
           <span class="lp-doc-tag">${tagText}</span>
         </button>`;
     }).join('') : '<div class="lp-empty-note">目前無須填寫驗測表之文件</div>';
 
     const footMissing = [];
-    missingRequiredDocs.forEach(it => footMissing.push(`「${esc(it.name)}」至少填寫 1 個欲辨識欄位`));
-    if (!o.sampleAck) footMissing.push('勾選下方「5 份／30 份代表性樣本規範」確認框');
+    missingRequiredDocs.forEach(it => footMissing.push({ label: `「${it.name}」至少填寫 1 個欲辨識欄位`, selector: `#ocr-verify-card-${it.kind}-${it.idx}` }));
+    if (!o.sampleAck) footMissing.push({ label: '勾選下方「5 份／30 份代表性樣本規範」確認框', selector: '#ocrSampleAckWrap' });
 
     return `
       <div class="lp-head">
         <div>
-          <div class="lp-eyebrow">即時對照（驗測欄位）</div>
+          <div class="lp-eyebrow">即時對照(驗測欄位)</div>
           <h3 class="lp-title">驗測欄位與樣本確認</h3>
         </div>
         <span class="lp-live-dot">即時同步</span>
       </div>
       <div class="lp-section">
         <div class="lp-section-title">
-          <span>待驗測文件（${items.length} 種）</span>
+          <span>待驗測文件(${items.length} 種)</span>
           <span class="lp-badge ${missingRequiredDocs.length === 0 ? 'is-ok' : 'is-warn'}">${totalFields} 欄位</span>
         </div>
         <div class="lp-doc-list">${listHtml}</div>
@@ -271,7 +280,7 @@
       <div class="lp-section lp-status-foot">
         ${footMissing.length === 0
           ? '<div class="lp-all-ok">✓ 辨識欄位與樣本規範皆已確認，可點「下一步」</div>'
-          : `<div class="lp-missing-title">尚待完成（${footMissing.length} 項）</div><ul class="lp-missing-list">${footMissing.map(m => `<li>${m}</li>`).join('')}</ul>`}
+          : `<div class="lp-missing-title">尚待完成(${footMissing.length} 項)</div>${renderMissingListHtml(footMissing)}`}
       </div>`;
   }
 
@@ -293,7 +302,7 @@
     const newDocHtml = newDocs.length ? newDocs.map((d, i) => {
       const info = C.ocrDocCompletionInfo(d);
       const uc = C.ocrDocUnitCost(d);
-      const name = (d.name || '').trim() || `新增文件 #${i + 1}（未命名）`;
+      const name = (d.name || '').trim() || `新增文件 #${i + 1}(未命名)`;
       const vol = d.volume ? `${fmtN(Number(d.volume), 0)} 件/月` : '未填件數';
       return `
         <button type="button" class="lp-doc-item" data-lp-jump-doc="${i}" data-lp-doc-kind="expNew" title="點擊展開並定位到此新增文件">
@@ -304,25 +313,25 @@
           </span>
           <span class="lp-doc-tag">${info.isComplete ? '✓' : '待補'}</span>
         </button>`;
-    }).join('') : '<div class="lp-empty-note">本次未新增全新文件（僅異動既有／共用文件）</div>';
+    }).join('') : '<div class="lp-empty-note">本次未新增全新文件(僅異動既有／共用文件)</div>';
 
     const missing = [];
-    if (isCross && !(o.sourceOwnerUnit || '').trim()) missing.push('請填寫原上線單位名稱');
-    if (!(o.previousCaseNo || '').trim()) missing.push(isCross ? '請填寫原上線案件編號或名稱' : '請填寫前次案件編號或名稱');
+    if (isCross && !(o.sourceOwnerUnit || '').trim()) missing.push({ label: '請填寫原上線單位名稱', selector: '[data-ocr-field="sourceOwnerUnit"]' });
+    if (!(o.previousCaseNo || '').trim()) missing.push({ label: isCross ? '請填寫原上線案件編號或名稱' : '請填寫前次案件編號或名稱', selector: '[data-ocr-field="previousCaseNo"]' });
     const prevAllOk = prevDocs.length > 0 && prevDocs.every(d => {
       const hasName = Boolean(String(d.name || '').trim());
       const fieldsOk = Array.isArray(d.fieldItems) && d.fieldItems.length > 0 &&
         d.fieldItems.every(f => String(f.name || '').trim() && (f.change !== '修改' || String(f.newName || '').trim()));
       return hasName && fieldsOk;
     });
-    if (!prevAllOk) missing.push(isCross ? '請補齊欲共用文件名稱與欄位設定' : '請補齊前次文件名稱與欄位異動明細');
+    if (!prevAllOk) missing.push({ label: isCross ? '請補齊欲共用文件名稱與欄位設定' : '請補齊前次文件名稱與欄位異動明細', selector: '#ocrExpansionFields' });
     const incompleteNewCount = newDocs.filter(d => !C.ocrDocCompletionInfo(d).isComplete).length;
-    if (incompleteNewCount > 0) missing.push(`尚有 ${incompleteNewCount} 種本次新增文件未填妥規格或串接`);
+    if (incompleteNewCount > 0) missing.push({ label: `尚有 ${incompleteNewCount} 種本次新增文件未填妥規格或串接`, selector: '.ocr-doc-card[data-doc-list="expNew"]' });
 
     return `
       <div class="lp-head">
         <div>
-          <div class="lp-eyebrow">即時對照（擴充案・文件與異動）</div>
+          <div class="lp-eyebrow">即時對照(擴充案・文件與異動)</div>
           <h3 class="lp-title">${isCross ? '跨單位共用與新增文件' : '既有擴充文件總覽'}</h3>
         </div>
         <span class="lp-live-dot">即時同步</span>
@@ -336,13 +345,13 @@
         <div class="lp-kv-line"><span>欄位異動統計</span><b>${esc(changeSummary)}</b></div>
       </div>
       <div class="lp-section">
-        <div class="lp-section-title">本次新增文件（${newDocs.length} 種）</div>
+        <div class="lp-section-title">本次新增文件(${newDocs.length} 種)</div>
         <div class="lp-doc-list">${newDocHtml}</div>
         ${cost.yearly > 0 ? `<div class="lp-kv-line" style="margin-top:6px"><span>新增文件辨識費</span><b>$${fmtN(Math.round(cost.yearly), 0)} 元/年</b></div>` : ''}
       </div>
       <div class="lp-section lp-status-foot">
         ${missing.length
-          ? `<div class="lp-missing-title">文件區待補</div><ul class="lp-missing-list">${missing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
+          ? `<div class="lp-missing-title">文件區待補</div>${renderMissingListHtml(missing)}`
           : '<div class="lp-all-ok">✓ 擴充文件資訊已齊備，可往下填效益與 API 費</div>'}
       </div>`;
   }
@@ -359,24 +368,24 @@
     const totalAllFte = hasPrevFte ? (prevFteNum + addFte) : null;
 
     const missing = [];
-    if (!o.hasNewFte) missing.push('請選擇「本次較前案是否新增 FTE」');
-    if (o.hasNewFte === '是' && !tot.validRows) missing.push('請完成本次新增量化效益試算');
-    if (o.apiCostStatus === 'amount' && !isValidNonNegApiCost(o.apiCostAmount)) missing.push('已選預估 API 費用，請填寫正確的非負金額');
+    if (!o.hasNewFte) missing.push({ label: '請選擇「本次較前案是否新增 FTE」', selector: '#ocrExpansionFteSection' });
+    if (o.hasNewFte === '是' && !tot.validRows) missing.push({ label: '請完成本次新增量化效益試算', selector: '#ocrExpansionFteSection .benefit-section' });
+    if (o.apiCostStatus === 'amount' && !isValidNonNegApiCost(o.apiCostAmount)) missing.push({ label: '已選預估 API 費用，請填寫正確的非負金額', selector: '[data-ocr-field="apiCostAmount"]' });
     const crossNoNewDocs = o.expansionMode === 'cross_unit' && !(o.newDocuments || []).some(d => C.docPass(d));
-    if (crossNoNewDocs && !o.sampleAck) missing.push('請勾選下方「送件前必勾確認」');
+    if (crossNoNewDocs && !o.sampleAck) missing.push({ label: '請勾選下方「送件前必勾確認」', selector: '#ocrSampleAckWrap' });
 
     return `
       <div class="lp-head">
         <div>
-          <div class="lp-eyebrow">即時對照（擴充案・效益與費用）</div>
+          <div class="lp-eyebrow">即時對照(擴充案・效益與費用)</div>
           <h3 class="lp-title">全案 FTE 與 API 費結算</h3>
         </div>
         <span class="lp-live-dot">即時同步</span>
       </div>
       <div class="lp-section">
         <div class="lp-section-title">前案 vs. 本次 FTE 合計</div>
-        <div class="lp-kv-line"><span>前案效益 FTE</span><b>${hasPrevFte ? `${fmtN(prevFteNum, 2)} FTE` : '未提供（選填）'}</b></div>
-        <div class="lp-kv-line"><span>本次新增 FTE</span><b>${o.hasNewFte === '否' ? '沿用前案（0 新增）' : (o.hasNewFte === '是' ? (tot.validRows ? `+${fmtN(addFte, 2)} FTE` : '待試算') : '尚未選擇')}</b></div>
+        <div class="lp-kv-line"><span>前案效益 FTE</span><b>${hasPrevFte ? `${fmtN(prevFteNum, 2)} FTE` : '未提供(選填)'}</b></div>
+        <div class="lp-kv-line"><span>本次新增 FTE</span><b>${o.hasNewFte === '否' ? '沿用前案(0 新增)' : (o.hasNewFte === '是' ? (tot.validRows ? `+${fmtN(addFte, 2)} FTE` : '待試算') : '尚未選擇')}</b></div>
         ${totalAllFte !== null ? `<div class="lp-kv-line"><span>全案合計 FTE</span><b style="color:#005bab">${fmtN(totalAllFte, 2)} FTE</b></div>` : ''}
       </div>
       ${o.hasNewFte === '是' ? renderBenefitKpiBlock(true, { showQuality: true }) : ''}
@@ -386,7 +395,7 @@
       </div>
       <div class="lp-section lp-status-foot">
         ${missing.length
-          ? `<div class="lp-missing-title">效益區待補</div><ul class="lp-missing-list">${missing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
+          ? `<div class="lp-missing-title">效益區待補</div>${renderMissingListHtml(missing)}`
           : '<div class="lp-all-ok">✓ 擴充效益與費用皆已填妥，可點「下一步」</div>'}
       </div>`;
   }
@@ -404,7 +413,7 @@
     return `
       <div class="lp-head">
         <div>
-          <div class="lp-eyebrow">即時對照（文件清單）</div>
+          <div class="lp-eyebrow">即時對照(文件清單)</div>
           <h3 class="lp-title">KM2.0 檢索文件彙整</h3>
         </div>
         <span class="lp-live-dot">即時同步</span>
@@ -420,12 +429,12 @@
           <span class="lp-badge ${validDocs ? 'is-ok' : 'is-warn'}">${validDocs ? '✓ 已填妥' : '待補'}</span>
         </div>
         <div class="lp-kv-line"><span>文件／網站類別數</span><b>${docs.length} 類</b></div>
-        <div class="lp-kv-line"><span>估計總份數</span><b>${totalFiles > 0 ? `${fmtN(totalFiles, 0)} 份` : (hasWeb ? '外部網站（選填）' : '尚未填寫')}</b></div>
+        <div class="lp-kv-line"><span>估計總份數</span><b>${totalFiles > 0 ? `${fmtN(totalFiles, 0)} 份` : (hasWeb ? '外部網站(選填)' : '尚未填寫')}</b></div>
       </div>
       <div class="lp-section lp-status-foot">
         ${validDocs
           ? '<div class="lp-all-ok">✓ 檢索文件清單已填妥，可往下填角色與效益</div>'
-          : '<div class="lp-missing-title">文件區待補</div><ul class="lp-missing-list"><li>請至少完整填寫 1 類檢索文件資訊</li></ul>'}
+          : `<div class="lp-missing-title">文件區待補</div>${renderMissingListHtml([{ label: '請至少完整填寫 1 類檢索文件資訊', selector: '#v3-km-docs' }])}`}
       </div>`;
   }
 
@@ -439,26 +448,26 @@
     const usersComplete = (S.users || []).length > 0 && (S.users || []).every(u =>
       String(u.unit || '').trim() && String(u.role || '').trim() && Number(u.count) > 0 && String(u.task || '').trim()
     );
-    if (!usersComplete) benMissing.push('請完整填寫使用角色與人數');
+    if (!usersComplete) benMissing.push({ label: '請完整填寫使用角色與人數', selector: '#v3-km-benefit' });
     const hasQual = (S.form?.benefit || '').trim().length >= 10;
-    if (!(tot.validRows > 0 || hasQual)) benMissing.push('請填寫預期效益（量化試算或質化說明至少 10 字）');
+    if (!(tot.validRows > 0 || hasQual)) benMissing.push({ label: '請填寫預期效益(量化試算或質化說明至少 10 字)', selector: '#v3-km-benefit .benefit-section' });
 
     return `
       <div class="lp-head">
         <div>
-          <div class="lp-eyebrow">即時對照（使用角色與效益）</div>
+          <div class="lp-eyebrow">即時對照(使用角色與效益)</div>
           <h3 class="lp-title">KM2.0 效益結算</h3>
         </div>
         <span class="lp-live-dot">即時同步</span>
       </div>
       <div class="lp-section">
         <div class="lp-section-title">使用對象</div>
-        <div class="lp-kv-line"><span>使用角色</span><b>${users.length ? `${users.length} 類（共 ${totalPeople} 人）` : '尚未填寫'}</b></div>
+        <div class="lp-kv-line"><span>使用角色</span><b>${users.length ? `${users.length} 類(共 ${totalPeople} 人)` : '尚未填寫'}</b></div>
       </div>
       ${renderBenefitKpiBlock(false, { showQuality: true })}
       <div class="lp-section lp-status-foot">
         ${benMissing.length
-          ? `<div class="lp-missing-title">效益區待補</div><ul class="lp-missing-list">${benMissing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
+          ? `<div class="lp-missing-title">效益區待補</div>${renderMissingListHtml(benMissing)}`
           : '<div class="lp-all-ok">✓ 角色與效益皆已填妥</div>'}
       </div>`;
   }
@@ -477,7 +486,7 @@
     const oCost = Number(fm.outsourceUnitCost) || 0;
     const oCases = Number(fm.outsourceMonthlyCases) || 0;
     const oYearly = (oCost > 0 && oCases > 0) ? (oCost * oCases * 12) : 0;
-    if (!tot.validRows && !oYearly && (fm.benefit || '').trim().length < 10) missing.push('請填寫量化時間試算、委外省費或質化效益說明');
+    if (!tot.validRows && !oYearly && (fm.benefit || '').trim().length < 10) missing.push({ label: '請填寫量化時間試算、委外省費或質化效益說明', selector: '#v3-sec-4' });
 
     const rolesPreview = users.length
       ? users.map(u => `${u.role}${u.count ? ` ${u.count}人` : ''}`).join('、')
@@ -486,13 +495,13 @@
     const wHints = [];
     const totalPeople = users.reduce((sum, u) => sum + (Number(u.count) || 0), 0);
     if (totalPeople > 0 && tot.totalMonthly > totalPeople * 168) {
-      wHints.push(`預估每月省時（${fmtN(tot.totalMonthly)} 小時）已超過 ${totalPeople} 人全月工時上限（${totalPeople * 168} 小時），建議再確認數字單位。`);
+      wHints.push(`預估每月省時(${fmtN(tot.totalMonthly)} 小時)已超過 ${totalPeople} 人全月工時上限(${totalPeople * 168} 小時)，建議再確認數字單位。`);
     }
 
     return `
       <div class="lp-head">
         <div>
-          <div class="lp-eyebrow">即時對照（第 3 區・預期效益）</div>
+          <div class="lp-eyebrow">即時對照(第 3 區・預期效益)</div>
           <h3 class="lp-title">即時效益結算</h3>
         </div>
         <span class="lp-live-dot">即時同步</span>
@@ -500,7 +509,7 @@
 
       <div class="lp-section">
         <div class="lp-section-title">承接第 1～2 區範圍</div>
-        <div class="lp-kv-line"><span>使用角色</span><b>${users.length ? `${users.length} 類（${esc(rolesPreview)}）` : '未填'}</b></div>
+        <div class="lp-kv-line"><span>使用角色</span><b>${users.length ? `${users.length} 類(${esc(rolesPreview)})` : '未填'}</b></div>
         <div class="lp-kv-line"><span>AI 改善步驟</span><b>${aiCount} 個步驟</b></div>
       </div>
 
@@ -513,7 +522,7 @@
 
       <div class="lp-section lp-status-foot">
         ${missing.length
-          ? `<div class="lp-missing-title">第 3 區尚待補齊</div><ul class="lp-missing-list">${missing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
+          ? `<div class="lp-missing-title">第 3 區尚待補齊</div>${renderMissingListHtml(missing)}`
           : '<div class="lp-all-ok">✓ 第 3 區預期效益已填妥</div>'}
       </div>`;
   }
@@ -530,19 +539,19 @@
     const tot = C.totalUserFte();
 
     const missing = [];
-    if (!fm.hasSys) missing.push('尚未選擇是否涉及系統串接');
-    if (!fm.hasPII) missing.push('尚未選擇是否涉及個人資料');
+    if (!fm.hasSys) missing.push({ label: '尚未選擇是否涉及系統串接', selector: '[data-field="hasSys"]' });
+    if (!fm.hasPII) missing.push({ label: '尚未選擇是否涉及個人資料', selector: '[data-field="hasPII"]' });
 
     const s2 = typeof C.buildSlide2LeftSummary === 'function' ? C.buildSlide2LeftSummary(1) : null;
-    const unitPreview = (s2?.unitFull) || '（下一步填寫提案單位）';
+    const unitPreview = (s2?.unitFull) || '(下一步填寫提案單位)';
     const goalPreview = s2?.projectGoal || '';
     const dutyPreview = s2
       ? (s2.isSplitRoles ? s2.summaryRoles : s2.usersDesc)
-      : (users.length ? users.map(u => `${u.role}（${u.task || '待補'}）`).join('；') : '尚未填寫');
+      : (users.length ? users.map(u => `${u.role}(${u.task || '待補'})`).join('；') : '尚未填寫');
     const flowPreview = s2?.flowDesc || '尚未填寫';
     const painPreview = s2?.displayPain || '尚未填寫';
     const userImpactPreview = s2
-      ? `${s2.userVal}${s2.userBreakdown ? `（${s2.userBreakdown}）` : ''}`
+      ? `${s2.userVal}${s2.userBreakdown ? `(${s2.userBreakdown})` : ''}`
       : (tot.totalCount ? `共 ${tot.totalCount} 人` : '待填人數');
     const timeImpactPreview = s2
       ? `${s2.timeVal}${s2.timeSub ? `｜${s2.timeSub}` : ''}`
@@ -566,7 +575,7 @@
     return `
       <div class="lp-head">
         <div>
-          <div class="lp-eyebrow">即時對照（第 4 區・系統與個資）</div>
+          <div class="lp-eyebrow">即時對照(第 4 區・系統與個資)</div>
           <h3 class="lp-title">系統與資源檢核</h3>
         </div>
         <span class="lp-live-dot">即時同步</span>
@@ -574,14 +583,14 @@
 
       <div class="lp-section">
         <div class="lp-section-title">系統、個資與預算</div>
-        <div class="lp-kv-line"><span>系統串接</span><b>${esc(fm.hasSys || '尚未選擇')}${fm.hasSys === '架設或串接現有系統' ? `（${sysList.length} 套）` : ''}</b></div>
+        <div class="lp-kv-line"><span>系統串接</span><b>${esc(fm.hasSys || '尚未選擇')}${fm.hasSys === '架設或串接現有系統' ? `(${sysList.length} 套)` : ''}</b></div>
         ${extCost > 0 ? `<div class="lp-kv-line"><span>外廠開發費</span><b>$${fmtN(Math.round(extCost), 0)} 元</b></div>` : ''}
-        <div class="lp-kv-line"><span>個人資料</span><b>${esc(fm.hasPII || '尚未選擇')}${fm.hasPII === '有個資' ? `（${piiList.length} 項）` : ''}</b></div>
+        <div class="lp-kv-line"><span>個人資料</span><b>${esc(fm.hasPII || '尚未選擇')}${fm.hasPII === '有個資' ? `(${piiList.length} 項)` : ''}</b></div>
         <div class="lp-kv-line"><span>預算規劃</span><b>${esc(fm.hasBudget || '尚未選擇')}${fm.hasBudget === '有預算' && fm.budgetInfo ? `｜${esc(fm.budgetInfo)}` : ''}</b></div>
       </div>
 
       <details class="lp-slide2-preview"${keepSlide2Open ? ' open' : ''}>
-        <summary>📄 預覽簡報第 2 頁左表摘要（與下載簡報同步）</summary>
+        <summary>📄 預覽簡報第 2 頁左表摘要(與下載簡報同步)</summary>
         <div class="lp-slide2-body">
           <div><strong>單位：</strong>${esc(unitPreview)}</div>
           ${goalPreview ? `<div><strong>目標：</strong>${esc(goalPreview)}</div>` : ''}
@@ -600,7 +609,7 @@
 
       <div class="lp-section lp-status-foot">
         ${missing.length
-          ? `<div class="lp-missing-title">第 4 區尚待補齊</div><ul class="lp-missing-list">${missing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
+          ? `<div class="lp-missing-title">第 4 區尚待補齊</div>${renderMissingListHtml(missing)}`
           : '<div class="lp-all-ok">✓ 第 4 區系統與個資已填妥</div>'}
       </div>`;
   }
@@ -613,14 +622,14 @@
     const sysList = (S.systems || []).filter(x => (x.name || '').trim());
     const piiList = (S.piiItems || []).filter(x => (x.type || '').trim());
     const missing = [];
-    if (!fm.hasSys) missing.push('尚未選擇是否涉及系統串接');
-    if (!fm.hasPII) missing.push('尚未選擇是否涉及個人資料');
+    if (!fm.hasSys) missing.push({ label: '尚未選擇是否涉及系統串接', selector: '[data-field="hasSys"]' });
+    if (!fm.hasPII) missing.push({ label: '尚未選擇是否涉及個人資料', selector: '[data-field="hasPII"]' });
 
     return `
       <div class="live-panel-card">
         <div class="lp-head">
           <div>
-            <div class="lp-eyebrow">即時對照（系統與個資）</div>
+            <div class="lp-eyebrow">即時對照(系統與個資)</div>
             <h3 class="lp-title">系統與資源總覽</h3>
           </div>
           <span class="lp-live-dot">即時同步</span>
@@ -628,15 +637,15 @@
         ${renderPriorContextChips()}
         <div class="lp-section">
           <div class="lp-section-title">本頁檢核狀態</div>
-          <div class="lp-kv-line"><span>系統串接</span><b>${esc(fm.hasSys || '尚未選擇')}${fm.hasSys === '架設或串接現有系統' ? `（${sysList.length} 套）` : ''}</b></div>
+          <div class="lp-kv-line"><span>系統串接</span><b>${esc(fm.hasSys || '尚未選擇')}${fm.hasSys === '架設或串接現有系統' ? `(${sysList.length} 套)` : ''}</b></div>
           <div class="lp-kv-line"><span>外部廠商開發費</span><b>${extCost > 0 ? `$${fmtN(Math.round(extCost), 0)} 元` : '無／未填'}</b></div>
-          <div class="lp-kv-line"><span>個人資料</span><b>${esc(fm.hasPII || '尚未選擇')}${fm.hasPII === '有個資' ? `（${piiList.length} 項）` : ''}</b></div>
+          <div class="lp-kv-line"><span>個人資料</span><b>${esc(fm.hasPII || '尚未選擇')}${fm.hasPII === '有個資' ? `(${piiList.length} 項)` : ''}</b></div>
           <div class="lp-kv-line"><span>專案預算</span><b>${esc(fm.hasBudget || '尚未選擇')}</b></div>
         </div>
         ${renderBenefitKpiBlock(false, { showQuality: false })}
         <div class="lp-section lp-status-foot">
           ${missing.length
-            ? `<div class="lp-missing-title">尚待補齊</div><ul class="lp-missing-list">${missing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
+            ? `<div class="lp-missing-title">尚待補齊</div>${renderMissingListHtml(missing)}`
             : '<div class="lp-all-ok">✓ 系統與個資檢核已填妥，可點「下一步」</div>'}
         </div>
       </div>`;
@@ -651,13 +660,13 @@
     const pName = (fm.projectName || '').trim();
     const nameLen = pName.length;
     const dup = pName ? C.checkProjectNameDuplicate(pName) : null;
-    const unitStr = [fm.division, fm.dept, fm.section].filter(Boolean).join(' ／ ') || '（待填提案單位）';
-    const contactStr = [fm.name, fm.ext].filter(Boolean).join(' ｜ ') || '（待填聯絡窗口）';
+    const unitStr = [fm.division, fm.dept, fm.section].filter(Boolean).join(' ／ ') || '(待填提案單位)';
+    const contactStr = [fm.name, fm.ext].filter(Boolean).join(' ｜ ') || '(待填聯絡窗口)';
     const useUnits = fm.useSameUnit === 'yes'
       ? '同提案單位'
       : (fm.useSameUnit === 'all'
         ? '全行使用'
-        : ((fm.useUnits || []).map(u => [u.division, u.dept].filter(Boolean).join(' ')).filter(Boolean).join('、') || '（待填使用單位）'));
+        : ((fm.useUnits || []).map(u => [u.division, u.dept].filter(Boolean).join(' ')).filter(Boolean).join('、') || '(待填使用單位)'));
 
     const { tot, yrAmt } = calcAnnualSaving(isOcr);
     const ocrCost = isOcr ? C.totalOcrCost() : null;
@@ -665,17 +674,17 @@
     const aiSteps = flat.filter(x => (x.step.isAiAssisted || x.step.stage === 'asis_only') && (x.step.name || '').trim()).length;
 
     const coverMissing = [];
-    if (!pName) coverMissing.push('專案名稱');
-    else if (nameLen > 15) coverMissing.push('專案名稱超過 15 字上限');
-    if (!fm.division || !fm.dept || !fm.section) coverMissing.push('提案總處／處部／科別');
-    if (!fm.name || !fm.ext) coverMissing.push('聯絡人與分機');
-    if (!fm.useSameUnit) coverMissing.push('使用單位設定');
+    if (!pName) coverMissing.push({ label: '專案名稱', selector: '[data-k="projectName"]' });
+    else if (nameLen > 15) coverMissing.push({ label: '專案名稱超過 15 字上限', selector: '[data-k="projectName"]' });
+    if (!fm.division || !fm.dept || !fm.section) coverMissing.push({ label: '提案總處／處部／科別', selector: !fm.division ? '[data-k="division"]' : (!fm.dept ? '[data-k="dept"]' : '[data-k="section"]') });
+    if (!fm.name || !fm.ext) coverMissing.push({ label: '聯絡人與分機', selector: !fm.name ? '[data-k="name"]' : '[data-k="ext"]' });
+    if (!fm.useSameUnit) coverMissing.push({ label: '使用單位設定', selector: '#v5-start-unit' });
 
     return `
       <div class="live-panel-card lp-cover-preview">
         <div class="lp-head">
           <div>
-            <div class="lp-eyebrow">即時對照（簡報封面預覽）</div>
+            <div class="lp-eyebrow">即時對照(簡報封面預覽)</div>
             <h3 class="lp-title">送案前最後核對</h3>
           </div>
           <span class="lp-live-dot">即時同步</span>
@@ -683,25 +692,25 @@
 
         <div class="lp-slide-mock">
           <div class="lp-slide-tag">${esc(d.scenario || (isOcr ? 'OCR 文件辨識' : 'AI 需求提案'))}</div>
-          <div class="lp-slide-title ${pName ? '' : 'is-placeholder'}">${esc(pName || '（請於左側輸入專案名稱）')}</div>
+          <div class="lp-slide-title ${pName ? '' : 'is-placeholder'}">${esc(pName || '(請於左側輸入專案名稱)')}</div>
           <div class="lp-slide-meta">
             <div><span>提案單位</span><b>${esc(unitStr)}</b></div>
             <div><span>聯絡窗口</span><b>${esc(contactStr)}</b></div>
             <div><span>使用對象</span><b>${esc(useUnits)}</b></div>
           </div>
-          ${pName ? `<div class="lp-slide-check ${nameLen <= 15 && !dup?.exact ? 'is-ok' : 'is-warn'}">${nameLen <= 15 ? `✓ 字數合規（${nameLen}/15 字）` : `⚠ 超過 15 字（${nameLen}/15 字）`}${dup?.exact ? ' ｜ ⚠ 與既有案名重複' : ''}</div>` : ''}
+          ${pName ? `<div class="lp-slide-check ${nameLen <= 15 && !dup?.exact ? 'is-ok' : 'is-warn'}">${nameLen <= 15 ? `✓ 字數合規(${nameLen}/15 字)` : `⚠ 超過 15 字(${nameLen}/15 字)`}${dup?.exact ? ' ｜ ⚠ 與既有案名重複' : ''}</div>` : ''}
         </div>
 
         <div class="lp-section">
           <div class="lp-section-title">承接全案核心數據</div>
           ${isOcr ? `<div class="lp-kv-line"><span>OCR 合格文件</span><b>${ocrCost ? `${ocrCost.qualifiedCount} 種` : '0 種'}</b></div>` : ''}
           ${!isOcr && aiSteps > 0 ? `<div class="lp-kv-line"><span>AI 協助步驟</span><b>${aiSteps} 個步驟</b></div>` : ''}
-          <div class="lp-kv-line"><span>年度預估效益</span><b>${tot.validRows ? `${fmtN(tot.totalFte, 2)} FTE${yrAmt > 0 ? `（$${fmtN(yrAmt, 0)}/年）` : ''}` : '質化說明／未量化'}</b></div>
+          <div class="lp-kv-line"><span>年度預估效益</span><b>${tot.validRows ? `${fmtN(tot.totalFte, 2)} FTE${yrAmt > 0 ? `($${fmtN(yrAmt, 0)}/年)` : ''}` : '質化說明／未量化'}</b></div>
         </div>
 
         <div class="lp-section lp-status-foot">
           ${coverMissing.length
-            ? `<div class="lp-missing-title">封面待補欄位</div><ul class="lp-missing-list">${coverMissing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
+            ? `<div class="lp-missing-title">封面待補欄位</div>${renderMissingListHtml(coverMissing)}`
             : '<div class="lp-all-ok">✓ 封面資料完整，可直接查看結果並下載簡報</div>'}
         </div>
       </div>`;

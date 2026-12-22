@@ -1,9 +1,9 @@
 /*
- * 範例案例資料（經典案例一鍵體驗 ＋ 開發者測試模式共用）
+ * 範例案例資料(經典案例一鍵體驗 ＋ 開發者測試模式共用)
  * ------------------------------------------------------------
  * - 首頁「經典案例一鍵體驗」與 DEV 測試列都讀取這裡的資料。
- * - 想調整範例內容（例如換成更貼近現況的案例名稱、件數）時，只需修改本檔，不必動 app.js。
- * - showcase 欄位：有填寫的範例才會出現在首頁體驗卡片（order 決定排列順序）。
+ * - 想調整範例內容(例如換成更貼近現況的案例名稱、件數)時，只需修改本檔，不必動 app.js。
+ * - showcase 欄位：有填寫的範例才會出現在首頁體驗卡片(order 決定排列順序)。
  */
 window.FAPGT_SAMPLES_FACTORY = function (h) {
   const blankBenefit = h.blankBenefit;
@@ -31,19 +31,19 @@ window.FAPGT_SAMPLES_FACTORY = function (h) {
       budgetInfo: '2026-AI-001',
       annualFteCost: '1000000',
       channel: '於行內 Web 平台使用，產出結果需匯入既有徵審系統',
-      output: '自動產出結構化審查摘要與異常檢核清單（Excel／畫面呈現）'
+      output: '自動產出結構化審查摘要與異常檢核清單(Excel／畫面呈現)'
     };
   }
 
   return {
     general: {
-      label: '一般需求（完整版）',
+      label: '一般需求(完整版)',
       showcase: { order: 2, icon: '📝', title: '授信人員徵審報告生成', tag: '一般 AI 專案提案', desc: '提案重點：現行作業流程與 AI 協助環節、系統與個資評估，及效益估算。' },
       editNode: 'wwwww',
       resultNode: 'out_propose',
       build() {
         const fm = makeBaseForm('授信人員徵審報告生成', 'no');
-        fm.benefit = '徵審報告撰寫與覆核作業：每月約 1,200 件，整體月工時由 400 小時縮短至 158 小時（月省 242 小時，約當 1.80 FTE）；同時降低跨文件比對疏漏風險，案件審查時效由 2 天縮短至 4 小時。';
+        fm.benefit = '徵審報告撰寫與覆核作業：每月約 1,200 件，整體月工時由 400 小時縮短至 158 小時(月省 242 小時，約當 1.80 FTE)；同時降低跨文件比對疏漏風險，案件審查時效由 2 天縮短至 4 小時。';
         return {
           history: ['triage', 'scenario', 'wwwww', 'start'],
           _pendingOutcome: 'out_propose',
@@ -70,8 +70,8 @@ window.FAPGT_SAMPLES_FACTORY = function (h) {
       }
     },
     ocr_new: {
-      label: 'OCR 快速驗測（新案）',
-      showcase: { order: 1, icon: '📄', title: '信託作業人員謄本辨識', tag: 'OCR 文件辨識（快速驗測）', desc: '提案重點：辨識項目規格與內容、辨識資料輸入與結果輸出方式，及效益估算。' },
+      label: 'OCR 快速驗測(新案)',
+      showcase: { order: 1, icon: '📄', title: '信託作業人員謄本辨識', tag: 'OCR 文件辨識(快速驗測)', desc: '提案重點：辨識項目規格與內容、辨識資料輸入與結果輸出方式，及效益估算。' },
       editNode: 'ocr',
       resultNode: 'out_ocr_fast',
       build() {
@@ -199,7 +199,7 @@ window.FAPGT_SAMPLES_FACTORY = function (h) {
                   { name: '他項權利設定金額', change: '新增', newName: '' }
                 ],
                 targetFields: [
-                  { name: '他項權利設定金額', hasPii: '無', maskedContent: '', exampleAnswer: '新台幣 12,000,000 元', notes: '（跨單位共用新增）' }
+                  { name: '他項權利設定金額', hasPii: '無', maskedContent: '', exampleAnswer: '新台幣 12,000,000 元', notes: '(跨單位共用新增)' }
                 ],
                 layoutImages: []
               }
@@ -212,7 +212,7 @@ window.FAPGT_SAMPLES_FACTORY = function (h) {
     },
     km_general: {
       label: 'KM2.0 通用型提案',
-      showcase: { order: 3, icon: '🔎', title: '分行人員內部規章檢索', tag: '知識檢索（KM2.0）', desc: '提案重點：檢索文件範圍與權限規劃、查詢入口設定，及效益估算。' },
+      showcase: { order: 3, icon: '🔎', title: '分行人員內部規章檢索', tag: '知識檢索(KM2.0)', desc: '提案重點：檢索文件範圍與權限規劃、查詢入口設定，及效益估算。' },
       editNode: 'km_benefit',
       resultNode: 'out_km2g',
       build() {
@@ -257,7 +257,7 @@ window.FAPGT_SAMPLES_FACTORY = function (h) {
           form: fm,
           users: [{ unit: '法令遵循處', role: '法遵經辦', count: '25', task: '查閱內部函釋、裁罰案例與審查紀錄', freq: '每日', minutes: '', times: '' }],
           kmDocuments: [
-            { name: '處部內部函釋與案例彙編', source: 'dept_private', location: '法遵處 SharePoint 專區', count: '60', owner: '林科長（#23456）', audience: '法遵處全體同仁', frequency: '每月更新' }
+            { name: '處部內部函釋與案例彙編', source: 'dept_private', location: '法遵處 SharePoint 專區', count: '60', owner: '林科長(#23456)', audience: '法遵處全體同仁', frequency: '每月更新' }
           ],
           benefits: [
             Object.assign(blankBenefit(), { calcMode: 'overall', overallPeriod: 'month', task: '查詢歷史函釋與內部法遵案例', currentHours: '150', futureHours: '45' })

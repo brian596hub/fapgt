@@ -30,17 +30,16 @@
     const savedTime = fmtTime(S.updatedAt);
     const resumeMeta = savedTime ? `自動暫存 ${savedTime}` : '';
     return `<div class="hero v5-hero">
-      <div class="eyebrow">智能金融處｜AI專案提案導引</div>
       <h1>評估這項工作是否適合 AI 協助</h1>
       <p class="v5-hero-sub">回答幾個簡單問題，系統自動幫您判斷方向、試算效益，並產出可簽核的提案簡報。</p>
       <div class="intro-actions v5-intro-actions">
         ${has
           ? `<button class="btn btn-primary btn-lg v5-resume-btn" data-act="resume" type="button" title="${esc(pName ? `${pName}｜${stepTitle}` : stepTitle)}">
-               <span class="v5-resume-btn-main">繼續上次進度 ➔</span>
+               <span class="v5-resume-btn-main">繼續上次進度 →</span>
                ${resumeMeta ? `<span class="v5-resume-btn-sub">${esc(resumeMeta)}</span>` : ''}
              </button>
              <button class="btn btn-secondary" data-act="new-proposal" type="button" title="保留原本草稿於草稿匣，直接開一份全新提案">＋ 開始新提案</button>`
-          : `<button class="btn btn-primary btn-lg" data-act="begin" type="button">開始評估 ➔</button>`}
+          : `<button class="btn btn-primary btn-lg" data-act="begin" type="button">開始評估 →</button>`}
       </div>
       <div class="v5-intro-flow" aria-label="網站使用五步驟">
         ${(F.stages || []).map((st, idx) => `${idx > 0 ? '<span class="v5-flow-arrow" aria-hidden="true">→</span>' : ''}<div class="v5-flow-pill"><span class="v5-flow-num">${idx + 1}</span><span>${esc(st)}</span></div>`).join('')}
@@ -58,8 +57,8 @@
     const platformOther = S.form.kmPlatformOther || '';
 
     let pathCrumb = [];
-    let recTitle = '請依序點選左側 3 題';
-    let recDesc = '選完後會自動顯示推薦方案。';
+    let recTitle = '請依序點選左側選項';
+    let recDesc = '完成 3 題後將自動顯示推薦方案。';
     let targetAction = '';
     let btnText = '下一步 →';
     let canProceed = false;
@@ -170,12 +169,10 @@
             <button type="button" class="km-eval-btn ${userScope === 'all' ? 'is-selected' : ''}" data-km-step="1" data-val="all">
               <div class="km-eval-btn-head">${userScope === 'all' ? '<span>✓</span>' : ''}<span>全行使用</span></div>
               <div class="km-eval-btn-desc">全行同仁皆可使用此工具（各份文件的可閱對象將於下一步文件清單確認）</div>
-              <span class="km-eval-badge-tag">全行通用型</span>
             </button>
             <button type="button" class="km-eval-btn ${userScope === 'dept' ? 'is-selected' : ''}" data-km-step="1" data-val="dept">
               <div class="km-eval-btn-head">${userScope === 'dept' ? '<span>✓</span>' : ''}<span>特定同仁</span></div>
               <div class="km-eval-btn-desc">僅限特定處部或授權角色使用此工具（不開放其他單位進入）</div>
-              <span class="km-eval-badge-tag" style="background:#fef3c7;color:#92400e">處部內部專用</span>
             </button>
           </div>
         </section>
@@ -363,7 +360,7 @@
     const useUnitsHtml = (S.form.useUnits || []).map((u, i) => `
       <div class="use-unit-item-card" data-use-unit-index="${i}">
         <div class="use-unit-item-header">
-          <strong>使用單位 #${i + 1}</strong>
+          <div style="display:flex;align-items:center;gap:8px"><span class="ocr-gs-num">${i + 1}</span><strong>使用單位</strong></div>
           ${(S.form.useUnits || []).length > 1 ? `<button type="button" class="btn-icon" data-act="del-use-unit" data-use-unit-index="${i}" aria-label="刪除第 ${i + 1} 個使用單位">✕</button>` : ''}
         </div>
         <div class="grid-3">
@@ -388,7 +385,7 @@
       <div class="v3-split-left">
       <div class="form-section-card primary-card" id="v5-start-name">
         <div class="form-section-header">
-          <h4 class="form-section-title"><span>專案名稱</span></h4>
+          <h3 class="v5-step-title"><span class="num-badge">1</span>提案名稱與目標</h3>
         </div>
         <div class="field" data-field="projectName">
           <div class="pname-input-head">
@@ -415,7 +412,7 @@
           </details>
         </div>
         <details class="v5-opt-fold" ${(S.form.projectGoal || '').trim() ? 'open' : ''}>
-          <summary>＋ 補充一句話專案目標 <span class="badge-opt">選填，可略過</span></summary>
+          <summary>＋ 補充一句話專案目標 <span class="badge-opt">選填</span></summary>
           <div class="field" style="margin:8px 0 0">
             <textarea class="auto-grow-ta" rows="1" data-k="projectGoal" placeholder="例：降低人工登打耗時與錯誤率、提升前線查詢回覆效率（有填會自動帶入簡報主頁）">${esc(S.form.projectGoal || '')}</textarea>
           </div>
@@ -424,7 +421,7 @@
 
       <div class="form-section-card" id="v5-start-contact">
         <div class="form-section-header v5-contact-header">
-          <h4 class="form-section-title"><span>提案單位與聯絡資訊</span></h4>
+          <h3 class="v5-step-title"><span class="num-badge">2</span>提案單位與聯絡資訊</h3>
           ${(() => {
             if (document.body.classList.contains('is-demo-readonly')) return '';
             const last = typeof ctx.loadLastContact === 'function' ? ctx.loadLastContact() : null;
@@ -451,7 +448,7 @@
       <!-- 使用單位設定 -->
       <div class="form-section-card" id="v5-start-unit" data-field="useSameUnit">
         <div class="form-section-header">
-          <h4 class="form-section-title"><span>這個 AI 工具會給誰使用？<span class="req">*</span></span></h4>
+          <h3 class="v5-step-title"><span class="num-badge">3</span>這個 AI 工具會給誰使用？</h3>
         </div>
         <div class="use-unit-card" style="border:none;padding:0;background:none;box-shadow:none;margin-top:0">
           ${(() => {
@@ -514,15 +511,15 @@
       return `<div class="sys-item-card" data-sys-row="${i}">
         <div class="sys-item-grid">
           <div class="benefit-field">
-            <label>系統名稱</label>
+            <label>系統名稱<span class="req">*</span></label>
             <input type="text" data-resource="system" data-index="${i}" data-key="name" aria-label="第 ${i + 1} 筆系統名稱" value="${esc(row.name)}" placeholder="例：個金徵審系統">
           </div>
           <div class="benefit-field">
-            <label>廠商名稱或 IT 窗口</label>
+            <label>廠商名稱或 IT 窗口<span class="req">*</span></label>
             <input type="text" data-resource="system" data-index="${i}" data-key="vendor" aria-label="第 ${i + 1} 筆廠商名稱或 IT 窗口" value="${esc(row.vendor)}" placeholder="例：企金系統科或廠商名稱">
           </div>
           <div class="benefit-field">
-            <label>既有／新建</label>
+            <label>既有／新建<span class="req">*</span></label>
             <div class="v5-seg-group" role="radiogroup" aria-label="第 ${i + 1} 筆系統狀態">
               <label class="v5-seg-opt ${(row.status === '既有' || row.status === '既有系統') ? 'is-active' : ''}">
                 <input type="radio" name="sysStatus_${i}" data-resource="system" data-index="${i}" data-key="status" value="既有" ${(row.status === '既有' || row.status === '既有系統') ? 'checked' : ''}>
@@ -535,7 +532,7 @@
             </div>
           </div>
           <div class="benefit-field">
-            <label>開發方式</label>
+            <label>開發方式<span class="req">*</span></label>
             <div class="v5-seg-group" role="radiogroup" aria-label="第 ${i + 1} 筆開發方式">
               <label class="v5-seg-opt ${row.devType === '行內 IT 開發' ? 'is-active' : ''}">
                 <input type="radio" name="sysDevType_${i}" data-resource="system" data-index="${i}" data-key="devType" value="行內 IT 開發" ${row.devType === '行內 IT 開發' ? 'checked' : ''}>
@@ -548,7 +545,7 @@
             </div>
           </div>
           <div class="benefit-field" data-sys-cost-wrap="${i}" ${isExt ? '' : 'hidden'}>
-            <label>外部廠商開發費用（元）</label>
+            <label>外部廠商開發費用（元）<span class="req">*</span></label>
             <input type="number" min="0" step="any" data-resource="system" data-index="${i}" data-key="devCost" aria-label="第 ${i + 1} 筆外部廠商開發費用" value="${esc(row.devCost ?? '')}" placeholder="例：500000">
           </div>
         </div>
@@ -575,7 +572,7 @@
       </section>` + fieldHtml(fields[1]) + `
       <section class="resource-detail" data-resource-section="pii" ${S.form.hasPII === '有個資' ? '' : 'hidden'}>
         <div class="resource-detail-head"><h3>個資詳細內容</h3><button type="button" class="btn btn-secondary btn-sm" data-act="add-resource" data-resource="pii">＋ 新增資料類型</button></div>
-        <div class="table-wrap"><table class="resource-table pii-table"><thead><tr><th>個資類型</th><th>使用或處理說明</th><th><span class="sr-only">移除</span></th></tr></thead><tbody>${piiRows}</tbody></table></div>
+        <div class="table-wrap"><table class="resource-table pii-table"><thead><tr><th>個資類型<span class="req">*</span></th><th>使用或處理說明<span class="req">*</span></th><th><span class="sr-only">移除</span></th></tr></thead><tbody>${piiRows}</tbody></table></div>
       </section>` + (fields[2] ? fieldHtml(fields[2]) : '') + `
       <section class="resource-detail" data-resource-section="budget" ${S.form.hasBudget === '有預算' ? '' : 'hidden'}>
         <div class="field" data-field="budgetInfo" style="margin-bottom:0">
@@ -584,7 +581,7 @@
         </div>
       </section>
       <details class="v5-opt-fold" ${(S.form.channel || '').trim() ? 'open' : ''} style="margin-top:14px">
-        <summary>＋ 補充操作入口／使用通路 <span class="badge-opt">選填，可略過</span></summary>
+        <summary>＋ 補充操作入口／使用通路 <span class="badge-opt">選填</span></summary>
         <div class="field" data-field="channel" style="margin:8px 0 0">
           <textarea class="auto-grow-ta" rows="2" data-k="channel" data-w="1" placeholder="例：於內部 Web 平台使用、LINE 或串接現有教育訓練系統（不填不影響送出）">${esc(S.form.channel || '')}</textarea>
         </div>
@@ -592,7 +589,13 @@
   }
 
   function viewMetaInfo(node) {
-    return head(node) + metaInfoInnerHtml() + navBar(node.nextLabel || '下一步 →');
+    return head(node) + `
+      <div class="form-section-card">
+        <div class="form-section-header">
+          <h3 class="v5-step-title"><span class="num-badge">1</span>系統、個資與預算檢核</h3>
+        </div>
+        ${metaInfoInnerHtml()}
+      </div>` + navBar(node.nextLabel || '下一步 →');
   }
 
   function systemSummaryText() {
@@ -729,7 +732,7 @@
     let disableNext = false;
 
     if (selected.length === 0) {
-      guideHtml = '';
+      guideHtml = '<div class="notice info" id="scenarioNotice">請至少勾選 1 項場景，再點選「下一步」。</div>';
       disableNext = true;
     } else if (selected.length === 1) {
       const opt = node.options.find(o => o.id === selected[0]) || {};
@@ -903,7 +906,7 @@
         <textarea id="fbDetail" rows="3" placeholder="例：效益試算不確定工時怎麼估、或不知道該找哪個單位..."></textarea>
       </div>
       <div class="field">
-        <label class="lbl" for="fbContact">您的單位／姓名／分機 <span class="badge-opt">選填，方便聯繫協助</span></label>
+        <label class="lbl" for="fbContact">您的單位／姓名／分機 <span class="badge-opt">選填</span></label>
         <input id="fbContact" type="text" value="${esc([S.form.dept, S.form.name, S.form.ext].filter(Boolean).join(' '))}" placeholder="例：個金徵審處 王小明 #12345">
       </div>
       <div class="modal-actions" style="margin-top:14px">
@@ -1002,19 +1005,19 @@
                   <div class="referral-inline-form" data-referral-form="${esc(o.id)}">
                     <div class="referral-form-grid">
                       <div class="field" style="margin-bottom:0">
-                        <label class="lbl">提案單位</label>
+                        <label class="lbl">提案單位 <span class="badge-opt">選填</span></label>
                         <input type="text" data-ref-id="${esc(o.id)}" data-ref-k="unit" value="${esc(rf.unit || S.form.dept || '')}" placeholder="例：個金徵審處">
                       </div>
                       <div class="field" style="margin-bottom:0">
-                        <label class="lbl">聯絡人與分機</label>
+                        <label class="lbl">聯絡人與分機 <span class="badge-opt">選填</span></label>
                         <input type="text" data-ref-id="${esc(o.id)}" data-ref-k="contact" value="${esc(rf.contact || [S.form.name, S.form.ext].filter(Boolean).join(' ') || '')}" placeholder="例：王小明 #12345">
                       </div>
                       <div class="field" style="margin-bottom:0;grid-column:1 / -1">
-                        <label class="lbl">需求名稱</label>
+                        <label class="lbl">需求名稱 <span class="badge-opt">選填</span></label>
                         <input type="text" data-ref-id="${esc(o.id)}" data-ref-k="title" value="${esc(rf.title || '')}" placeholder="例：每日公文自動分派 RPA">
                       </div>
                       <div class="field" style="margin-bottom:0;grid-column:1 / -1">
-                        <label class="lbl">需求說明與判斷邏輯</label>
+                        <label class="lbl">需求說明與判斷邏輯 <span class="badge-opt">選填</span></label>
                         <textarea rows="3" data-ref-id="${esc(o.id)}" data-ref-k="desc" placeholder="簡述作業內容、規則或想解決的問題，方便對應單位快速了解">${esc(rf.desc || '')}</textarea>
                       </div>
                     </div>
@@ -1029,7 +1032,7 @@
             }).join('')}</div>
             <div class="triage-tool" aria-label="已有現成工具可直接使用">
               <div class="triage-tool-copy">
-                <h3>${esc(node.existingTool.title)}</h3>
+                <strong style="display:block;font-size:14px;margin-bottom:4px">${esc(node.existingTool.title)}</strong>
                 <p>${esc(node.existingTool.desc)}</p>
                 ${toolItemsHtml}
               </div>
@@ -1095,16 +1098,15 @@
       navBar(node.nextLabel || '完成判斷 →');
   }
 
-  /* ---------- 使用者與效益評估分開填寫（兩排寬敞角色卡＋1.1/1.2 階層標題） ---------- */
+  /* ---------- 使用者與效益評估分開填寫 ---------- */
   function usersHtml() {
-    const isWorkflowPage = current() === 'wwwww';
     const cards = S.users.map((u, i) => {
-      const numLabel = isWorkflowPage ? `1.${i + 1}` : String(i + 1);
+      const isDone = Boolean(String(u.unit || '').trim() && String(u.role || '').trim() && Number(u.count) > 0 && String(u.task || '').trim());
       return `
-      <div class="u-role-card v5-role-compact-card" data-role-card="${i}">
+      <div class="u-role-card v5-role-compact-card ${isDone ? 'is-done' : ''}" data-role-card="${i}">
         <div class="v5-role-row-grid ${S.users.length > 1 ? 'has-del' : ''}">
           <div class="v5-role-badge-col">
-            <span class="u-outline-num">${numLabel}</span>
+            <span class="ocr-gs-num${isDone ? ' is-done' : ''}">${isDone ? '✓' : (i + 1)}</span>
           </div>
           <div class="u-field v5-role-f-unit">
             <label class="u-field-lbl">所屬總處部<span class="req">*</span></label>
@@ -1134,7 +1136,7 @@
         <button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>
       </div>
       <div class="u-roles-list">${cards}</div>
-      <div class="help" style="margin-top:5px">若屬委外按件計酬或不知道確切人頭數，人數可填約略作業人數，或填 1 代表作業團隊。</div>
+      <div class="help" style="margin-top:5px">委外或不確定人頭數時，可填約略人數或填 1 代表作業團隊。</div>
     </div>`;
   }
 
@@ -1277,8 +1279,8 @@
       return `<div class="benefit-card pro-benefit-card ${isDone ? 'is-done' : ''}" data-benefit-card="${i}">
         <div class="pro-benefit-head">
           <div class="pro-benefit-title-row" style="flex:1">
-            <span class="ocr-gs-num">${isDone ? '✓' : `#${i + 1}`}</span>
-            <textarea class="auto-grow-ta pro-benefit-task-input" rows="1" data-b="${i}" data-bk="task" placeholder="工作項目 #${i + 1}（例：文件登打與覆核、早報資料彙整）" aria-label="第 ${i + 1} 項工作內容">${esc(b.task || '')}</textarea>
+            <span class="ocr-gs-num${isDone ? ' is-done' : ''}">${isDone ? '✓' : `${i + 1}`}</span>
+            <textarea class="auto-grow-ta pro-benefit-task-input" rows="1" data-b="${i}" data-bk="task" placeholder="工作項目 ${i + 1}（例：文件登打與覆核、早報資料彙整）" aria-label="第 ${i + 1} 項工作內容">${esc(b.task || '')}</textarea>
           </div>
           <div class="pro-benefit-head-right">
             <span class="benefit-row-saving u-hint-tag ${r ? 'is-ok' : ''}">${r ? `✓ 月省 ${fmtN(r.savedMonthly)}h（約 ${fmtN(rowFte, 2)} FTE）` : '填完自動試算'}</span>
@@ -1287,7 +1289,7 @@
         </div>
         ${b.legacyMonthlyVolume && (!b.peopleCount || !b.frequencyCount || !b.frequencyUnit) ? `<small class="benefit-legacy-note">舊版填寫：每月總量 ${esc(b.legacyMonthlyVolume)} 次</small>` : ''}
         <div class="pro-benefit-modes" role="group" aria-label="第 ${i + 1} 項估算方式">
-          <span class="pro-benefit-mode-hint">① 手邊有哪些數字？</span>
+          <span class="pro-benefit-mode-hint">手邊有哪些數字？</span>
           ${MODE_OPTIONS.map(m => `<button type="button" class="pro-mode-pill ${mode === m.key ? 'is-active' : ''}" data-act="set-benefit-mode" data-b="${i}" data-mode="${m.key}" title="${m.sub}">${m.label}</button>`).join('')}
         </div>
         <div style="margin-top:8px">
@@ -1302,7 +1304,7 @@
     const showTime = true;
     const showQuality = isOcrBenefit || withNarrative;
     const unitCostVal = isOcrBenefit ? (S.ocr.ocrAnnualFteCost ?? '1000000') : (S.form.annualFteCost ?? '');
-    const benefitHeadingText = '導入 AI 後，能省下多少時間或帶來哪些改善？';
+    const benefitHeadingText = '量化效益估算';
 
     return `<section class="benefit-section" aria-label="效益評估" data-ocr-benefit="${isOcrBenefit ? '1' : '0'}">
       <div class="benefit-heading">
@@ -1316,11 +1318,11 @@
       <div class="${(isOcrBenefit && !opts?.hideApiCost) ? 'fte-cost-duo-grid' : 'fte-cost-single-wrap'}">
       <div class="fte-unit-cost-bar">
         <div class="fte-unit-cost-input-wrap field">
-          <label class="lbl" style="margin:0 0 4px">單一人力成本（1 FTE 元／年）<span class="badge-opt">${isOcrBenefit ? '預設・可改' : '選填'}</span></label>
+          <label class="lbl" style="margin:0 0 4px">單一人力成本（1 FTE 元／年）<span class="badge-opt">選填</span></label>
           <input type="number" min="0" step="any" class="compact-num-input" ${isOcrBenefit ? 'data-ocr-field="ocrAnnualFteCost"' : 'data-k="annualFteCost"'} value="${esc(unitCostVal)}" placeholder="例：1000000">
         </div>
         <div class="fte-unit-cost-input-wrap field">
-          <label class="lbl" style="margin:0 0 4px">全案每月實際件數（件／月）<span class="badge-opt">選填・多步驟避免重複計數</span></label>
+          <label class="lbl" style="margin:0 0 4px">全案每月實際件數（件／月）<span class="badge-opt">選填</span></label>
           <input type="number" min="1" step="1" class="compact-num-input" data-k="actualMonthlyCases" value="${esc(S.form.actualMonthlyCases ?? '')}" placeholder="同批多步驟填實際件數">
         </div>
         <div class="fte-unit-cost-result" id="fteUnitCostResult">
@@ -1348,19 +1350,19 @@
         const oOpen = Boolean(S.form.outsourceLabel || S.form.outsourceUnitCost || S.form.outsourceMonthlyCases);
         return `
           <details class="outsource-cost-details" ${oOpen ? 'open' : ''}>
-            <summary>＋ 本案屬「委外／按件計酬」費用節省？點此換算委外省費（選填）</summary>
+            <summary>＋ 委外／按件計酬費用節省 <span class="badge-opt">選填</span></summary>
             <div class="outsource-cost-body">
               <div class="u-grid-outsource">
                 <div class="u-field">
-                  <label class="u-field-lbl">委外項目說明</label>
+                  <label class="u-field-lbl">委外項目說明 <span class="badge-opt">選填</span></label>
                   <input type="text" data-k="outsourceLabel" value="${esc(S.form.outsourceLabel || '')}" placeholder="例：房貸／信貸外網查詢委外">
                 </div>
                 <div class="u-field">
-                  <label class="u-field-lbl">每件委外單價（元）</label>
+                  <label class="u-field-lbl">每件委外單價（元） <span class="badge-opt">選填</span></label>
                   <input type="number" min="0" step="any" data-k="outsourceUnitCost" value="${esc(S.form.outsourceUnitCost || '')}" placeholder="例：12.4">
                 </div>
                 <div class="u-field">
-                  <label class="u-field-lbl">每月預計替代（件）</label>
+                  <label class="u-field-lbl">每月預計替代（件） <span class="badge-opt">選填</span></label>
                   <input type="number" min="0" step="1" data-k="outsourceMonthlyCases" value="${esc(S.form.outsourceMonthlyCases || '')}" placeholder="例：3200">
                 </div>
               </div>
@@ -1368,7 +1370,7 @@
             </div>
           </details>`;
       })() : ''}
-      <div class="fte-summary-card">
+      <div class="fte-summary-card v5-mobile-only-kpi" hidden>
         <div class="fte-sum-item"><span>現行平均每月工時</span><b>${tot.validRows ? fmtN(tot.currentMonthly) + ' 小時' : '尚未估算'}</b></div>
         <div class="fte-sum-item"><span>預計平均每月工時</span><b>${tot.validRows ? fmtN(tot.futureMonthly) + ' 小時' : '尚未估算'}</b></div>
         <div class="fte-sum-item"><span>預估每月／每年節省</span><b>${tot.validRows ? fmtN(tot.totalMonthly) + 'h／月（年約 ' + fmtN(tot.totalYearly, 0) + 'h）' : '尚未估算'}</b></div>
@@ -1397,7 +1399,7 @@
         </div>
       </details>
       ` : ''}
-      ${showQuality ? `<div class="field benefit-narrative"><div class="benefit-narrative-head"><label class="lbl">除了省時間，還能帶來哪些品質、風險或服務改善？<span class="v3-dual-sub">（質化效益）</span>${isOcrBenefit ? '<span class="badge-opt">選填・加分說明</span>' : (focus === 'both' ? '<span class="badge-opt">選填</span>' : '')}</label>${showTime ? '<button type="button" class="step-mini-link" data-act="ftefill-users">把上方試算結果帶入</button>' : ''}</div><textarea data-k="benefit" placeholder="例：降低人工登打錯誤率、縮短客戶等待時間、強化合規異常預警">${esc(S.form.benefit || '')}</textarea></div>` : ''}
+      ${showQuality ? `<div class="field benefit-narrative"><div class="benefit-narrative-head"><label class="lbl">除了省時間，還能帶來哪些品質、風險或服務改善？<span class="v3-dual-sub">（質化效益）</span><span class="badge-opt">選填</span></label>${showTime ? '<button type="button" class="step-mini-link" data-act="ftefill-users">把上方試算結果帶入</button>' : ''}</div><textarea data-k="benefit" placeholder="例：降低人工登打錯誤率、縮短客戶等待時間、強化合規異常預警">${esc(S.form.benefit || '')}</textarea></div>` : ''}
     </section>`;
   }
 

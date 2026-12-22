@@ -1,12 +1,11 @@
 /* ==========================================================================
-   FAPGT — 全站 6 頁右側黏底即時看板模組（v3.8，免建置純靜態，支援 file:// 直接開啟）
+   FAPGT — 全站右側黏底即時看板模組（免建置純靜態，支援 file:// 直接開啟）
    涵蓋頁面：
-     1. P3-OCR (ocr)        ：已選路線＋待測文件清單（可點擊跳轉）＋效益 FTE＋成本對照＋缺漏提醒
-     2. P3-KM1 (km1)        ：已選場景＋即時分流判定＋已選資料來源與操作介面
-     3. P3-KM2 (km_benefit) ：承接 KM1 規格＋檢索文件總計＋即時效益 FTE
-     4. P3-R1  (wwwww)      ：上半右側附已選場景條；下半右側為「即時效益與資源結算看板」
-     5. P3-R2  (meta_info)  ：承接先前效益 FTE＋系統數／外包費／個資／預算即時統計
-     6. P4-1   (start)      ：正式提案簡報封面即時預覽＋全案核心數據總整理
+     1. P3-OCR (ocr / ocr_verify)：快篩文件清單（可點擊跳轉）＋效益 FTE＋成本對照＋驗測欄位
+     2. P3-KM2 (km_benefit)      ：承接 KM1 規格＋檢索文件總計＋即時效益 FTE
+     3. P3-R1  (wwwww)           ：第 3 區即時效益結算＋第 4 區系統與資源檢核
+     4. P3-R2  (meta_info)       ：系統數／外包費／個資／預算即時統計＋效益 FTE
+     5. P4-1   (start)           ：正式提案簡報封面即時預覽＋全案核心數據總整理
    ========================================================================== */
 (function () {
   'use strict';
@@ -392,88 +391,7 @@
       </div>`;
   }
 
-  /* ---------- 2. P3-KM1 知識檢索分流即時看板 ---------- */
-  function buildKm1Panel() {
-    const S = C.getState();
-    const ch = S.choices || {};
-    const sources = C.selectedKmSourceLabels();
-    const iface = S.form?.kmInterface === '其他（自行輸入）'
-      ? (S.form?.kmInterfaceOther || '其他（自行輸入）')
-      : (S.form?.kmInterface || '');
-
-    let routeTitle = '請於左側依序選擇條件';
-    let routeTone = 'is-muted';
-    let nextStepHint = '完成左側問題後，系統會即時顯示最適合的導入路線。';
-
-    if (ch.kmScope === 'n') {
-      routeTitle = '複合型 AI 需求（改走一般需求申請表）';
-      routeTone = 'is-warn';
-      nextStepHint = '因包含資料分析或跨系統處理，下一步將引導填寫一般需求申請表。';
-    } else if (ch.kmScope === 'y') {
-      if (ch.kmContentType === 'y' && ch.kmUserScope === 'public') {
-        routeTitle = '公開 FAQ ➔ 富幫手（轉介資訊總部 IT）';
-        routeTone = 'is-ok';
-        nextStepHint = '行內已有現成全行公開 FAQ 平台，免另立 AI 專案。';
-      } else if (ch.kmUserScope === 'dept' || (Array.isArray(ch.km_sources) && ch.km_sources.includes('dept_private'))) {
-        routeTitle = 'KM2.0 專用型需求評估表';
-        routeTone = 'is-ok';
-        nextStepHint = '含處部內部權限資料，下一步將填寫檢索文件明細與預期效益。';
-      } else if (ch.kmContentType === 'n' && sources.length) {
-        routeTitle = 'KM2.0 通用型需求評估表';
-        routeTone = 'is-ok';
-        nextStepHint = '皆為全行／EIP 公開文件，下一步將填寫檢索文件與預期效益。';
-      } else {
-        routeTitle = '判斷中…請繼續回答下方問題';
-        routeTone = 'is-warn';
-      }
-    }
-
-    return `
-      <div class="live-panel-card">
-        <div class="lp-head">
-          <div>
-            <div class="lp-eyebrow">即時分流判定</div>
-            <h3 class="lp-title">KM2.0 路線預覽</h3>
-          </div>
-          <span class="lp-live-dot">即時同步</span>
-        </div>
-        ${renderPriorContextChips()}
-        <div class="lp-section">
-          <div class="lp-section-title">目前系統判定方案</div>
-          <div class="lp-route-box ${routeTone}">
-            <strong>${esc(routeTitle)}</strong>
-            <p>${esc(nextStepHint)}</p>
-          </div>
-        </div>
-        <div class="lp-section">
-          <div class="lp-section-title">已勾選條件摘要</div>
-          ${(() => {
-            const scopeTxt = ch.kmUserScope === 'all' || ch.kmUserScope === 'public'
-              ? '全行使用'
-              : (ch.kmUserScope === 'dept' ? '特定同仁' : '未選');
-            const docTxt = ch.kmDocType === 'faq_excel' || ch.kmContentType === 'y'
-              ? '僅 FAQ（Excel）'
-              : (ch.kmDocType === 'docs_with_web' ? '含文件與其他網站' : (ch.kmDocType === 'docs_multi' || ch.kmContentType === 'n' ? '規章／手冊／多樣文件' : '未選'));
-            const platMap = {
-              fubon_teams: '富幫手 (TEAMS)',
-              km_platform: 'KM 知識檢索平台',
-              dept_teams: '專用 TEAMS',
-              core_sys: '原行內系統',
-              other: (S.form?.kmPlatformOther || '').trim() ? `其他（${S.form.kmPlatformOther.trim()}）` : '其他（自訂入口）'
-            };
-            const platTxt = platMap[ch.kmPlatform] || iface || '未選';
-            return `
-              <div class="lp-kv-line"><span>使用對象</span><b>${esc(scopeTxt)}</b></div>
-              <div class="lp-kv-line"><span>查詢資料</span><b>${esc(docTxt)}</b></div>
-              <div class="lp-kv-line"><span>期望入口</span><b>${esc(platTxt)}</b></div>
-              ${sources.length ? `<div class="lp-kv-line"><span>資料來源</span><b>${esc(sources.join('、'))}</b></div>` : ''}
-            `;
-          })()}
-        </div>
-      </div>`;
-  }
-
-  /* ---------- 3A. P3-KM2 上半（檢索文件與規格） ---------- */
+  /* ---------- 2A. P3-KM2 上半（檢索文件與規格） ---------- */
   function buildKm2DocsPanel() {
     const S = C.getState();
     const docs = (S.kmDocuments || []).filter(r => (r.name || '').trim() || r.count || (r.location || '').trim());
@@ -503,6 +421,11 @@
         </div>
         <div class="lp-kv-line"><span>文件／網站類別數</span><b>${docs.length} 類</b></div>
         <div class="lp-kv-line"><span>估計總份數</span><b>${totalFiles > 0 ? `${fmtN(totalFiles, 0)} 份` : (hasWeb ? '外部網站（選填）' : '尚未填寫')}</b></div>
+      </div>
+      <div class="lp-section lp-status-foot">
+        ${validDocs
+          ? '<div class="lp-all-ok">✓ 檢索文件清單已填妥，可往下填角色與效益</div>'
+          : '<div class="lp-missing-title">文件區待補</div><ul class="lp-missing-list"><li>請至少完整填寫 1 類檢索文件資訊</li></ul>'}
       </div>`;
   }
 
@@ -569,7 +492,7 @@
     return `
       <div class="lp-head">
         <div>
-          <div class="lp-eyebrow">即時結算看板（第 3 區）</div>
+          <div class="lp-eyebrow">即時對照（第 3 區・預期效益）</div>
           <h3 class="lp-title">即時效益結算</h3>
         </div>
         <span class="lp-live-dot">即時同步</span>
@@ -643,7 +566,7 @@
     return `
       <div class="lp-head">
         <div>
-          <div class="lp-eyebrow">即時檢核看板（第 4 區）</div>
+          <div class="lp-eyebrow">即時對照（第 4 區・系統與個資）</div>
           <h3 class="lp-title">系統與資源檢核</h3>
         </div>
         <span class="lp-live-dot">即時同步</span>
@@ -689,12 +612,15 @@
     const extCost = C.totalExternalSystemCost();
     const sysList = (S.systems || []).filter(x => (x.name || '').trim());
     const piiList = (S.piiItems || []).filter(x => (x.type || '').trim());
+    const missing = [];
+    if (!fm.hasSys) missing.push('尚未選擇是否涉及系統串接');
+    if (!fm.hasPII) missing.push('尚未選擇是否涉及個人資料');
 
     return `
       <div class="live-panel-card">
         <div class="lp-head">
           <div>
-            <div class="lp-eyebrow">即時彙整看板</div>
+            <div class="lp-eyebrow">即時對照（系統與個資）</div>
             <h3 class="lp-title">系統與資源總覽</h3>
           </div>
           <span class="lp-live-dot">即時同步</span>
@@ -708,6 +634,11 @@
           <div class="lp-kv-line"><span>專案預算</span><b>${esc(fm.hasBudget || '尚未選擇')}</b></div>
         </div>
         ${renderBenefitKpiBlock(false, { showQuality: false })}
+        <div class="lp-section lp-status-foot">
+          ${missing.length
+            ? `<div class="lp-missing-title">尚待補齊</div><ul class="lp-missing-list">${missing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
+            : '<div class="lp-all-ok">✓ 系統與個資檢核已填妥，可點「下一步」</div>'}
+        </div>
       </div>`;
   }
 
@@ -744,7 +675,7 @@
       <div class="live-panel-card lp-cover-preview">
         <div class="lp-head">
           <div>
-            <div class="lp-eyebrow">PPT 封面即時預覽</div>
+            <div class="lp-eyebrow">即時對照（簡報封面預覽）</div>
             <h3 class="lp-title">送案前最後核對</h3>
           </div>
           <span class="lp-live-dot">即時同步</span>

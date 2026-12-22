@@ -210,8 +210,8 @@
 
 
     const ocrDetailHtml = node.kind === 'FAST_OCR' && d.ocr ? (S.ocr.isExpansion === '是'
-        ? `<h3 class="sec-title">舊案擴充資訊</h3>` + ocrExpansionSummaryHtml()
-        : `<h3 class="sec-title">待驗測文件清單與規格</h3>` + ocrTableHtml(d.ocr)) : '';
+        ? `<h4 class="result-record-subtitle">舊案擴充資訊</h4>` + ocrExpansionSummaryHtml()
+        : `<h4 class="result-record-subtitle">待驗測文件清單與規格</h4>` + ocrTableHtml(d.ocr)) : '';
 
     let flowDetails = '';
     if (node.kind === 'FULL_PROPOSAL') {
@@ -271,7 +271,7 @@
     let confirmRowsHtml = '';  // 下方 IIFE 填入，放進「您填寫的內容」收合區
     const ocrQuickNoteHtml = node.kind === 'FAST_OCR'
       ? `<div class="v5-result-ocr-note">
-          <span><strong>OCR 送案提醒：</strong>送件前每種文件須先備妥至少 <b>5 份代表性樣本</b>（派案後寄給負責窗口，核准後補齊 <b>30 份</b>），可搭配</span>
+          <span><strong>Excel 檢核範本：</strong>如需線下彙整辨識欄位，可搭配</span>
           <a class="btn-link" href="OCR自我檢核暨驗測表_空白.xlsx" download="OCR自我檢核暨驗測表_空白.xlsx">⬇ 下載官方 Excel 檢核表範本</a>
         </div>`
       : '';
@@ -373,7 +373,7 @@
         const targetUsersLabel = S.form.useSameUnit === 'all'
           ? '全行使用'
           : (S.form.useSameUnit === 'no'
-            ? ((S.form.useUnits || []).map(u => u.unit).filter(Boolean).join('、') || '跨單位使用')
+            ? ((S.form.useUnits || []).map(u => [u.division, u.dept].filter(Boolean).join(' ')).filter(Boolean).join('、') || [S.form.useDivision, S.form.useDept].filter(Boolean).join(' ') || '跨單位使用')
             : '提案單位自用');
         let scopePreviewHtml = '';
         if (node.kind === 'FAST_OCR') {

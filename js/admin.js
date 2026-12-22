@@ -288,7 +288,7 @@
         <td>${fmtN(r.fte, 2)}</td>
         <td>${r.isOcr ? `${fmtN(r.ocrQualifiedCount || 0, 0)} 種／$${fmtN(r.ocrMonthlyCost || 0)}/月` : '—'}</td>
         <td>${statusHtml}</td>
-        <td><button type="button" class="btn btn-ghost btn-sm" data-remove-rec="${esc(r.id)}">移除</button></td>
+        <td><button type="button" class="btn-icon" data-remove-rec="${esc(r.id)}" aria-label="移除第 ${i + 1} 筆提案" title="移除此筆提案">✕</button></td>
       </tr>`;
     }).join('');
 
@@ -382,6 +382,7 @@
   });
   $('#btnExportConsolidatedXlsx')?.addEventListener('click', exportConsolidatedExcel);
   $('#btnClearConsolidated')?.addEventListener('click', () => {
+    if (!confirm('確定要清除全部已彙整的案件清單嗎？此動作無法復原。')) return;
     records.length = 0;
     errors.length = 0;
     renderConsolidation();
@@ -474,12 +475,12 @@ ${cleaned.join('\n')}
 
   /* ================= Tab 3：系統設定健康檢查與窗口信箱產生器 ================= */
   const CONTACT_LABELS = {
-    aiIntake: '智能金融處提案收件窗口（aiIntake）',
-    predModel: '數據預測與評分模型窗口（predModel）',
-    itRpa: '資訊總部 IT / RPA 窗口（itRpa）',
-    dsBi: '數據科學處 BI 報表窗口（dsBi）',
-    copilotOwner: 'Copilot 自主開發備查窗口（copilotOwner）',
-    feedbackOwner: '網站卡關與問題回報窗口（feedbackOwner）'
+    aiIntake: '智能金融處提案收件窗口',
+    predModel: '數據預測與評分模型窗口',
+    itRpa: '資訊總部 IT / RPA 窗口',
+    dsBi: '數據科學處 BI 報表窗口',
+    copilotOwner: 'Copilot 自主開發備查窗口',
+    feedbackOwner: '網站卡關與問題回報窗口'
   };
 
   function renderHealthCheck() {
@@ -492,7 +493,6 @@ ${cleaned.join('\n')}
 
     $('#healthReport').innerHTML = `
       <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">目前網站版本</div><div class="kpi-val" style="font-size:15px">${esc(F.meta?.version || '未設定')}</div></div>
         <div class="kpi-card"><div class="kpi-label">既有專案防重名單</div><div class="kpi-val">${projCount} 筆</div></div>
         <div class="kpi-card"><div class="kpi-label">已設定窗口信箱</div><div class="kpi-val">${filledContacts} / ${totalContacts}</div></div>
         <div class="kpi-card"><div class="kpi-label">內網 Webhook 接口</div><div class="kpi-val">${activeIntegrations} / 5 啟用</div></div>
@@ -502,18 +502,15 @@ ${cleaned.join('\n')}
           <thead><tr><th>檢查項目</th><th>目前設定值</th><th>狀態與建議</th></tr></thead>
           <tbody>
             <tr>
-              <td>流程圖分支開關（enableWorkflowBranch）</td>
+              <td>流程圖分支開關</td>
               <td>${F.features?.enableWorkflowBranch !== false ? '開啟（最多 ' + (F.features?.maxBranchPaths || 3) + ' 條分支）' : '關閉（單線模式）'}</td>
               <td><span class="status-chip ok">正常</span></td>
             </tr>
-            ${Object.entries(CONTACT_LABELS).map(([k, label]) => {
-              const val = String(contacts[k] || '').trim();
-              return `<tr>
-                <td>${esc(label)}</td>
-                <td>${val ? esc(val) : '<span style="color:#787671">（留空）</span>'}</td>
-                <td>${val ? '<span class="status-chip ok">已設定</span>' : '<span class="status-chip warn">待填入（留空時 Outlook 收件人為空白）</span>'}</td>
-              </tr>`;
-            }).join('')}
+            <tr>
+              <td>窗口聯絡信箱設定</td>
+              <td>已設定 ${filledContacts} / ${totalContacts} 組（請於下方表單直接檢視與編輯）</td>
+              <td>${filledContacts === totalContacts ? '<span class="status-chip ok">已全部設定</span>' : '<span class="status-chip warn">尚有 ' + (totalContacts - filledContacts) + ' 組留空（留空時 Outlook 收件人為空白）</span>'}</td>
+            </tr>
           </tbody>
         </table>
       </div>

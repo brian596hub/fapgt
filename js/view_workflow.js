@@ -50,8 +50,8 @@
       return `<div class="km-doc-card ${isDone ? 'is-done' : ''}" data-km-doc-card="${i}">
         <div class="ocr-gs-head">
           <div class="ocr-gs-head-left">
-            <span class="ocr-gs-num">${isDone ? '✓' : `#${i + 1}`}</span>
-            <span class="ocr-gs-title">檢索文件 #${i + 1}</span>
+            <span class="ocr-gs-num">${isDone ? '✓' : `${i + 1}`}</span>
+            <span class="ocr-gs-title">檢索文件</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
             <span class="u-hint-tag ${isDone ? 'is-ok' : ''}">${isDone ? '✓ 已填妥' : '填寫中'}</span>
@@ -130,7 +130,7 @@
   function viewKmBenefit(node) {
     S._secCollapsed = S._secCollapsed || {};
     if (ctx.getWEntering() || !S._secCollapsed.km) {
-      S._secCollapsed.km = { 1: true, 2: true };
+      S._secCollapsed.km = { 1: false, 2: true };
     }
     const kmCol = S._secCollapsed.km;
     const km1Col = !!kmCol[1];
@@ -158,7 +158,6 @@
               ${docsFilled ? `已建立 ${docsFilled} 類檢索文件（介面：${esc(S.form.kmInterface || 'KM 知識檢索平台')}）` : '尚未填寫檢索文件清單'}
             </div>
             <div class="v5-collapsible-body" style="margin-top:10px">
-              ${kmInterfaceHtml()}
               <details class="v5-opt-fold" ${(S.form.kmCurrentPain || '').trim() ? 'open' : ''} style="margin:0 0 14px">
                 <summary>＋ 補充現行查找方式與主要痛點 <span class="badge-opt">選填，可略過</span></summary>
                 <div class="field" style="margin:8px 0 0">
@@ -524,7 +523,7 @@
             </div>`}
             <div class="branch-step-ai-row" style="margin-top:8px">
               <span class="branch-ai-lbl">AI 後變化：</span>
-              <button type="button" class="step-ai-opt ${(on && !isNewTobe) ? 'is-active' : ''}" data-act="set-branch-step-ai" data-bkey="${esc(keyStr)}" data-path-idx="${pi}" data-bstep-idx="${bi}" data-val="1" data-mode="both">要 AI 協助</button>
+              <button type="button" class="step-ai-opt ${(on && !isNewTobe) ? 'is-active' : ''}" data-act="set-branch-step-ai" data-bkey="${esc(keyStr)}" data-path-idx="${pi}" data-bstep-idx="${bi}" data-val="1" data-mode="both">要，請 AI 協助</button>
               <button type="button" class="step-ai-opt ${(!on && !isOmit && !isNewTobe) ? 'is-active' : ''}" data-act="set-branch-step-ai" data-bkey="${esc(keyStr)}" data-path-idx="${pi}" data-bstep-idx="${bi}" data-val="0" data-mode="both">維持現況做法</button>
               <button type="button" class="step-ai-opt is-omit-opt ${isOmit ? 'is-active' : ''}" data-act="set-branch-step-ai" data-bkey="${esc(keyStr)}" data-path-idx="${pi}" data-bstep-idx="${bi}" data-val="0" data-mode="asis_only">AI 後省略</button>
               <button type="button" class="step-ai-opt ${isNewTobe ? 'is-active' : ''}" data-act="set-branch-step-ai" data-bkey="${esc(keyStr)}" data-path-idx="${pi}" data-bstep-idx="${bi}" data-val="1" data-mode="tobe_only">AI 後新增</button>
@@ -1331,7 +1330,7 @@
             <div class="v5-seg-group v5-seg-grid-4" id="feStageModeGroup" role="radiogroup" aria-label="導入 AI 後的變化">
               <label class="v5-seg-opt ${(curStage === 'both' && targetStep.isAiAssisted) ? 'is-active' : ''}">
                 <input type="radio" name="feStageMode" value="ai" ${(curStage === 'both' && targetStep.isAiAssisted) ? 'checked' : ''}>
-                <span>請 AI 協助</span>
+                <span>要，請 AI 協助</span>
               </label>
               <label class="v5-seg-opt ${(curStage === 'both' && !targetStep.isAiAssisted) ? 'is-active' : ''}">
                 <input type="radio" name="feStageMode" value="manual" ${(curStage === 'both' && !targetStep.isAiAssisted) ? 'checked' : ''}>
@@ -1953,7 +1952,7 @@
       <div class="v4-insp-scroll v4-insp-form" data-fi-form="step" data-owner-key="${esc(ownerKey)}" data-step-idx="${stepIdx}" data-path-idx="${pathIdx}" data-bstep-idx="${bStepIdx}">
         ${stageVal !== 'tobe_only' ? `
         <div class="field">
-          <label class="lbl">現行作業內容（As-Is）<span class="req">*</span><span class="opt-tag">可按 Enter 分段</span></label>
+          <label class="lbl">現行作業內容（As-Is）<span class="req">*</span><span class="field-hint">可按 Enter 分段</span></label>
           <textarea rows="3" data-fi-field="name" placeholder="例：資料登打&#10;1.申請書：一登傳統OCR＋二登人工校正&#10;2.證件：人工登打">${esc((() => {
             const nm = (targetStep.name || '').trim();
             const ac = (targetStep.action || '').trim();
@@ -2004,11 +2003,11 @@
           <div class="v5-seg-group v5-seg-grid-4" role="radiogroup" aria-label="導入 AI 後的變化">
             <label class="v5-seg-opt ${stageVal === 'ai' ? 'is-active' : ''}">
               <input type="radio" name="fiStage_${esc(code)}" data-fi-stage="1" value="ai" ${stageVal === 'ai' ? 'checked' : ''}>
-              <span>✨ AI 協助改善</span>
+              <span>要，請 AI 協助</span>
             </label>
             <label class="v5-seg-opt ${stageVal === 'manual' ? 'is-active' : ''}">
               <input type="radio" name="fiStage_${esc(code)}" data-fi-stage="1" value="manual" ${stageVal === 'manual' ? 'checked' : ''}>
-              <span>維持人工</span>
+              <span>維持現況做法</span>
             </label>
             <label class="v5-seg-opt ${stageVal === 'asis_only' ? 'is-active' : ''}">
               <input type="radio" name="fiStage_${esc(code)}" data-fi-stage="1" value="asis_only" ${stageVal === 'asis_only' ? 'checked' : ''}>
@@ -2023,7 +2022,7 @@
 
         <div class="v4-ai-detail-fields" id="fiAiDetailFields" ${showAiFields ? '' : 'hidden'}>
           <div class="field">
-            <label class="lbl">${stageVal === 'tobe_only' ? '新增步驟內容（AI／系統或人員作業）' : 'AI 協助後作業內容（To-Be）'}<span class="req">*</span><span class="opt-tag">可按 Enter 分段</span></label>
+            <label class="lbl">${stageVal === 'tobe_only' ? '新增步驟內容（AI／系統或人員作業）' : 'AI 協助後作業內容（To-Be）'}<span class="req">*</span><span class="field-hint">可按 Enter 分段</span></label>
             <textarea rows="3" data-fi-field="aiHelp" placeholder="${stageVal === 'tobe_only' ? '例：自動產生憑證項目（如憑證編號、公司、總金額），由經辦核對後送出' : '例：列出兩份表單的差異、標示原文位置，由經辦確認後送出'}">${esc((targetStep.aiHelp || (stageVal === 'tobe_only' ? targetStep.name : '')) || '')}</textarea>
           </div>
           <div class="field">
@@ -2326,7 +2325,7 @@
     const statusStrip = `
       <div class="w-status-strip">
         <div class="w-status-pill"><span class="w-status-tag">1. 誰做這件事</span><span class="lamp" id="lamp-who"></span></div>
-        <div class="w-status-pill"><span class="w-status-tag">2. 現在怎麼做</span><span class="lamp" id="lamp-what"></span></div>
+        <div class="w-status-pill"><span class="w-status-tag">2. 現在怎麼做與 AI 改善</span><span class="lamp" id="lamp-what"></span></div>
         <div class="w-status-pill"><span class="w-status-tag">3. 預期效益</span><span class="lamp" id="lamp-benefit"></span></div>
         <div class="w-status-pill"><span class="w-status-tag">4. 系統、個資與預算</span><span class="lamp" id="lamp-meta"></span></div>
       </div>
@@ -2356,7 +2355,7 @@
       <div class="v3-flow-studio is-flow-first v5-role-studio-row">
         <div class="v3-flow-studio-left is-flow-canvas-col">
           <section id="v3-sec-1" class="workflow-stage-card v5-flow-who-card ${S._wCollapsed[1] ? 'is-collapsed' : ''}" data-workflow-stage="1">
-            ${stageHeader(1, '誰做這件事（執行角色）', '填寫實際執行此作業的角色與人數（非受影響對象）', s1Ok, `已建立 ${validUsers.length} 個角色（共 ${totalPeople} 人）：${validUsers.map(u => u.role).join('、') || '尚未填寫'}`)}
+            ${stageHeader(1, '誰做這件事', '填寫實際執行此作業的角色與人數（非受影響對象）', s1Ok, `已建立 ${validUsers.length} 個角色（共 ${totalPeople} 人）：${validUsers.map(u => u.role).join('、') || '尚未填寫'}`)}
             <div class="workflow-stage-body">
               ${usersHtml()}
             </div>
@@ -2377,7 +2376,7 @@
               <div class="workflow-diagram-title v5-canvas-title-with-badge">
                 <span class="stage-num-badge ${s2Ok ? 'is-ok' : ''}">${s2Ok ? '✓' : '2'}</span>
                 <div class="v5-canvas-title-text">
-                  <strong>流程圖編輯畫布</strong>
+                  <h3 class="v5-step-title">現在怎麼做與 AI 改善</h3>
                   <span class="diagram-sub">點卡片開啟編輯・點 ＋ 加步驟或分支</span>
                 </div>
               </div>
@@ -2423,7 +2422,7 @@
         <div class="v3-flow-studio-left">
         <!-- 第 1 段：誰做這件事 -->
         <section id="v3-sec-1" class="workflow-stage-card ${S._wCollapsed[1] ? 'is-collapsed' : ''}" data-workflow-stage="1">
-          ${stageHeader(1, '誰做這件事（執行角色）', '填寫實際執行此作業的角色與人數（非受影響對象）', s1Ok, `已建立 ${validUsers.length} 個角色（共 ${totalPeople} 人）：${validUsers.map(u => u.role).join('、') || '尚未填寫'}`)}
+          ${stageHeader(1, '誰做這件事', '填寫實際執行此作業的角色與人數（非受影響對象）', s1Ok, `已建立 ${validUsers.length} 個角色（共 ${totalPeople} 人）：${validUsers.map(u => u.role).join('、') || '尚未填寫'}`)}
           <div class="workflow-stage-body">
             ${usersHtml()}
           </div>
@@ -2431,7 +2430,7 @@
 
         <!-- 第 2 段：現在怎麼做 -->
         <section id="v3-sec-2" class="workflow-stage-card ${S._wCollapsed[2] ? 'is-collapsed' : ''}" data-workflow-stage="2">
-          ${stageHeader(2, '現在怎麼做，哪一步要 AI', '', s2Ok, `已建立 ${validSteps.length} 個主線步驟：${stepSummaryText}`)}
+          ${stageHeader(2, '現在怎麼做與 AI 改善', '', s2Ok, `已建立 ${validSteps.length} 個主線步驟：${stepSummaryText}`)}
           <div class="workflow-stage-body">
             ${workflowStepsHtml()}
           </div>
@@ -2484,7 +2483,7 @@
         <div class="v3-flow-studio is-flow-first v3-meta-studio">
           <div class="v3-flow-studio-left">
             <section id="v3-sec-5" class="workflow-stage-card ${S._wCollapsed[4] ? 'is-collapsed' : ''}" data-workflow-stage="4">
-              ${stageHeader(4, '系統、個資、操作入口與預算檢核', '', s4Ok, `系統：${S.form.hasSys || '未選'} ｜ 個資：${S.form.hasPII || '未選'} ｜ 預算：${S.form.hasBudget || '未選'}`)}
+              ${stageHeader(4, '系統、個資與預算', '', s4Ok, `系統：${S.form.hasSys || '未選'} ｜ 個資：${S.form.hasPII || '未選'} ｜ 預算：${S.form.hasBudget || '未選'}`)}
               <div class="workflow-stage-body">
                 ${metaInfoInnerHtml()}
               </div>

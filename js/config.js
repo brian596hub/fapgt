@@ -14,7 +14,7 @@ window.FLOW = {
   meta: {
     title: 'AI專案提案導引',
     org: '智能金融處 智能應用科',
-    version: 'v5.2.5（2026/12/22）',
+    version: 'v5.2.6（2026/12/22）',
     fteBase: 1612.8, // 6.4h/日 × 21日/月 × 12月
     fteBaseText: '6.4h/日 × 21日/月 × 12月 = 1612.8h/年',
     fteUrl: ''
@@ -128,7 +128,7 @@ window.FLOW = {
         {
           id: 'ai', icon: '',
           label: '我需要 AI 協助',
-          desc: '掃描辨識表單/證件欄位 → 文件辨識 OCR；查規章/手冊/FAQ → 知識檢索；早報生成/合約比對/外網情蒐等複合流程 → 一般專案（由智金處評估）',
+          desc: '文件辨識、知識檢索、報告生成或複合流程等 AI 應用（由本系統引導評估）',
           group: '可由本系統繼續引導',
           set: { isAI: '是' },
           next: 'scenario'
@@ -244,7 +244,7 @@ window.FLOW = {
       stage: 2,
       pageId: 'P3-KM1',
       title: '評估知識檢索需求（KM2.0）',
-      desc: '回答 3 題，系統自動判斷適合的方案。',
+      desc: '',
       next: 'km_benefit'
     },
     /* 舊版單題節點保留供歷史草稿相容 */
@@ -448,7 +448,7 @@ window.FLOW = {
       ]
     },
     out_km_interview: {
-      type: 'outcome', kind: 'KM_EVALUATION', title: 'KM2.0 需求評估表（下載後送智金處）',
+      type: 'outcome', kind: 'KM_EVALUATION', title: 'KM2.0 專用型需求評估表（下載後送智金處）',
       unit: '智能金融處 智能應用科',
       summary: '含處部內部資料，下載確認後即可送智金處評估。',
       steps: [
@@ -458,7 +458,7 @@ window.FLOW = {
       ]
     },
     out_km2g: {
-      type: 'outcome', kind: 'KM_EVALUATION', title: 'KM2.0 需求評估表（下載後送智金處）',
+      type: 'outcome', kind: 'KM_EVALUATION', title: 'KM2.0 通用型需求評估表（下載後送智金處）',
       unit: '智能金融處 智能應用科',
       summary: '不含處部內部資料，下載確認後即可送智金處評估。',
       steps: [

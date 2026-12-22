@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AI專案提案導引 營運工具 — 離線提案彙整與維護中心</title>
-  <link rel="stylesheet" href="css/style.css?v=20261222-v525">
-  <link rel="stylesheet" href="css/notion-theme.css?v=20261222-v525">
+  <link rel="stylesheet" href="css/style.css?v=20261222-v526">
+  <link rel="stylesheet" href="css/notion-theme.css?v=20261222-v526">
   <style>
     body { background: var(--sidebar-bg); color: var(--ink); margin: 0; }
     .admin-shell { max-width: 1080px; margin: 0 auto; padding: 24px 20px 60px; }
@@ -105,7 +105,7 @@
 
     <!-- Tab 1: 離線提案彙整 -->
     <section class="admin-panel" id="tab-consolidate" role="tabpanel">
-      <h2 style="margin:0 0 6px;font-size:17px">整批匯入各單位提案檔，一鍵產出全行統計 Excel 總表</h2>
+      <h2 style="margin:0 0 6px;font-size:15px">整批匯入各單位提案檔，一鍵產出全行統計 Excel 總表</h2>
       <p style="margin:0 0 14px;font-size:13.5px;color:#787671">
         直接把各單位寄來的 <strong>.json 草稿檔</strong> 或 <strong>送案完整包 .zip</strong> 整批拖進下方（免手動解壓縮），系統會自動整理所有案名、單位、場景、FTE 效益與 OCR 成本。
       </p>
@@ -119,8 +119,8 @@
       <div class="kpi-grid" id="adminKpis" hidden></div>
 
       <div class="admin-actions" id="adminConsolidateActions" hidden>
-        <button type="button" class="btn btn-primary" id="btnExportConsolidatedXlsx">⬇ 一鍵匯出全行 AI 提案統計總表（.xlsx）</button>
-        <button type="button" class="btn btn-secondary" id="btnClearConsolidated">清除全部清單</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnExportConsolidatedXlsx">⬇ 一鍵匯出全行 AI 提案統計總表（.xlsx）</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnClearConsolidated">清除全部清單</button>
         <span id="adminDupHint" style="font-size:12.5px;color:#9b4b00"></span>
       </div>
 
@@ -150,7 +150,7 @@
 
     <!-- Tab 2: 既有專案名單更新器 -->
     <section class="admin-panel" id="tab-projects" role="tabpanel" hidden>
-      <h2 style="margin:0 0 6px;font-size:17px">免寫程式更新「既有專案名稱名單」</h2>
+      <h2 style="margin:0 0 6px;font-size:15px">免寫程式更新「既有專案名稱名單」</h2>
       <p style="margin:0 0 14px;font-size:13.5px;color:#787671">
         從 Excel 直接複製「專案名稱」（或「專案名稱、單位、年度」三欄）貼到左側，系統會自動去重並產生新版 <code>existing_projects.js</code>，下載後直接覆蓋 <code>js/existing_projects.js</code> 即可生效。
       </p>
@@ -179,18 +179,18 @@
 
     <!-- Tab 3: 系統設定健康檢查 -->
     <section class="admin-panel" id="tab-health" role="tabpanel" hidden>
-      <h2 style="margin:0 0 6px;font-size:17px">系統設定健康檢查與窗口信箱產生器</h2>
+      <h2 style="margin:0 0 6px;font-size:15px">系統設定健康檢查與窗口信箱產生器</h2>
       <p style="margin:0 0 14px;font-size:13.5px;color:#787671">
         快速確認目前網站版本、既有名單筆數、各窗口聯絡信箱與未來內網接口設定狀態。
       </p>
       <div id="healthReport"></div>
 
       <hr style="border:none;border-top:1px solid #e5e3df;margin:20px 0">
-      <h3 style="margin:0 0 6px;font-size:15.5px">快速整理窗口信箱設定（貼回 js/config.js）</h3>
-      <p style="margin:0 0 10px;font-size:13px;color:#787671">填好下方窗口信箱後，點擊「複製設定片段」，貼回 <code>js/config.js</code> 的 <code>contacts</code> 區塊即可，避免手打語法出錯。</p>
+      <h3 style="margin:0 0 6px;font-size:14px">快速整理窗口信箱設定（貼回 js/config.js）</h3>
+      <p style="margin:0 0 10px;font-size:13px;color:#787671">填好下方窗口信箱後，點擊「複製窗口信箱設定片段」，貼回 <code>js/config.js</code> 的 <code>contacts</code> 區塊即可，避免手打語法出錯。</p>
       <div class="contact-form-grid" id="contactEditorGrid"></div>
       <div class="admin-actions">
-        <button type="button" class="btn btn-primary btn-sm" id="btnCopyContactsSnippet">📋 複製 contacts 設定片段</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnCopyContactsSnippet">📋 複製窗口信箱設定片段</button>
       </div>
       <textarea id="contactsSnippetOut" class="code-box" style="min-height:130px" readonly></textarea>
     </section>
@@ -199,9 +199,9 @@
   <div class="toast" id="toast" hidden></div>
 
   <script src="js/jszip.min.js"></script>
-  <script src="js/existing_projects.js?v=20261222-v525"></script>
-  <script src="js/config.js?v=20261222-v525"></script>
-  <script src="js/xlsx_writer.js?v=20261222-v525"></script>
-  <script src="js/admin.js?v=20261222-v525"></script>
+  <script src="js/existing_projects.js?v=20261222-v526"></script>
+  <script src="js/config.js?v=20261222-v526"></script>
+  <script src="js/xlsx_writer.js?v=20261222-v526"></script>
+  <script src="js/admin.js?v=20261222-v526"></script>
 </body>
 </html>

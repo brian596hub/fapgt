@@ -1331,10 +1331,10 @@
       if (btn && S.choices.kmPlatform === 'other') {
         if (customName) {
           btn.disabled = false;
-          btn.textContent = '確認方案，繼續填寫文件與效益 ➔';
+          btn.textContent = '下一步 →';
         } else {
           btn.disabled = true;
-          btn.textContent = '請先於上方填寫自訂介面名稱';
+          btn.textContent = '下一步 →';
         }
       }
       const alertEl = $('.km-decision-alert', view);
@@ -2015,7 +2015,8 @@
     km1: '主要填寫項目：使用對象、文件類型與查詢入口',
     km_benefit: '主要填寫項目：檢索文件清單、使用角色人數與預期效益',
     wwwww: '主要填寫項目：使用角色、現行作業流程與 AI 協助環節、預期效益，及系統／個資／預算評估',
-    start: '主要填寫項目：提案單位、聯絡窗口與專案名稱'
+    meta_info: '主要填寫項目：系統串接、個人資料與專案預算評估',
+    start: '主要填寫項目：專案名稱、提案單位與聯絡窗口、使用單位'
   };
   function head(node, eyebrow) {
     const curId = current();
@@ -2385,7 +2386,7 @@
             && (!priv || Boolean((row.owner || '').trim() && (row.audience || '').trim() && (row.frequency || '').trim()));
           card.classList.toggle('is-done', ok);
           const numEl = card.querySelector('.ocr-gs-num');
-          if (numEl) numEl.textContent = ok ? '✓' : `#${idx + 1}`;
+          if (numEl) numEl.textContent = ok ? '✓' : `${idx + 1}`;
           const stEl = card.querySelector('.u-hint-tag, .ocr-gs-status');
           if (stEl) {
             stEl.textContent = ok ? '✓ 已填妥' : '填寫中';
@@ -2493,6 +2494,16 @@
           u[el.dataset.uk] = el.value;
           el.classList.remove('invalid');
           el.removeAttribute('aria-invalid');
+          const roleCard = el.closest('.u-role-card');
+          if (roleCard) {
+            const roleDone = Boolean(String(u.unit || '').trim() && String(u.role || '').trim() && Number(u.count) > 0 && String(u.task || '').trim());
+            roleCard.classList.toggle('is-done', roleDone);
+            const rNumEl = roleCard.querySelector('.ocr-gs-num');
+            if (rNumEl) {
+              rNumEl.classList.toggle('is-done', roleDone);
+              rNumEl.textContent = roleDone ? '✓' : `${+el.dataset.u + 1}`;
+            }
+          }
           save();
           if (current() === 'wwwww') {
             updateW();
@@ -2571,7 +2582,10 @@
       if (card) {
         card.classList.toggle('is-done', isDone);
         const numEl = card.querySelector('.ocr-gs-num');
-        if (numEl) numEl.textContent = isDone ? '✓' : `#${+el.dataset.b + 1}`;
+        if (numEl) {
+          numEl.classList.toggle('is-done', isDone);
+          numEl.textContent = isDone ? '✓' : `${+el.dataset.b + 1}`;
+        }
       }
       if (card && b.peopleCount && b.frequencyCount && b.frequencyUnit) $('.benefit-legacy-note', card)?.remove();
       updateFteSummaryCard(el.closest('.benefit-section') || root);

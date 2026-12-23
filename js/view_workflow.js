@@ -147,7 +147,7 @@
               <h3 id="kmDocumentsTitle" class="v5-step-title"><span class="num-badge">1</span>檢索文件清單</h3>
               <div class="v5-sec-head-actions">
                 ${docsOk ? '<span class="v5-stage-ok-txt">✓ 已填妥</span>' : ''}
-                ${!km1Col ? '<button type="button" class="btn btn-secondary btn-sm" data-act="add-km-doc">＋ 新增文件</button>' : ''}
+                <button type="button" class="btn btn-secondary btn-sm v5-head-expand-only" data-act="add-km-doc">＋ 新增文件</button>
                 <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-sec-collapse" data-sec-group="km" data-sec-key="1">${km1Col ? '展開' : '收合'}</button>
               </div>
             </div>

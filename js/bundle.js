@@ -90,6 +90,9 @@
   }
 
   async function downloadSubmissionBundle(id, node) {
+    if (typeof window.JSZip !== 'function' && typeof window.FAPGT_LOAD_SCRIPT === 'function') {
+      try { await window.FAPGT_LOAD_SCRIPT('js/jszip.min.js', false); } catch (_) {}
+    }
     if (typeof window.JSZip !== 'function') {
       return CORE.toast('打包元件尚未載入，請重新整理後再試');
     }

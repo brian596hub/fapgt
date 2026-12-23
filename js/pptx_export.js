@@ -2593,6 +2593,15 @@
       if (!opts.silent) toast('此場景由專責單位受理，無須下載本系統之申請表');
       return null;
     }
+    if ((!window.JSZip || !window.PPTX_TEMPLATE_B64) && typeof window.FAPGT_LOAD_SCRIPT === 'function') {
+      if (!opts.silent) toast('正在載入簡報產生元件，請稍候...');
+      try {
+        const loads = [];
+        if (!window.JSZip) loads.push(window.FAPGT_LOAD_SCRIPT('js/jszip.min.js', false));
+        if (!window.PPTX_TEMPLATE_B64) loads.push(window.FAPGT_LOAD_SCRIPT('js/pptx_template.js', false));
+        await Promise.all(loads);
+      } catch (_) {}
+    }
     if (!window.JSZip || !window.PPTX_TEMPLATE_B64) {
       if (!opts.silent) alert('簡報產生器元件載入中，請稍候重試！');
       return null;

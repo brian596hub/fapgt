@@ -13,6 +13,28 @@
   const F = window.FLOW;
   const N = F.nodes;
   const STORE_KEY = 'aiGuide.v202611.v30';
+
+  /* 原生按需載入器（file:// 與內網 HTTP 皆 100% 相容，免建置） */
+  const _loadedScripts = new Map();
+  const _appSrcAttr = (document.querySelector('script[src*="js/app.js"]')?.getAttribute('src') || '');
+  const _assetVerMatch = _appSrcAttr.match(/\?v=([0-9a-zA-Z_-]+)/);
+  const _assetVerQ = _assetVerMatch ? `?v=${_assetVerMatch[1]}` : '';
+  function loadScriptOnce(src, withVer = true) {
+    if (_loadedScripts.has(src)) return _loadedScripts.get(src);
+    const p = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = (withVer && _assetVerQ && !src.includes('?')) ? `${src}${_assetVerQ}` : src;
+      s.onload = () => resolve(true);
+      s.onerror = () => {
+        _loadedScripts.delete(src);
+        reject(new Error(`無法載入元件：${src}`));
+      };
+      document.head.appendChild(s);
+    });
+    _loadedScripts.set(src, p);
+    return p;
+  }
+  window.FAPGT_LOAD_SCRIPT = loadScriptOnce;
   const v3ChipsHtml = (attrs, chips) => `<div class="v3-chip-bar" role="group" aria-label="快捷帶入範例">${chips.map(c => `<button type="button" class="v3-chip" data-act="v3-chip" ${attrs} data-chip-text="${esc(c)}">＋ ${esc(c)}</button>`).join('')}</div>`;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -1444,26 +1466,44 @@
   }
 
   function autoGrowTextarea(el) {
-    if (!el || el.tagName !== 'TEXTAREA') return;
+    if (!el || el.tagName !== 'TEXTAREA' || el.offsetParent === null) return;
     const minH = el.classList.contains('auto-grow-ta') ? 34 : 56;
     el.style.height = 'auto';
     el.style.height = Math.max(minH, Math.min(el.scrollHeight + 2, 420)) + 'px';
   }
+  function batchAutoGrowTextareas(root) {
+    if (!root) return;
+    const visible = $$('textarea', root).filter(el => el.offsetParent !== null);
+    if (!visible.length) return;
+    // 讀寫分離批次計算，避免 N 次強制同步版面重排 (Forced Reflow)
+    for (let i = 0; i < visible.length; i++) visible[i].style.height = 'auto';
+    const heights = visible.map(el => {
+      const minH = el.classList.contains('auto-grow-ta') ? 34 : 56;
+      return Math.max(minH, Math.min(el.scrollHeight + 2, 420));
+    });
+    for (let i = 0; i < visible.length; i++) visible[i].style.height = heights[i] + 'px';
+  }
+  let _autoGrowRaf = 0;
+  function scheduleAutoGrowAndFit(root, fitPreview = false) {
+    if (_autoGrowRaf) cancelAnimationFrame(_autoGrowRaf);
+    const run = () => {
+      _autoGrowRaf = 0;
+      batchAutoGrowTextareas(root || $('#view'));
+      if (fitPreview) window.FAPGT_FIT_FLOW_PREVIEW?.();
+    };
+    if (typeof requestAnimationFrame === 'function') _autoGrowRaf = requestAnimationFrame(run);
+    else run();
+  }
   function syncAutoGrowTextareas(root) {
     if (!root) return;
-    const run = () => {
-      $$('textarea', root).forEach(autoGrowTextarea);
-      window.FAPGT_FIT_FLOW_PREVIEW?.();
-    };
-    run();
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    scheduleAutoGrowAndFit(root, true);
     if (!window._fapgtResizeBound) {
       window._fapgtResizeBound = true;
       let _rt = null;
       window.addEventListener('resize', () => {
         clearTimeout(_rt);
         _rt = setTimeout(() => {
-          $$('textarea', $('#view') || document).forEach(autoGrowTextarea);
+          batchAutoGrowTextareas($('#view') || document);
           window.FAPGT_FIT_FLOW_PREVIEW?.();
         }, 120);
       });
@@ -1807,215 +1847,6 @@
     if (e.target && e.target.closest('#view')) scheduleSidebarOutlineRefresh();
   });
 
-  /* ================= PM 文案編輯與區塊代碼 ================= */
-  const COPY_SKIP_SELECTOR = 'input, textarea, select, option, script, style, button, a, summary, .page-id-badge, .copy-block-code, .copy-text, .char-counter, .fte-summary-card, .kv, .trail, #ocrSummary, .ocr-table tbody, .users-table, .resource-table, .ocr-expansion-doc-table tbody';
-
-  function copyTextIsEditable(textNode) {
-    if (!textNode.nodeValue || !textNode.nodeValue.trim()) return false;
-    const parent = textNode.parentElement;
-    return Boolean(parent && !parent.closest(COPY_SKIP_SELECTOR));
-  }
-
-  function decorateCopyBlocks(pageCode) {
-    updateCopyReviewBar();
-    if (!S.copyEditMode) return;
-
-    [['#view', 'B'], ['#side', 'S']].forEach(([selector, area]) => {
-      const root = $(selector);
-      if (!root) return;
-      const blocks = Array.from(root.children).filter(block =>
-        !block.classList.contains('page-id-badge') && block.textContent.trim());
-
-      blocks.forEach((block, index) => {
-        const blockCode = `${pageCode}-${area}${String(index + 1).padStart(2, '0')}`;
-        block.dataset.copyBlock = blockCode;
-        const badge = document.createElement('span');
-        badge.className = 'copy-block-code';
-        badge.textContent = blockCode;
-        badge.title = '文案編輯區塊代碼';
-        block.prepend(badge);
-        block.classList.add('copy-edit-block');
-        makeBlockCopyEditable(block, pageCode, blockCode);
-        attachButtonCopyEditors(block, pageCode, blockCode);
-      });
-    });
-  }
-
-  function makeBlockCopyEditable(block, pageCode, blockCode) {
-    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
-    const textNodes = [];
-    let node;
-    while ((node = walker.nextNode())) {
-      if (copyTextIsEditable(node)) textNodes.push(node);
-    }
-
-    textNodes.forEach((textNode, index) => {
-      const before = textNode.nodeValue;
-      const copyCode = `${blockCode}-T${String(index + 1).padStart(2, '0')}`;
-      const saved = S.copyEdits[copyCode];
-      const span = document.createElement('span');
-      span.className = 'copy-text';
-      span.contentEditable = 'true';
-      span.spellcheck = false;
-      span.dataset.copyCode = copyCode;
-      span.dataset.copyBefore = before;
-      span.textContent = saved && saved.before === before ? saved.after : before;
-      span.addEventListener('click', event => event.stopPropagation());
-      span.addEventListener('input', () => {
-        const after = span.textContent;
-        if (after === before) delete S.copyEdits[copyCode];
-        else S.copyEdits[copyCode] = { pageCode, blockCode, before, after };
-        save();
-        updateCopyReviewBar();
-      });
-      textNode.parentNode.replaceChild(span, textNode);
-    });
-  }
-
-  function buttonCopyTarget(button) {
-    return $('.opt-label', button) || button;
-  }
-
-  function attachButtonCopyEditors(block, pageCode, blockCode) {
-    const buttons = $$('button', block).filter(button =>
-      !button.matches('.btn-icon, .mini-info, .copy-button-edit') && !button.disabled && button.textContent.trim());
-
-    buttons.forEach((button, index) => {
-      const target = buttonCopyTarget(button);
-      const before = target.textContent;
-      const copyCode = `${blockCode}-BTN${String(index + 1).padStart(2, '0')}`;
-      const saved = S.copyEdits[copyCode];
-      if (saved && saved.before === before) target.textContent = saved.after;
-
-      const editButton = document.createElement('button');
-      editButton.type = 'button';
-      editButton.className = 'copy-button-edit';
-      editButton.textContent = '✎';
-      editButton.title = `編輯按鈕文案(${copyCode})`;
-      editButton.setAttribute('aria-label', `編輯按鈕文案：${target.textContent}`);
-      editButton.addEventListener('click', event => {
-        event.preventDefault();
-        event.stopPropagation();
-        openButtonCopyEditor(block, button, target, { pageCode, blockCode, copyCode, before });
-      });
-      const blockBox = block.getBoundingClientRect();
-      const buttonBox = button.getBoundingClientRect();
-      editButton.style.left = `${Math.max(0, buttonBox.right - blockBox.left - 25)}px`;
-      editButton.style.top = `${Math.max(0, buttonBox.top - blockBox.top + 4)}px`;
-      block.append(editButton);
-    });
-  }
-
-  function openButtonCopyEditor(block, button, target, meta) {
-    $$('.copy-button-editor', block).forEach(panel => panel.remove());
-    const panel = document.createElement('div');
-    panel.className = 'copy-button-editor';
-    panel.innerHTML = `<label>按鈕文案 <small>${esc(meta.copyCode)}</small><input type="text" value="${esc(target.textContent)}" aria-label="修改按鈕文案"></label><div><button type="button" class="copy-button-confirm">✓</button><button type="button" class="copy-button-cancel">✕</button></div>`;
-    const blockBox = block.getBoundingClientRect();
-    const buttonBox = button.getBoundingClientRect();
-    panel.style.left = `${Math.max(0, buttonBox.left - blockBox.left)}px`;
-    panel.style.top = `${buttonBox.bottom - blockBox.top + 6}px`;
-    block.append(panel);
-
-    const input = $('input', panel);
-    const close = saveChange => {
-      if (saveChange) {
-        const after = input.value;
-        target.textContent = after;
-        if (after === meta.before) delete S.copyEdits[meta.copyCode];
-        else S.copyEdits[meta.copyCode] = { pageCode: meta.pageCode, blockCode: meta.blockCode, before: meta.before, after };
-        save();
-        updateCopyReviewBar();
-      }
-      panel.remove();
-    };
-    $('.copy-button-confirm', panel).addEventListener('click', () => close(true));
-    $('.copy-button-cancel', panel).addEventListener('click', () => close(false));
-    input.addEventListener('keydown', event => {
-      if (event.key === 'Enter') { event.preventDefault(); close(true); }
-      if (event.key === 'Escape') { event.preventDefault(); close(false); }
-    });
-    input.focus();
-    input.select();
-  }
-
-  function copyEditTotal() {
-    return Object.values(S.copyEdits).filter(edit => edit && edit.before !== edit.after).length;
-  }
-
-  function updateCopyReviewBar() {
-    const bar = $('#copyReviewBar');
-    if (!bar) return;
-    bar.classList.toggle('is-editing', S.copyEditMode);
-    $('#copyEditStatus').textContent = S.copyEditMode ? '開啟中' : '已關閉';
-    $('#btnCopyEdit').textContent = S.copyEditMode ? '結束文案編輯模式' : '開啟文案編輯模式';
-  }
-
-  function openCopyFinishDialog() {
-    const dialog = $('#copyFinishDialog');
-    if (!dialog) return;
-    dialog.hidden = false;
-    $('#btnCopyFinishCancel')?.focus();
-  }
-
-  function closeCopyFinishDialog() {
-    const dialog = $('#copyFinishDialog');
-    if (dialog) dialog.hidden = true;
-  }
-
-  function finishCopyEditing() {
-    closeCopyFinishDialog();
-    S.copyEditMode = false;
-    save();
-    render();
-    toast('文案編輯模式已結束；可隨時匯出已編輯文案 Excel');
-  }
-
-  function excelColumn(index) {
-    let result = '';
-    let value = index;
-    do {
-      result = String.fromCharCode(65 + (value % 26)) + result;
-      value = Math.floor(value / 26) - 1;
-    } while (value >= 0);
-    return result;
-  }
-
-  function xlsxCell(column, row, value, styleIndex) {
-    return `<c r="${column}${row}"${styleIndex ? ` s="${styleIndex}"` : ''} t="inlineStr"><is><t xml:space="preserve">${xmlEscape(value)}</t></is></c>`;
-  }
-
-  async function exportCopyEditsExcel() {
-    const edits = Object.values(S.copyEdits).filter(edit => edit && edit.before !== edit.after);
-    if (!edits.length) return toast('尚無文案修改紀錄可匯出');
-    if (!window.JSZip) return toast('Excel 匯出元件尚未載入，請重新整理後再試');
-
-    const rows = [['頁面代碼', '區塊代碼', '修改前文案', '修改後文案']].concat(
-      edits.map(edit => [edit.pageCode, edit.blockCode, edit.before.trim(), edit.after.trim()])
-    );
-    const sheetRows = rows.map((row, rowIndex) => `<row r="${rowIndex + 1}">${row.map((value, colIndex) =>
-      xlsxCell(excelColumn(colIndex), rowIndex + 1, value, rowIndex === 0 ? 1 : 0)).join('')}</row>`).join('');
-    const zip = new JSZip();
-    const now = new Date().toISOString();
-    zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`);
-    zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>`);
-    zip.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="文案修改紀錄" sheetId="1" r:id="rId1"/></sheets></workbook>`);
-    zip.file('xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
-    zip.file('xl/worksheets/sheet1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="14" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="4" width="54" customWidth="1"/></cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:D${rows.length}"/></worksheet>`);
-    zip.file('xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="10"/><name val="Microsoft JhengHei"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="10"/><name val="Microsoft JhengHei"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B5CAD"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>`);
-    zip.file('docProps/core.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>文案修改紀錄</dc:title><dc:creator>AI專案提案導引</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`);
-    zip.file('docProps/app.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>AI專案提案導引</Application></Properties>`);
-    const blob = await zip.generateAsync({ type: 'blob' });
-    const link = document.createElement('a');
-    const today = new Date();
-    const date = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}`;
-    link.href = URL.createObjectURL(blob);
-    link.download = `文案修改紀錄_${date}.xlsx`;
-    document.body.appendChild(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
-    toast(`已匯出 ${edits.length} 筆文案修改紀錄`);
-  }
-
   const FORM_REQ_NOTE_PAGES = new Set(['wwwww', 'km_benefit', 'ocr', 'ocr_verify', 'meta_info', 'start']);
   const V5_PAGE_SCOPE_HINTS = {
     ocr: '主要填寫項目：辨識文件規格、每月文件數量、辨識文件輸入與輸出，及預期效益',
@@ -2067,16 +1898,33 @@
     loadLastContact: () => loadLastContact()
   });
 
-  /* ================= OCR Excel 批次匯入（已抽離至 js/ocr_excel_import.js） ================= */
-  const {
-    handleOcrExcelFile,
-    clearPendingOcrExcelData
-  } = window.FAPGT_MODS.createOcrExcelImport({
-    N, $, $$, esc, fmtN,
-    blankOcrField, normalizeOcrField, blankDoc, normalizeDoc,
-    blankExpansionField, blankExpansionDoc, normalizeExpansionDoc,
-    getState: () => S, save, MAX_OCR_DOC_VOL, MAX_OCR_PAGES, isStrictPositiveIntStr, render, toast
-  });
+  /* ================= OCR Excel 批次匯入（按需載入 js/jszip.min.js + js/ocr_excel_import.js） ================= */
+  let _ocrExcelMod = null;
+  async function ensureOcrExcelMod() {
+    if (_ocrExcelMod) return _ocrExcelMod;
+    const loads = [];
+    if (typeof window.JSZip !== 'function') loads.push(loadScriptOnce('js/jszip.min.js', false));
+    if (!window.FAPGT_MODS?.createOcrExcelImport) loads.push(loadScriptOnce('js/ocr_excel_import.js', true));
+    if (loads.length) await Promise.all(loads);
+    _ocrExcelMod = window.FAPGT_MODS.createOcrExcelImport({
+      N, $, $$, esc, fmtN,
+      blankOcrField, normalizeOcrField, blankDoc, normalizeDoc,
+      blankExpansionField, blankExpansionDoc, normalizeExpansionDoc,
+      getState: () => S, save, MAX_OCR_DOC_VOL, MAX_OCR_PAGES, isStrictPositiveIntStr, render, toast
+    });
+    return _ocrExcelMod;
+  }
+  async function handleOcrExcelFile(file) {
+    try {
+      const mod = await ensureOcrExcelMod();
+      return await mod.handleOcrExcelFile(file);
+    } catch (err) {
+      toast(err?.message || 'Excel 匯入元件載入失敗，請重新整理後再試');
+    }
+  }
+  function clearPendingOcrExcelData() {
+    _ocrExcelMod?.clearPendingOcrExcelData?.();
+  }
 
   /* ================= OCR 畫面渲染（已抽離至 js/view_ocr.js） ================= */
   const {
@@ -2439,15 +2287,7 @@
     }));
     bindUsers(view);
     bindBenefits(view);
-    const autoGrowTextarea = (ta) => {
-      if (!ta || !ta.style) return;
-      ta.style.height = 'auto';
-      if (ta.scrollHeight > 0) ta.style.height = Math.max(58, ta.scrollHeight + 4) + 'px';
-    };
-    $$('textarea', view).forEach(ta => {
-      autoGrowTextarea(ta);
-      ta.addEventListener('input', () => autoGrowTextarea(ta));
-    });
+    // textarea 自動長高已統一由 syncAutoGrowTextareas 委派與批次處理
 
     // OCR 專用綁定（含 P3-OCR 與 P3-OCR-2）
     if (node && (node.type === 'ocr' || node.type === 'ocr_verify')) bindOcr();
@@ -3538,7 +3378,15 @@
     bindFlowInspectorEvents($('#flowRightInspectorWrap', root));
     bindFlowInspectorEvents($('#v5FlowEditModal', root));
 
-    $$('[data-act]', root).forEach(el => el.addEventListener('click', (ev) => {
+    root._actCtxId = id;
+    root._actCtxNode = node;
+    if (root._hasDelegatedActs) return;
+    root._hasDelegatedActs = true;
+    root.addEventListener('click', (ev) => {
+      const el = ev.target && ev.target.closest ? ev.target.closest('[data-act]') : null;
+      if (!el || !root.contains(el)) return;
+      const id = root._actCtxId;
+      const node = root._actCtxNode;
       const a = el.dataset.act;
       if (el.tagName !== 'INPUT' || (el.type !== 'checkbox' && el.type !== 'radio')) {
         ev.preventDefault();
@@ -3570,7 +3418,34 @@
         if (num) {
           S._wCollapsed = S._wCollapsed || {};
           S._wCollapsed[num] = !S._wCollapsed[num];
-          render();
+          const collapsed = !!S._wCollapsed[num];
+          const card = root.querySelector(`[data-workflow-stage="${num}"]`);
+          if (card) {
+            card.classList.toggle('is-collapsed', collapsed);
+            el.textContent = collapsed ? '展開' : '收合';
+            if (num === '2') {
+              const sub = card.querySelector('.v5-canvas-subtools');
+              if (sub) { sub.hidden = collapsed; sub.style.display = collapsed ? 'none' : 'flex'; }
+              const modal = $('#v5FlowEditModal', root);
+              if (modal) {
+                if (collapsed) modal.hidden = true;
+                else if (modal.innerHTML.trim()) modal.hidden = false;
+              }
+            }
+            if (num === '1') $('#flowRoleSummaryWrap', root)?.classList.toggle('is-panel-collapsed', collapsed);
+            if (num === '2') $('#flowRightInspectorWrap', root)?.classList.toggle('is-panel-collapsed', collapsed);
+            const diagWrap = $('#flowDiagramPreviewWrap', root);
+            if (diagWrap && diagWrap.dataset.workflowStage !== '2') {
+              diagWrap.classList.toggle('is-panel-collapsed', !!(S._wCollapsed[1] && S._wCollapsed[2]));
+            }
+            if (num === '3') $('#wLiveBenefitPanel', root)?.classList.toggle('is-panel-collapsed', collapsed);
+            if (num === '4') $('#wLiveMetaPanel', root)?.classList.toggle('is-panel-collapsed', collapsed);
+            if (!collapsed) {
+              scheduleAutoGrowAndFit(card, num === '2');
+            }
+          } else {
+            render();
+          }
         }
       }
       else if (a === 'toggle-sec-collapse') {
@@ -3580,7 +3455,28 @@
           S._secCollapsed = S._secCollapsed || {};
           S._secCollapsed[grp] = S._secCollapsed[grp] || {};
           S._secCollapsed[grp][key] = !S._secCollapsed[grp][key];
-          render();
+          const collapsed = !!S._secCollapsed[grp][key];
+          const sec = el.closest('.v5-collapsible-sec');
+          if (sec) {
+            sec.classList.toggle('is-collapsed', collapsed);
+            el.textContent = collapsed ? '展開' : '收合';
+            const col = S._secCollapsed[grp];
+            if (grp === 'ocrNew') {
+              if (key === 'newBenefit') $('#ocrLiveBenefitPanel', root)?.classList.toggle('is-panel-collapsed', collapsed);
+              else $('#ocrLiveDocsPanel', root)?.classList.toggle('is-panel-collapsed', !!(col.newDocs && col.newSummary && col.newFlow));
+            } else if (grp === 'ocrExp') {
+              if (key === 'expDocs') $('#ocrExpDocsPanel', root)?.classList.toggle('is-panel-collapsed', collapsed);
+              else if (key === 'expBenefit') $('#ocrExpBenefitPanel', root)?.classList.toggle('is-panel-collapsed', collapsed);
+            } else if (grp === 'ocrVerify') {
+              $('#ocrLiveVerifyPanel', root)?.classList.toggle('is-panel-collapsed', collapsed);
+            } else if (grp === 'km') {
+              if (key === '1') $('#kmLiveDocsPanel', root)?.classList.toggle('is-panel-collapsed', collapsed);
+              else if (key === '2') $('#kmLiveBenefitPanel', root)?.classList.toggle('is-panel-collapsed', collapsed);
+            }
+            if (!collapsed) scheduleAutoGrowAndFit(sec, false);
+          } else {
+            render();
+          }
         }
       }
       else if (a === 'toggle-all-sec') {
@@ -4569,7 +4465,7 @@
           toast(`已複製頁面代號 [${pageId}]`);
         }
       }
-    }));
+    });
   }
 
   function bindOcr() {
@@ -5923,17 +5819,32 @@
     let devOpen = urlDev || sessionStorage.getItem(DEV_KEY) === '1';
 
     const CLASSIC_PRESETS = getSamplePresets();
-    const DEV_EXTRA_PRESETS = (typeof window.FAPGT_DEV_CASES_FACTORY === 'function')
-      ? window.FAPGT_DEV_CASES_FACTORY({ blankBenefit, blankDoc, blankUseUnit })
-      : {};
-
     const ALL_PRESETS = {};
-    Object.entries(CLASSIC_PRESETS).forEach(([k, p]) => {
-      ALL_PRESETS[k] = { ...p, category: p.category || 'classic' };
-    });
-    Object.entries(DEV_EXTRA_PRESETS).forEach(([k, p]) => {
-      ALL_PRESETS[k] = { ...p, category: p.category || 'gen' };
-    });
+    let devCasesMerged = false;
+    function syncAllPresets() {
+      Object.entries(CLASSIC_PRESETS).forEach(([k, p]) => {
+        ALL_PRESETS[k] = { ...p, category: p.category || 'classic' };
+      });
+      if (!devCasesMerged && typeof window.FAPGT_DEV_CASES_FACTORY === 'function') {
+        const extra = window.FAPGT_DEV_CASES_FACTORY({ blankBenefit, blankDoc, blankUseUnit });
+        Object.entries(extra).forEach(([k, p]) => {
+          ALL_PRESETS[k] = { ...p, category: p.category || 'gen' };
+        });
+        devCasesMerged = true;
+      }
+    }
+    syncAllPresets();
+    async function ensureDevCasesAndRender() {
+      if (!devCasesMerged && typeof window.FAPGT_DEV_CASES_FACTORY !== 'function') {
+        try {
+          await loadScriptOnce('js/dev_cases.js', true);
+          syncAllPresets();
+          const oldBar = $('#devToolbar');
+          if (oldBar) oldBar.remove();
+        } catch (_) {}
+      }
+      renderDevBar();
+    }
 
     const DEV_CATS = [
       { id: 'all', label: '全部案例' },
@@ -6077,9 +5988,13 @@
 
     function toggleDev() {
       devOpen = !devOpen;
-      if (devOpen) sessionStorage.setItem(DEV_KEY, '1');
-      else sessionStorage.removeItem(DEV_KEY);
-      renderDevBar();
+      if (devOpen) {
+        sessionStorage.setItem(DEV_KEY, '1');
+        ensureDevCasesAndRender();
+      } else {
+        sessionStorage.removeItem(DEV_KEY);
+        renderDevBar();
+      }
       toast(devOpen ? '已開啟 DEV 開發者測試模式(Ctrl+Shift+D 可切換)' : '已關閉 DEV 開發者測試模式');
     }
 
@@ -6103,7 +6018,7 @@
       }
     });
 
-    renderDevBar();
+    if (devOpen) ensureDevCasesAndRender();
   }
 
   S.history = S.history.filter(h => N[h]);

@@ -13,6 +13,7 @@
       MAX_OCR_DOC_VOL, isStrictPositiveIntStr, totalUserFte,
       ocrDocUnitCost, totalOcrCost, docPass, ocrDocCategory, ocrDocCompletionInfo, ocrEval
     } = ctx;
+    const uiFoldHtml = typeof ctx.userInterfaceFoldHtml === 'function' ? ctx.userInterfaceFoldHtml : () => '';
     const S = new Proxy({}, {
       get: (_, p) => ctx.getState()[p],
       set: (_, p, v) => { ctx.getState()[p] = v; return true; },
@@ -188,10 +189,10 @@
                   <div class="ocr-tf-main">
                     <span class="ocr-tf-num">${fIdx + 1}</span>
                     <input type="text" data-field-kind="${kind}" data-doc-idx="${docIdx}" data-fidx="${fIdx}" data-fkey="name" value="${esc(f.name)}" placeholder="欲擷取欄位名稱${kind === 'expPrev' ? '' : '(必填)'}，例：建物標示面積、身分證字號" aria-label="第 ${fIdx + 1} 個欲擷取欄位名稱">
-                    <div class="v5-seg-group v5-seg-compact" role="radiogroup" aria-label="是否含個資">
+                    <div class="v5-seg-group v5-seg-compact" role="radiogroup" aria-label="是否含機敏資料(含個資)">
                       <label class="v5-seg-opt ${f.hasPii === '無' ? 'is-active' : ''}">
                         <input type="radio" name="pii_${kind}_${docIdx}_${fIdx}" data-field-kind="${kind}" data-doc-idx="${docIdx}" data-fidx="${fIdx}" data-fkey="hasPii" value="無" ${f.hasPii === '無' ? 'checked' : ''}>
-                        <span>無個資</span>
+                        <span>無機敏資料</span>
                       </label>
                       <label class="v5-seg-opt ${f.hasPii === '有' ? 'is-active' : ''}">
                         <input type="radio" name="pii_${kind}_${docIdx}_${fIdx}" data-field-kind="${kind}" data-doc-idx="${docIdx}" data-fidx="${fIdx}" data-fkey="hasPii" value="有" ${f.hasPii === '有' ? 'checked' : ''}>
@@ -775,6 +776,7 @@
           <div class="v5-collapsible-summary">完成第 2 區技術快篩後將自動帶出技術符合文件與輸入輸出設定</div>
           <div class="v5-collapsible-body v5-tier-l2" style="margin-top:8px">
             <div class="ocr-flow-empty">完成上方「第 2 區 文件辨識需求評估」並至少有 1 種「技術符合」文件後，此區將自動帶出文件並設定辨識文件輸入與輸出。</div>
+            ${(S.ocr || {}).isExpansion === '否' ? uiFoldHtml() : ''}
           </div>
         </section>`;
     }
@@ -867,6 +869,7 @@
           ${uncoveredHtml}
           <div class="ocr-flow-groups-wrap">${groupsHtml}</div>
           ${(!sameAll) ? `<button type="button" class="btn btn-secondary btn-sm" data-act="add-ocr-flow-group" style="margin-top:10px">＋ 新增輸入與輸出流程</button>` : ''}
+          ${o.isExpansion === '否' ? uiFoldHtml() : ''}
         </div>
       </section>`;
   }
@@ -947,7 +950,7 @@
         </summary>
         <ol class="ocr-blue-list">
           <li><b>待辨識文件規格與串接位置：</b>文件名稱、每月件數、印刷體／手寫比例、清晰度(建議 ≥300 DPI)、複雜度、單面頁數，以及提供／取回端串接系統與儲存位置。</li>
-          <li><b>欲擷取欄位與輸出規則：</b>每種待驗測新文件至少填寫 1 個欲辨識欄位(如日期、金額)、範例答案、個資是否需遮蔽；若有特定格式規則(例：民國年轉西元年 YYYY/MM/DD)可填於欄位備註。</li>
+          <li><b>欲擷取欄位與輸出規則：</b>每種待驗測新文件至少填寫 1 個欲辨識欄位(如日期、金額)、範例答案、機敏資料(含個資)是否需遮蔽；若有特定格式規則(例：民國年轉西元年 YYYY/MM/DD)可填於欄位備註。</li>
           <li><b>代表性樣本與量化效益：</b>樣本不可後補——填表／送件前每種文件須先備妥至少 <b>5 份代表性樣本</b>(派案後以信件寄給負責窗口)，全案經核准後須補齊 <b>30 份具代表性樣本</b>並附標準答案；量化效益為必填。</li>
         </ol>
       </details>`;
@@ -1073,8 +1076,8 @@
                     ${o.hasNewFte === '是' ? `
                       <div class="ocr-new-fte-fields">
                         <div class="v5-subsec-head">
-                          <h4 class="ocr-sub-heading" style="margin:0">使用角色與人數(共 ${S.users.length} 種) <span class="req">*</span></h4>
-                          <button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>
+                          <h4 class="ocr-sub-heading" style="margin:0">${S.form?.allBankStaff ? '使用角色與人數（全行人員）' : `使用角色與人數(共 ${S.users.length} 種)`} <span class="req">*</span></h4>
+                          ${S.form?.allBankStaff ? '' : '<button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>'}
                         </div>
                         ${usersHtml({ hideHeader: true })}
                         <div class="v5-subsec-head">
@@ -1093,6 +1096,7 @@
                       ${renderOcrApiCostBoxHtml({ hideInnerTitle: true })}
                     </div>
                   </details>
+                  ${o.isExpansion === '是' ? uiFoldHtml() : ''}
                 </div>
                 ${crossUnitNoNewDocs ? `
                   <label class="ocr-sample-ack-box ${o.sampleAck ? 'is-checked' : ''}" id="ocrSampleAckWrap" style="margin-top:14px">
@@ -1177,8 +1181,8 @@
               <div class="v5-collapsible-summary ${totBen.validRows ? 'is-ok' : ''}">${esc(benSummaryTxt)}</div>
               <div class="v5-collapsible-body v5-tier-l2" style="margin-top:10px">
                 <div class="v5-subsec-head" style="margin-top:0">
-                  <h4 class="ocr-sub-heading" style="margin:0"><span class="v5-subsec-code">5-1</span> 使用角色與人數(共 ${S.users.length} 種) <span class="req">*</span></h4>
-                  <button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>
+                  <h4 class="ocr-sub-heading" style="margin:0"><span class="v5-subsec-code">5-1</span> ${S.form?.allBankStaff ? '使用角色與人數（全行人員）' : `使用角色與人數(共 ${S.users.length} 種)`} <span class="req">*</span></h4>
+                  ${S.form?.allBankStaff ? '' : '<button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>'}
                 </div>
                 <div class="v5-tier-l3">
                   ${usersHtml({ hideHeader: true })}

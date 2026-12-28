@@ -71,7 +71,7 @@
       d.transferB2C || '', d.transferCD || '', d.storageD || ''
     ]);
 
-    const fieldHeaders = ['文件名稱', '欄位順序', '欲擷取欄位名稱', '是否有個資', '遮蔽範例', '範例答案', '備註'];
+    const fieldHeaders = ['文件名稱', '欄位順序', '欲擷取欄位名稱', '機敏資料(含個資)', '遮蔽範例', '範例答案', '備註'];
     const fieldRows = [];
     const fieldSourceDocs = isExp
       ? [...(S.ocr?.previousDocuments || []), ...docs]

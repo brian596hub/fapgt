@@ -67,11 +67,21 @@
     const curId = hist.length ? hist[hist.length - 1] : null;
     const node = curId ? N[curId] : null;
     const stage = node ? (node.type === 'outcome' ? 4 : (Number(node.stage) || 0)) : 0;
-    const progressPct = !hist.length ? 0 : (node?.type === 'outcome' ? 100 : Math.min(90, Math.max(20, Math.round(((stage + 1) / 5) * 100))));
+
+    const stageBands = { 0: [10, 25], 1: [25, 40], 2: [40, 75], 3: [75, 95] };
+    let progressPct = 0;
+    if (!hist.length) {
+      progressPct = 0;
+    } else if (node?.type === 'outcome') {
+      progressPct = 100;
+    } else {
+      const band = stageBands[stage] || [10, 25];
+      const ratio = typeof CORE.computeDraftCompletionRatio === 'function'
+        ? Math.max(0, Math.min(1, Number(CORE.computeDraftCompletionRatio(st, curId)) || 0))
+        : 0;
+      progressPct = Math.round(band[0] + (band[1] - band[0]) * ratio);
+    }
     const stepLabel = node ? (node.title || '填寫中') : '尚未開始';
-    const title = (st?.form?.projectName || '').trim()
-      || (st?.form?.dept ? `${st.form.dept} 提案草稿` : '')
-      || '未命名草稿';
 
     let scenario = '尚未分流';
     const sc = st?.choices?.scenario;
@@ -79,6 +89,9 @@
       const opts = N.scenario?.options || [];
       const labels = sc.map(k => opts.find(o => o.id === k)?.set?.scenario || k);
       scenario = labels.join(' ＋ ');
+    } else if (typeof sc === 'string' && sc) {
+      const opts = N.scenario?.options || [];
+      scenario = opts.find(o => o.id === sc)?.set?.scenario || sc;
     } else if (st?.history?.includes('ocr')) {
       scenario = 'OCR 文件辨識';
     } else if (st?.history?.includes('km1') || st?.history?.includes('km_benefit')) {
@@ -86,6 +99,42 @@
     } else if (st?.choices?.triage && st.choices.triage !== 'ai') {
       scenario = '非 AI 轉介評估';
     }
+
+    const trunc = (str, max = 16) => {
+      const s = String(str || '').trim();
+      if (!s) return '';
+      return s.length > max ? s.slice(0, max) + '…' : s;
+    };
+    const pName = (st?.form?.projectName || '').trim();
+    const aiPartSummary = trunc(st?.form?.aiPart, 16);
+    const dept = (st?.form?.dept || '').trim();
+    const deptSummary = dept
+      ? (scenario !== '尚未分流'
+          ? `${dept}・${trunc(scenario.split(' ＋ ')[0], 14)}`
+          : `${dept} 提案草稿`)
+      : '';
+    const firstFlowStep = Array.isArray(st?.workflowSteps)
+      ? trunc(st.workflowSteps.find(s => (s?.name || '').trim())?.name, 16)
+      : '';
+    const firstOcrDoc = trunc(
+      (st?.ocr?.docs || []).find(d => (d?.name || '').trim())?.name
+      || (st?.ocr?.newDocuments || []).find(d => (d?.name || '').trim())?.name
+      || (st?.ocr?.previousDocuments || []).find(d => (d?.name || '').trim())?.name,
+      16
+    );
+    const firstKmDoc = Array.isArray(st?.kmDocuments)
+      ? trunc(st.kmDocuments.find(k => (k?.name || '').trim())?.name, 16)
+      : '';
+    const mentorTopic = trunc(st?.mentor?.courseTopic, 16);
+    const timeStr = CORE.fmtTime(st?.createdAt || st?.updatedAt) || '剛建立';
+    const title = pName
+      || aiPartSummary
+      || deptSummary
+      || firstFlowStep
+      || firstOcrDoc
+      || firstKmDoc
+      || mentorTopic
+      || `未命名草稿（${timeStr}）`;
 
     return {
       title,
@@ -100,7 +149,7 @@
     if (!st) return false;
     if (Array.isArray(st.history) && st.history.length > 0) return true;
     const fm = st.form || {};
-    return Boolean((fm.projectName || '').trim() || (fm.dept || '').trim() || (fm.name || '').trim());
+    return Boolean((fm.projectName || '').trim() || (fm.dept || '').trim() || (fm.name || '').trim() || (fm.aiPart || '').trim());
   }
 
   function ensureActiveDraft() {
@@ -151,6 +200,7 @@
     if (CORE.isDemoMode() && window.FAPGT_SHOWCASE?.exit) {
       window.FAPGT_SHOWCASE.exit({ silent: true });
     }
+    if (!CORE.isDemoMode()) CORE.saveNow();
     syncActiveFromCore();
     const idx = ensureActiveDraft();
     const target = idx.items.find(it => it.id === targetId);
@@ -167,11 +217,14 @@
     if (CORE.isDemoMode() && window.FAPGT_SHOWCASE?.exit) {
       window.FAPGT_SHOWCASE.exit({ silent: true });
     }
+    if (!CORE.isDemoMode()) CORE.saveNow();
     syncActiveFromCore();
     const idx = ensureActiveDraft();
     const id = genId();
     const nextState = baseData ? JSON.parse(JSON.stringify(baseData)) : CORE.blankState();
-    nextState.updatedAt = new Date().toISOString();
+    const nowIso = new Date().toISOString();
+    if (!nextState.createdAt) nextState.createdAt = nowIso;
+    nextState.updatedAt = nowIso;
     if (label && !nextState.form.projectName) {
       nextState.form.projectName = '';
     }
@@ -192,6 +245,7 @@
   }
 
   function duplicateDraft(sourceId) {
+    if (!CORE.isDemoMode()) CORE.saveNow();
     syncActiveFromCore();
     const idx = ensureActiveDraft();
     const src = idx.items.find(it => it.id === sourceId);
@@ -302,6 +356,7 @@
   }
 
   function openDrawer() {
+    if (!CORE.isDemoMode()) CORE.saveNow();
     const fq = $('#faqDrawer'); if (fq) fq.hidden = true;
     const sm = $('#showcaseModal'); if (sm) sm.hidden = true;
     const fb = $('#feedbackModal'); if (fb) fb.hidden = true;

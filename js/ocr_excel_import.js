@@ -278,7 +278,7 @@
         if (map.docName === undefined) map.docName = idx;
       } else if (h.includes('欲擷取欄位名稱') || h.includes('辨識欄位名稱') || h === '欄位名稱') {
         if (map.fieldName === undefined) map.fieldName = idx;
-      } else if (h.includes('是否有個資') || h.includes('個人資料')) {
+      } else if (h.includes('機敏資料') || h.includes('是否有個資') || h.includes('個人資料')) {
         if (map.hasPii === undefined) map.hasPii = idx;
       } else if (h.includes('需遮蔽內容') || h.includes('遮蔽說明')) {
         if (map.maskedContent === undefined) map.maskedContent = idx;
@@ -590,16 +590,27 @@
         const pCell = fGet('hasPii');
         const rawPii = normOcrEnum(pCell.val, {
           '無個資': '無',
+          '無機敏資料': '無',
+          '無機敏資料(含個資)': '無',
           '否': '無',
           '有個資': '有',
+          '有機敏資料': '有',
+          '有機敏資料(含個資)': '有',
+          '是': '有',
           '有個資(需遮蔽)': '有',
           '有個資 (需遮蔽)': '有',
+          '有機敏資料(需遮蔽)': '有',
+          '有機敏資料(含個資)(需遮蔽)': '有',
+          '有機敏資料(含個資) (需遮蔽)': '有',
           '有個資(不需遮蔽)': '有_不需遮蔽',
-          '有個資 (不需遮蔽)': '有_不需遮蔽'
+          '有個資 (不需遮蔽)': '有_不需遮蔽',
+          '有機敏資料(不需遮蔽)': '有_不需遮蔽',
+          '有機敏資料(含個資)(不需遮蔽)': '有_不需遮蔽',
+          '有機敏資料(含個資) (不需遮蔽)': '有_不需遮蔽'
         }, ['無', '有', '有_不需遮蔽']);
         const hasPii = ['無', '有', '有_不需遮蔽'].includes(rawPii) ? rawPii : '';
         if (pCell.val && !hasPii) {
-          warnings.push(`「${fSheetTitle}」第 ${rowNum} 列（儲存格 ${pCell.coord}）「${dCell.val} - ${nCell.val}」：是否有個資填寫「${pCell.val}」不在允許選項內（請選：無個資／有個資(需遮蔽)／有個資(不需遮蔽)），已留白待確認`);
+          warnings.push(`「${fSheetTitle}」第 ${rowNum} 列（儲存格 ${pCell.coord}）「${dCell.val} - ${nCell.val}」：是否含機敏資料(含個資)填寫「${pCell.val}」不在允許選項內（請選：無機敏資料(含個資)／有機敏資料(含個資)(需遮蔽)／有機敏資料(含個資)(不需遮蔽)），已留白待確認`);
         }
         const maskedContent = hasPii === '有' ? fGet('maskedContent').val : '';
         const exampleAnswer = fGet('exampleAnswer').val;
@@ -620,7 +631,7 @@
             }
             prev.exampleAnswer = prev.exampleAnswer || exampleAnswer;
             prev.notes = Array.from(new Set([prev.notes, notes].filter(Boolean))).join('；');
-            warnings.push(`「${fSheetTitle}」第 ${rowNum} 列（儲存格 ${nCell.coord}）：文件「${dCell.val}」重複欄位「${nCell.val}」設定不一致，已合併並從嚴保留個資設定，匯入後請確認`);
+            warnings.push(`「${fSheetTitle}」第 ${rowNum} 列（儲存格 ${nCell.coord}）：文件「${dCell.val}」重複欄位「${nCell.val}」設定不一致，已合併並從嚴保留機敏資料設定，匯入後請確認`);
           }
           return;
         }

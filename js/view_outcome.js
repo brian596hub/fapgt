@@ -11,7 +11,9 @@
       totalUserFte, ocrDocUnitCost, totalOcrCost, ocrCostCoverageText,
       totalExternalSystemCost, ocrApiCostSummaryText, ocrDocSystemSummary,
       fteImpactText, docPass, ocrEval, selectedKmSourceLabels, kmDocumentsText,
-      situationsSummaryText, wEval, expansionDocsText, ocrExpansionFteText
+      situationsSummaryText, wEval, expansionDocsText, ocrExpansionFteText,
+      isSysNeededValue, isSysNoneValue, isPiiYesValue, isPiiNoValue,
+      hasMentorScenario, isMentorExclusive, mentorStudentBenefit
     } = ctx;
     const S = new Proxy({}, {
       get: (_, p) => ctx.getState()[p],
@@ -20,6 +22,54 @@
       ownKeys: () => Reflect.ownKeys(ctx.getState()),
       getOwnPropertyDescriptor: (_, p) => Reflect.getOwnPropertyDescriptor(ctx.getState(), p)
     });
+
+    const _isSysNeeded = (v) => {
+      if (typeof isSysNeededValue === 'function') return isSysNeededValue(v);
+      const s = String(v || '').trim();
+      return s === '需要（新建或串接系統）' || s === '架設或串接現有系統' || s === '是' || s === '有' || (s.includes('串接') && !s.includes('不'));
+    };
+    const _isSysNone = (v) => {
+      if (typeof isSysNoneValue === 'function') return isSysNoneValue(v);
+      const s = String(v || '').trim();
+      return s === '不需要' || s === '無' || s === '否' || s === '不需串接系統（獨立使用）';
+    };
+    const _isPiiYes = (v) => {
+      if (typeof isPiiYesValue === 'function') return isPiiYesValue(v);
+      const s = String(v || '').trim();
+      return s === '有機敏資料(含個資)' || s === '有個資' || s === '是' || s === '有' || s.startsWith('有，');
+    };
+    const _isPiiNo = (v) => {
+      if (typeof isPiiNoValue === 'function') return isPiiNoValue(v);
+      const s = String(v || '').trim();
+      return s === '無機敏資料(含個資)' || s === '無個資' || s === '否' || s === '無' || s.startsWith('無，');
+    };
+    const _hasMentor = (st = S) => {
+      if (typeof hasMentorScenario === 'function') return hasMentorScenario(st);
+      const sc = st?.choices?.scenario;
+      return Array.isArray(sc) ? sc.includes('roleplay') : sc === 'roleplay';
+    };
+    const _isMentorExcl = (st = S) => {
+      if (typeof isMentorExclusive === 'function') return isMentorExclusive(st);
+      const sc = st?.choices?.scenario;
+      return Array.isArray(sc) && sc.length === 1 && sc[0] === 'roleplay';
+    };
+    const _mentorStudentBen = (st = S) => {
+      if (typeof mentorStudentBenefit === 'function') return mentorStudentBenefit(st);
+      const m = st?.mentor || {};
+      const fields = [m.trainFreqYearly, m.trainPeoplePerPeriod, m.trainTimesPerPerson, m.trainAvgMinutes];
+      const hasAnyInput = fields.some(v => String(v ?? '').trim() !== '');
+      if (!hasAnyInput) return { hasAnyInput: false, isValid: false, isPartial: false, yearlyHours: 0, monthlyHours: 0, fte: 0 };
+      const A = Number(m.trainFreqYearly), B = Number(m.trainPeoplePerPeriod), C = Number(m.trainTimesPerPerson), D = Number(m.trainAvgMinutes);
+      const ok = Number.isFinite(A) && A >= 1 && A <= 10000 && Number.isFinite(B) && B >= 1 && B <= 100000 && Number.isFinite(C) && C >= 1 && C <= 10000 && Number.isFinite(D) && D >= 0.1 && D <= 1440;
+      if (!ok) return { hasAnyInput: true, isValid: false, isPartial: true, yearlyHours: 0, monthlyHours: 0, fte: 0 };
+      const yearlyHours = (A * B * C * D) / 60;
+      return { hasAnyInput: true, isValid: true, isPartial: false, yearlyHours, monthlyHours: yearlyHours / 12, fte: yearlyHours / (Number(F?.meta?.fteBase) || 1612.8) };
+    };
+    const _formatMentorMats = (m) => {
+      const types = Array.isArray(m?.materialTypes) ? m.materialTypes.filter(Boolean) : [];
+      const other = String(m?.materialOther || '').trim();
+      return types.map(t => (t === '其他' && other ? `其他(${other})` : t)).join('、');
+    };
   /* ---------- 結果頁 ---------- */
   function trail() {
     return [...new Set(S.history)].filter(id => N[id] && N[id].type !== 'outcome').map(id => {
@@ -45,7 +95,7 @@
           : (S.form.useSameUnit === 'all' ? ' (使用單位: 全行使用)' : '');
         ans = [S.form.division, S.form.dept, S.form.section].filter(Boolean).join(' / ') + '｜' + (S.form.projectName || '') + '｜' + (S.form.name || '') + uStr;
       }
-      else if (id === 'meta_info') ans = `串接:${S.form.hasSys}${systemSummaryText() ? `(${systemSummaryText()})` : ''}｜個資:${S.form.hasPII}${piiSummaryText() ? `(${piiSummaryText()})` : ''}`;
+      else if (id === 'meta_info') ans = `串接:${S.form.hasSys}${systemSummaryText() ? `(${systemSummaryText()})` : ''}｜機敏資料(含個資):${S.form.hasPII}${piiSummaryText() ? `(${piiSummaryText()})` : ''}`;
       else if (n.type === 'form') ans = n.fields.map(f => S.form[f.key]).filter(Boolean).join('；');
       else if (n.type === 'ocr') {
         const e = ocrEval();
@@ -58,7 +108,10 @@
           ? expansion
           : `${expansion}\n${e.ocrDocs.length} 種文件辨識，${e.pass.length} 種符合${e.excludedDocs.length ? `；${e.excludedDocs.length} 種另案提案` : ''}`;
       }
-      else if (n.type === 'wwwww') { const e = wEval(); ans = `${e.level.text}(${e.ok}/5 面向完整)`; }
+      else if (n.type === 'wwwww') {
+        const e = wEval();
+        ans = `${e.level.text}(${e.ok}/5 面向完整)${_hasMentor(S) && (S.mentor?.courseTopic || '').trim() ? `｜課程：${S.mentor.courseTopic.trim()}` : ''}`;
+      }
       else if (n.type === 'km_eval') {
         const parts = [];
         if (S.choices.kmUserScope) parts.push(S.choices.kmUserScope === 'all' ? '全行使用' : '特定同仁');
@@ -84,7 +137,7 @@
       }
       else if (n.type === 'km_benefit') {
         const total = totalUserFte();
-        ans = `預計使用介面：${S.form.kmInterface || '未填'}\n檢索文件：\n${kmDocumentsText()}\n${total.totalCount} 位使用者；預估${fteImpactText(total.totalFte)}`;
+        ans = `使用者操作介面：${S.form.kmInterface || '未填'}\n檢索文件：\n${kmDocumentsText()}\n${S.form.allBankStaff ? '全行人員' : `${total.totalCount} 位使用者`}；預估${fteImpactText(total.totalFte)}`;
       }
       return { q: n.title, a: ans };
     });
@@ -93,7 +146,16 @@
   function resultRows(d, node) {
     const tot = totalUserFte();
     const isOcrRes = node.kind === 'FAST_OCR';
+    const isKmRes = node.kind === 'KM_EVALUATION' || S.history.includes('km_benefit');
+    const isMentor = !isOcrRes && !isKmRes && _hasMentor(S);
+    const stuBen = isMentor ? _mentorStudentBen(S) : null;
     const effUnitCost = Number(isOcrRes ? (S.ocr?.ocrAnnualFteCost ?? S.form.annualFteCost) : S.form.annualFteCost);
+    const mentorMats = isMentor ? _formatMentorMats(S.mentor) : '';
+    const instFte = tot.validRows ? tot.totalFte : 0;
+    const stuFte = (isMentor && stuBen?.isValid) ? stuBen.fte : 0;
+    const mentorBenefitSummary = isMentor && (tot.validRows || stuBen?.isValid)
+      ? `合計 ${fmtN(instFte + stuFte, 2)} FTE（面向一講師節省 ${fmtN(instFte, 2)} FTE${tot.validRows ? `／年省 ${fmtN(tot.totalYearly, 1)} 小時` : ''}；面向二學員訓練提升 ${fmtN(stuFte, 2)} FTE${stuBen?.isValid ? `／年增 ${fmtN(stuBen.yearlyHours, 1)} 小時` : ''}）`
+      : '';
     const rows = [
       ['專案名稱', S.form.projectName || '(未定)'],
       ['提案單位', [S.form.division, S.form.dept, S.form.section].filter(Boolean).join(' ')],
@@ -116,20 +178,26 @@
       ['建議受理單位', node.unit],
       ['是否屬於 AI', d.isAI],
       ['AI 應用場景', d.scenario || d.aiType],
-      ...(S.choices.scenario === 'km' && S.history.includes('km_benefit') && S.form.kmInterface
-        ? [['預計使用介面', S.form.kmInterface]] : []),
+      ...(isKmRes && S.form.kmInterface
+        ? [['使用者操作介面', S.form.kmInterface]]
+        : ((S.form.channel || '').trim() ? [['使用者操作介面', S.form.channel.trim()]] : [])),
+      ...(isMentor ? [
+        ['期望上線課程主題', (S.mentor?.courseTopic || '').trim()],
+        ['預計建課堂數', S.mentor?.courseCount ? `${S.mentor.courseCount} 堂` : ''],
+        ['現有教材形式', mentorMats]
+      ] : []),
       ['建議辦理方式', d.route || '依標準流程評估'],
       ['使用人員規模', isOcrRes && S.ocr.isExpansion === '是' && S.ocr.hasNewFte === '否'
-        ? '本次無新增效益評估人員' : tot.totalCount ? `${tot.totalCount} 人(${S.users.map(u => [u.unit, u.role].filter(Boolean).join('／')).filter(Boolean).join('、')})` : '未載明'],
+        ? '本次無新增效益評估人員' : (S.form.allBankStaff ? '全行人員' : (tot.totalCount ? `${tot.totalCount} 人(${S.users.map(u => [u.unit, u.role].filter(Boolean).join('／')).filter(Boolean).join('、')})` : '未載明'))],
       ['預估人工工時效益', isOcrRes && S.ocr.isExpansion === '是' ? ocrExpansionFteText()
-        : tot.validRows ? `${fteImpactText(tot.totalFte)}(現行平均每月 ${fmtN(tot.currentMonthly)} 小時、預計平均每月 ${fmtN(tot.futureMonthly)} 小時；每年差額 ${fmtN(tot.totalYearly, 1)} 小時)` : '未載明'],
+        : (mentorBenefitSummary || (tot.validRows ? `${fteImpactText(tot.totalFte)}(現行平均每月 ${fmtN(tot.currentMonthly)} 小時、預計平均每月 ${fmtN(tot.futureMonthly)} 小時；每年差額 ${fmtN(tot.totalYearly, 1)} 小時)` : '未載明'))],
       ['資料源清單', d.w ? dataSourcesSummaryText() : ''],
       ['系統串接', S.form.hasSys],
       ['系統資訊', systemSummaryText()],
       ...(isOcrRes ? [['系統 API 串接費用', ocrApiCostSummaryText()]] : []),
       ...(!isOcrRes && totalExternalSystemCost() > 0 ? [['外部廠商開發費用合計', `$${fmtN(Math.round(totalExternalSystemCost()), 0)} 元`]] : []),
-      ['個資考量', S.form.hasPII],
-      ['個資詳細內容', piiSummaryText()],
+      ['機敏資料(含個資)', S.form.hasPII],
+      ['機敏資料明細', piiSummaryText()],
       ...(S.form.hasBudget ? [['預算編列', `${S.form.hasBudget}${S.form.hasBudget === '有預算' && S.form.budgetInfo ? `(${S.form.budgetInfo})` : ''}`]] : []),
       ...((effUnitCost > 0 && !(isOcrRes && S.ocr.isExpansion === '是' && S.ocr.hasNewFte === '否')) ? [['單一人力成本費用', `$${fmtN(Math.round(effUnitCost), 0)} 元／年`]] : [])
     ];
@@ -241,7 +309,7 @@
     const summaryText = isDirectReferral ? node.summary
       : node.kind === 'FAST_OCR' ? (S.ocr.isExpansion === '是' ? '' : node.summary)
       : S.history.includes('km_benefit') && S.form.kmInterface && S.form.kmInterface !== '行內知識檢索引擎'
-        ? `預計使用介面「${S.form.kmInterface}」已帶入 PPT；介面建置、串接及資料權限會在智金處評估時一併確認。`
+        ? `使用者操作介面「${S.form.kmInterface}」已帶入 PPT；介面建置、串接及資料權限會在智金處評估時一併確認。`
         : '';
 
     // 轉介類結果頁仍保留「接下來怎麼做」卡片；out_ocr_improve 已整併於 Hero 單一引導，提案型結果頁已整併至兩步送案動線
@@ -330,6 +398,9 @@
         const totC = totalUserFte();
         const isOcrRes = node.kind === 'FAST_OCR';
         const isKmRes = id === 'out_km_interview' || id === 'out_km2g' || node.kind === 'KM_EVALUATION' || S.history.includes('km_benefit');
+        const isMentorRes = !isOcrRes && !isKmRes && _hasMentor(S);
+        const isExclMentorRes = !isOcrRes && !isKmRes && _isMentorExcl(S);
+        const stuBenRes = isMentorRes ? _mentorStudentBen(S) : null;
         const workEditNode = isOcrRes ? 'ocr' : (S.history.includes('km_benefit') ? 'km_benefit' : 'wwwww');
         const pendingList = [];
         if (!S.form.name || !S.form.name.trim()) pendingList.push('提案窗口姓名');
@@ -338,7 +409,7 @@
         if (S.form.useSameUnit === 'no' && !hasCrossTester) pendingList.push('跨單位驗測窗口');
         if (workEditNode === 'wwwww') {
           if (!S.form.hasSys || S.form.hasSys.includes('不確定')) pendingList.push('系統串接');
-          if (!S.form.hasPII || S.form.hasPII.includes('不確定')) pendingList.push('個人資料');
+          if (!S.form.hasPII || S.form.hasPII.includes('不確定')) pendingList.push('機敏資料(含個資)');
           if (S.form.hasBudget && S.form.hasBudget.includes('不確定')) pendingList.push('專案預算');
         }
         const workDesc = isOcrRes
@@ -349,7 +420,9 @@
               : `辨識 ${(S.ocr.docs || []).filter(x => x.name).map(x => x.name).join('、') || '待補充文件'}`)
           : (S.history.includes('km_benefit')
             ? `知識檢索：${(S.kmDocuments || []).filter(x => x.name).map(x => x.name).join('、') || '待補充文件'}`
-            : (formatWorkflowSummaryText(S.workflowSteps || [], S.workflowEntryBranch) || S.form.flow || '一般 AI 專案需求'));
+            : (isExclMentorRes
+                ? `AI Mentor 對練課程：${(S.mentor?.courseTopic || '').trim() || '待補充課程主題'}${S.mentor?.courseCount ? `（${S.mentor.courseCount} 堂）` : ''}`
+                : (formatWorkflowSummaryText(S.workflowSteps || [], S.workflowEntryBranch) || S.form.flow || '一般 AI 專案需求')));
         const oCost = Number(S.form.outsourceUnitCost) || 0;
         const oCases = Number(S.form.outsourceMonthlyCases) || 0;
         const oYearly = (oCost > 0 && oCases > 0) ? Math.round(oCost * oCases * 12) : 0;
@@ -367,6 +440,11 @@
         const benParts = [];
         if (isOcrRes && S.ocr.isExpansion === '是') {
           benParts.push(ocrExpansionFteText());
+        } else if (isMentorRes && (totC.validRows || stuBenRes?.isValid)) {
+          const instFte = totC.validRows ? totC.totalFte : 0;
+          const stuFte = stuBenRes?.isValid ? stuBenRes.fte : 0;
+          benParts.push(`合計 ${fmtN(instFte + stuFte, 2)} FTE（面向一講師節省 ${fmtN(instFte, 2)} FTE ＋ 面向二學員訓練提升 ${fmtN(stuFte, 2)} FTE）`);
+          if (oYearly > 0) benParts.push(`委外年省約 $${oYearly.toLocaleString('en-US')} 元`);
         } else {
           if (totC.validRows) benParts.push(`每月省約 ${fmtN(totC.totalMonthly)} 小時(年約 ${fmtN(totC.totalYearly, 0)} 小時，約 ${fmtN(totC.totalFte, 2)} FTE)`);
           if (oYearly > 0) benParts.push(`委外年省約 $${oYearly.toLocaleString('en-US')} 元`);
@@ -396,13 +474,15 @@
             </div>` : ''}
           </div>`;
 
-        // 建議 5：原地升級 .v5-slide-preview-card 為「主管 3 秒摘要卡」（效益金額＋預估費用＋系統/個資燈號）
+        // 建議 5：原地升級 .v5-slide-preview-card 為「主管 3 秒摘要卡」（效益金額＋預估費用＋系統/機敏資料燈號）
         const unitLabel = [S.form.division, S.form.dept, S.form.section].filter(Boolean).join('／') || '未填提案單位';
-        const targetUsersLabel = S.form.useSameUnit === 'all'
-          ? '全行使用'
-          : (S.form.useSameUnit === 'no'
-            ? ((S.form.useUnits || []).map(u => [u.division, u.dept].filter(Boolean).join(' ')).filter(Boolean).join('、') || [S.form.useDivision, S.form.useDept].filter(Boolean).join(' ') || '跨單位使用')
-            : '提案單位自用');
+        const targetUsersLabel = S.form.allBankStaff
+          ? '全行人員'
+          : (S.form.useSameUnit === 'all'
+            ? '全行使用'
+            : (S.form.useSameUnit === 'no'
+              ? ((S.form.useUnits || []).map(u => [u.division, u.dept].filter(Boolean).join(' ')).filter(Boolean).join('、') || [S.form.useDivision, S.form.useDept].filter(Boolean).join(' ') || '跨單位使用')
+              : '提案單位自用'));
         let scopePreviewHtml = '';
         if (isOcrRes) {
           if (S.ocr.isExpansion === '是') {
@@ -423,6 +503,17 @@
           scopePreviewHtml = topKm.length
             ? `<ul class="v5-sp-list">${topKm.map((doc, di) => `<li><span>${di + 1}. ${esc(doc.name)}</span>${doc.location ? `<small>${esc(doc.location)}</small>` : ''}</li>`).join('')}${validKm.length > 4 ? `<li class="v5-sp-more">…等共 ${validKm.length} 份檢索文件</li>` : ''}</ul>`
             : '<div class="v5-sp-empty">待補充檢索文件</div>';
+        } else if (isExclMentorRes) {
+          const m = S.mentor || {};
+          const stageRows = [
+            { num: '①', name: '訓練目的', val: (m.stage1Goal || '').trim() },
+            { num: '②', name: '課程素材準備', val: (m.stage2Materials || '').trim() },
+            { num: '③', name: 'AI 學員對話訓練', val: (m.stage3Training || '').trim() },
+            { num: '④', name: '訓練結果檢視與追蹤', val: (m.stage4Review || '').trim() }
+          ];
+          const matsTxt = _formatMentorMats(m);
+          scopePreviewHtml = `<ul class="v5-sp-list">${stageRows.map(sr => `<li><span>${sr.num} ${sr.name}</span><small>${esc(sr.val ? (sr.val.length > 14 ? sr.val.slice(0, 14) + '…' : sr.val) : '待填')}</small></li>`).join('')}</ul>`
+            + `<div class="v5-sp-line" style="margin-top:4px"><strong>課程：</strong>${esc(m.courseTopic || '待填')}（${esc(m.courseCount || '—')} 堂${matsTxt ? `｜${esc(matsTxt)}` : ''}）</div>`;
         } else {
           const validSt = (S.workflowSteps || []).filter(s => (s.name || '').trim());
           const topSt = validSt.slice(0, 4);
@@ -432,6 +523,9 @@
                 return `<li><span>2.${si + 1} ${esc(st.name)}</span>${tag}</li>`;
               }).join('')}${validSt.length > 4 ? `<li class="v5-sp-more">…等共 ${validSt.length} 個主線步驟</li>` : ''}</ul>`
             : `<div class="v5-sp-empty">${esc(workDesc)}</div>`;
+          if (isMentorRes && (S.mentor?.courseTopic || S.mentor?.courseCount)) {
+            scopePreviewHtml += `<div class="v5-sp-line" style="margin-top:4px"><strong>對練課程：</strong>${esc(S.mentor?.courseTopic || '待填')}（${esc(S.mentor?.courseCount || '—')} 堂）</div>`;
+          }
         }
 
         // 1. 預估年省效益（FTE ＋ 時數 ＋ 換算年省金額）
@@ -451,6 +545,17 @@
             execBenVal = 'OCR 擴充效益';
             execBenSub = ocrExpansionFteText();
           }
+        } else if (isMentorRes && (totC.validRows || stuBenRes?.isValid)) {
+          const instFte = totC.validRows ? totC.totalFte : 0;
+          const stuFte = stuBenRes?.isValid ? stuBenRes.fte : 0;
+          const combinedFte = instFte + stuFte;
+          const yrAmt = (validUnitCost && combinedFte > 0) ? Math.round(combinedFte * effUnitCost) : 0;
+          const totalYrAmt = yrAmt + oYearly;
+          execBenVal = `${fmtN(combinedFte, 2)} FTE${totalYrAmt > 0 ? `｜年約 ${fmtWan(totalYrAmt)}` : ''}`;
+          const subBits = [`講師 ${fmtN(instFte, 2)} FTE ＋ 學員 ${fmtN(stuFte, 2)} FTE`];
+          if (yrAmt > 0 && oYearly > 0) subBits.push(`人力 ${fmtWan(yrAmt)}＋委外 ${fmtWan(oYearly)}`);
+          else if (oYearly > 0) subBits.push(`委外年省 ${fmtWan(oYearly)}`);
+          execBenSub = subBits.join('；');
         } else if (totC.validRows) {
           const yrAmt = (validUnitCost && totC.totalFte > 0) ? Math.round(totC.totalFte * effUnitCost) : 0;
           const totalYrAmt = yrAmt + oYearly;
@@ -486,6 +591,7 @@
           }
         } else {
           const extSysCost = totalExternalSystemCost();
+          const hasPendingSysDev = _isSysNeeded(S.form.hasSys) && (S.systems || []).some(r => r?.devType === '尚待確認');
           const hasBudget = String(S.form.hasBudget || '').trim();
           const budgetInfo = String(S.form.budgetInfo || '').trim();
           if (extSysCost > 0) {
@@ -498,14 +604,16 @@
             execCostSub = budgetInfo ? `${budgetInfo.slice(0, 38)}${budgetInfo.length > 38 ? '…' : ''}` : '詳見下方預算資訊';
           } else if (hasBudget === '無預算') {
             execCostVal = '無額外外廠預算';
-            execCostSub = '以行內資源／智金處評估為主';
+            execCostSub = hasPendingSysDev ? '系統開發方式尚待確認（外廠費暫計 $0）' : '以行內資源／智金處評估為主';
           } else {
-            execCostVal = '待評估';
-            execCostSub = isKmRes ? '視 KM2.0 介面建置與權限需求評估' : '未填外廠開發費或專案預算';
+            execCostVal = hasPendingSysDev ? '尚待確認' : '待評估';
+            execCostSub = isKmRes
+              ? '視 KM2.0 介面建置與權限需求評估'
+              : (hasPendingSysDev ? '系統開發方式尚待確認（外廠開發費暫計 $0）' : '未填外廠開發費或專案預算');
           }
         }
 
-        // 3. 系統串接與個資風險燈號
+        // 3. 系統串接與機敏資料風險燈號
         const ocrQualifiedDocs = isOcrRes
           ? (S.ocr.isExpansion === '是'
             ? [...(S.ocr.newDocuments || []).filter(docPass), ...(S.ocr.previousDocuments || [])]
@@ -525,11 +633,12 @@
           else if (kmIf === '行內知識檢索引擎') sysLamp = { text: '系統串接：無', cls: 'is-ok' };
         } else {
           const hs = String(S.form.hasSys || '').trim();
-          if (hs === '架設或串接現有系統' || hs === '是' || hs === '有' || hs.includes('串接')) sysLamp = { text: '系統串接：有', cls: 'is-warn' };
-          else if (hs === '無' || hs === '否' || hs === '不需要' || hs === '不需串接系統（獨立使用）') sysLamp = { text: '系統串接：無', cls: 'is-ok' };
+          const hasPendingSysDev = _isSysNeeded(hs) && (S.systems || []).some(r => r?.devType === '尚待確認');
+          if (_isSysNeeded(hs)) sysLamp = { text: hasPendingSysDev ? '系統串接：有(含尚待確認)' : '系統串接：有', cls: 'is-warn' };
+          else if (_isSysNone(hs)) sysLamp = { text: '系統串接：無', cls: 'is-ok' };
         }
 
-        let piiLamp = { text: '個資／機敏：待確認', cls: '' };
+        let piiLamp = { text: '機敏資料(含個資)：待確認', cls: '' };
         if (isOcrRes) {
           let hasMaskPii = false;
           let hasUnmaskPii = false;
@@ -543,24 +652,25 @@
               else if (String(f.name || '').trim()) hasBlankPii = true;
             });
           });
-          if (hasMaskPii) piiLamp = { text: '個資／機敏：有(需遮蔽)', cls: 'is-danger' };
-          else if (hasUnmaskPii || S.form.hasPII === '有個資') piiLamp = { text: '個資／機敏：有', cls: 'is-warn' };
-          else if (!hasBlankPii && (hasExplicitNo || S.form.hasPII === '無個資')) piiLamp = { text: '個資／機敏：無', cls: 'is-ok' };
+          if (hasMaskPii) piiLamp = { text: '機敏資料(含個資)：有(需遮蔽)', cls: 'is-danger' };
+          else if (hasUnmaskPii || _isPiiYes(S.form.hasPII)) piiLamp = { text: '機敏資料(含個資)：有', cls: 'is-warn' };
+          else if (!hasBlankPii && (hasExplicitNo || _isPiiNo(S.form.hasPII))) piiLamp = { text: '機敏資料(含個資)：無', cls: 'is-ok' };
         } else if (isKmRes) {
           const hp = String(S.form.hasPII || '').trim();
-          if (hp === '有個資' || hp === '是' || hp === '有') piiLamp = { text: '個資／機敏：有', cls: 'is-danger' };
-          else if (hp === '無個資' || hp === '否' || hp === '無') piiLamp = { text: '個資／機敏：無', cls: 'is-ok' };
-          else if (id === 'out_km_interview') piiLamp = { text: '個資／機敏：有(含內部資料)', cls: 'is-warn' };
-          else if (id === 'out_km2g') piiLamp = { text: '個資／機敏：無', cls: 'is-ok' };
+          if (_isPiiYes(hp)) piiLamp = { text: '機敏資料(含個資)：有', cls: 'is-danger' };
+          else if (_isPiiNo(hp)) piiLamp = { text: '機敏資料(含個資)：無', cls: 'is-ok' };
+          else if (id === 'out_km_interview') piiLamp = { text: '機敏資料(含個資)：有(含內部資料)', cls: 'is-warn' };
+          else if (id === 'out_km2g') piiLamp = { text: '機敏資料(含個資)：無', cls: 'is-ok' };
         } else {
           const hp = String(S.form.hasPII || '').trim();
-          if (hp === '有個資' || hp === '是' || hp === '有' || hp.startsWith('有，')) piiLamp = { text: '個資／機敏：有', cls: 'is-danger' };
-          else if (hp === '無個資' || hp === '否' || hp === '無' || hp.startsWith('無，')) piiLamp = { text: '個資／機敏：無', cls: 'is-ok' };
+          if (_isPiiYes(hp)) piiLamp = { text: '機敏資料(含個資)：有', cls: 'is-danger' };
+          else if (_isPiiNo(hp)) piiLamp = { text: '機敏資料(含個資)：無', cls: 'is-ok' };
         }
 
         const userScaleText = isOcrRes && S.ocr.isExpansion === '是' && S.ocr.hasNewFte === '否'
           ? '本次無新增評估人員'
-          : (totC.totalCount ? `${totC.totalCount} 位使用者` : '未載明人數');
+          : (S.form.allBankStaff ? '全行人員' : (totC.totalCount ? `${totC.totalCount} 位使用者` : '未載明人數'));
+        const uiChannelVal = isKmRes ? (S.form.kmInterface || '') : String(S.form.channel || '').trim();
         const qualNoteText = (S.form.benefit || '').trim()
           ? `${S.form.benefit.trim().slice(0, 44)}${S.form.benefit.trim().length > 44 ? '…' : ''}`
           : '';
@@ -591,7 +701,7 @@
                 <div class="v5-exec-kpi-sub">${esc(execCostSub)}</div>
               </div>
               <div class="v5-exec-kpi-item">
-                <div class="v5-exec-kpi-label">系統串接與個資風險</div>
+                <div class="v5-exec-kpi-label">系統串接與機敏資料風險</div>
                 <div class="v5-risk-pills">
                   <span class="v5-risk-pill ${sysLamp.cls}">${esc(sysLamp.text)}</span>
                   <span class="v5-risk-pill ${piiLamp.cls}">${esc(piiLamp.text)}</span>
@@ -608,13 +718,13 @@
                 ${(S.form.projectGoal || '').trim() ? `<div class="v5-sp-line v5-sp-goal"><strong>目標：</strong>${esc(S.form.projectGoal.trim())}</div>` : ''}
               </div>
               <div class="v5-sp-col">
-                <div class="v5-sp-col-label">${isOcrRes ? 'OCR 辨識範圍' : (S.history.includes('km_benefit') ? '知識檢索範圍' : '核心流程與 AI 介入')}</div>
+                <div class="v5-sp-col-label">${isOcrRes ? 'OCR 辨識範圍' : (S.history.includes('km_benefit') ? '知識檢索範圍' : (isExclMentorRes ? 'AI Mentor 4 階段與課程' : '核心流程與 AI 介入'))}</div>
                 ${scopePreviewHtml}
               </div>
               <div class="v5-sp-col is-kpi">
                 <div class="v5-sp-col-label">使用規模與補充</div>
                 <div class="v5-sp-line"><strong>規模：</strong>${esc(userScaleText)}</div>
-                ${isKmRes && S.form.kmInterface ? `<div class="v5-sp-line"><strong>介面：</strong>${esc(S.form.kmInterface)}</div>` : ''}
+                ${uiChannelVal ? `<div class="v5-sp-line"><strong>使用者操作介面：</strong>${esc(uiChannelVal)}</div>` : ''}
                 ${qualNoteText ? `<div class="v5-sp-line v5-sp-goal"><strong>質化：</strong>${esc(qualNoteText)}</div>` : `<div class="v5-sp-empty">${pendingList.length ? `簡報將標示 ${pendingList.length} 項待確認` : '可直接下載簡報與主管確認'}</div>`}
               </div>
             </div>
@@ -640,7 +750,7 @@
                 <tbody>${tr.map(t => `<tr><td>${esc(t.q)}</td><td>${nl2br(t.a)}</td></tr>`).join('')}</tbody>
               </table>
               ${node.kind === 'FULL_PROPOSAL' && d.w ? `<h4 class="result-record-subtitle">人事時地物彙整</h4>${wTableHtml()}` : ''}
-              ${otherRows.length ? `<h4 class="result-record-subtitle">系統、個資與預算</h4><dl class="kv">${otherRows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>` : ''}
+              ${otherRows.length ? `<h4 class="result-record-subtitle">系統、機敏資料與預算</h4><dl class="kv">${otherRows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>` : ''}
             </div>
           </details>
           ${flowDetails}
@@ -687,11 +797,34 @@
   }
 
   function wTableHtml() {
+    const isExclMentor = _isMentorExcl(S);
+    const isMentor = _hasMentor(S);
+    const m = S.mentor || {};
+    const courseText = isMentor
+      ? `主題：${m.courseTopic || '未填'}｜堂數：${m.courseCount || '—'} 堂｜教材：${_formatMentorMats(m) || '未填'}`
+      : '';
     return `<table class="trail"><tbody>${N.wwwww.sections.map(sec => {
       if (sec.key === 'who') {
-        const uText = S.users.map(u => `${u.unit ? `${esc(u.unit)}／` : ''}${esc(u.role)} (${esc(u.count)}人): ${esc(u.task)}`).join('<br>');
+        const uText = S.form.allBankStaff
+          ? '全行人員（全行各單位同仁皆適用，免逐一填寫角色明細）'
+          : S.users.map(u => {
+              const t = String(u.task || '').trim();
+              return `${u.unit ? `${esc(u.unit)}／` : ''}${esc(u.role)} (${esc(u.count)}人)${t ? `: ${esc(t)}` : ''}`;
+            }).join('<br>');
         return `<tr><td style="width:72px;font-weight:700;background:#f7f6f3;color:var(--ink)">${esc(sec.label)}｜${esc(sec.title)}</td>
           <td style="width:28%;background:#faf9f6">使用者與工作職掌</td><td>${uText || '(未載明)'}</td></tr>`;
+      }
+      if (sec.key === 'what' && isExclMentor) {
+        const mentorRows = [
+          ['① 訓練目的', m.stage1Goal || ''],
+          ['② 課程素材與準備', m.stage2Materials || ''],
+          ['③ AI 學員對話訓練', m.stage3Training || ''],
+          ['④ 訓練結果檢視與追蹤', m.stage4Review || ''],
+          ['期望上線課程資料', courseText]
+        ];
+        return mentorRows.map(([lbl, val], j) => `<tr>
+          ${j === 0 ? `<td rowspan="${mentorRows.length}" style="width:72px;font-weight:700;background:#f7f6f3;color:var(--ink)">${esc(sec.label)}｜AI Mentor 專屬架構</td>` : ''}
+          <td style="width:28%;background:#faf9f6">${esc(lbl)}</td><td>${nl2br(val)}</td></tr>`).join('');
       }
       if (sec.key === 'when') {
         return `<tr><td style="width:72px;font-weight:700;background:#f7f6f3;color:var(--ink)">${esc(sec.label)}｜${esc(sec.title)}</td>
@@ -699,17 +832,22 @@
       }
       if (sec.key === 'where') {
         return `<tr><td rowspan="2" style="width:72px;font-weight:700;background:#f7f6f3;color:var(--ink)">${esc(sec.label)}｜${esc(sec.title)}</td>
-          <td style="width:28%;background:#faf9f6">${esc(sec.fields[0].label)}</td><td>${nl2br(S.form.channel || '')}</td></tr>
+          <td style="width:28%;background:#faf9f6">使用者操作介面（選填）</td><td>${nl2br(S.form.channel || '')}</td></tr>
           <tr><td style="width:28%;background:#faf9f6">資料源清單</td><td>${esc(dataSourcesSummaryText() || '(未載明)')}</td></tr>`;
       }
-      return sec.fields.map((f, j) => {
+      const fieldRows = sec.fields.map((f, j) => {
         const val = (f.key === 'output' && !(S.form.output || '').trim())
           ? (S.form.aiPoint || '')
           : (S.form[f.key] || '');
+        const rSpan = (sec.key === 'what' && isMentor && !isExclMentor) ? sec.fields.length + 1 : sec.fields.length;
         return `<tr>
-        ${j === 0 ? `<td rowspan="${sec.fields.length}" style="width:72px;font-weight:700;background:#f7f6f3;color:var(--ink)">${esc(sec.label)}｜${esc(sec.title)}</td>` : ''}
+        ${j === 0 ? `<td rowspan="${rSpan}" style="width:72px;font-weight:700;background:#f7f6f3;color:var(--ink)">${esc(sec.label)}｜${esc(sec.title)}</td>` : ''}
         <td style="width:28%;background:#faf9f6">${esc(f.label)}</td><td>${nl2br(val)}</td></tr>`;
       }).join('');
+      if (sec.key === 'what' && isMentor && !isExclMentor) {
+        return fieldRows + `<tr><td style="width:28%;background:#faf9f6">期望上線課程資料</td><td>${esc(courseText)}</td></tr>`;
+      }
+      return fieldRows;
     }).join('')}</tbody></table>`;
   }
 

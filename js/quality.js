@@ -11,6 +11,71 @@
     'out_not_ocr', 'out_ocr_improve', 'out_unclear'
   ]);
 
+  function isSysNeeded(v) {
+    if (typeof CORE.isSysNeededValue === 'function') return CORE.isSysNeededValue(v);
+    const s = String(v || '').trim();
+    return s === '需要（新建或串接系統）' || s === '架設或串接現有系統' || s === '是' || s === '有' || (s.includes('串接') && !s.includes('不'));
+  }
+
+  function isPiiYes(v) {
+    if (typeof CORE.isPiiYesValue === 'function') return CORE.isPiiYesValue(v);
+    const s = String(v || '').trim();
+    return s === '有機敏資料(含個資)' || s === '有個資' || s === '是' || s === '有' || s.startsWith('有，');
+  }
+
+  function hasMentor(st) {
+    if (typeof CORE.hasMentorScenario === 'function') return CORE.hasMentorScenario(st);
+    const sc = st?.choices?.scenario;
+    return Array.isArray(sc) ? sc.includes('roleplay') : sc === 'roleplay';
+  }
+
+  function isMentorExcl(st) {
+    if (typeof CORE.isMentorExclusive === 'function') return CORE.isMentorExclusive(st);
+    const sc = st?.choices?.scenario;
+    return Array.isArray(sc) && sc.length === 1 && sc[0] === 'roleplay';
+  }
+
+  function getMentorStudentBenefit(st) {
+    if (typeof CORE.mentorStudentBenefit === 'function') return CORE.mentorStudentBenefit(st);
+    const m = st?.mentor || {};
+    const fields = [m.trainFreqYearly, m.trainPeoplePerPeriod, m.trainTimesPerPerson, m.trainAvgMinutes];
+    const hasAnyInput = fields.some(v => String(v ?? '').trim() !== '');
+    if (!hasAnyInput) return { hasAnyInput: false, isValid: false, isPartial: false, yearlyHours: 0, monthlyHours: 0, fte: 0 };
+    const A = Number(m.trainFreqYearly);
+    const B = Number(m.trainPeoplePerPeriod);
+    const C = Number(m.trainTimesPerPerson);
+    const D = Number(m.trainAvgMinutes);
+    const ok = Number.isFinite(A) && A >= 1 && A <= 10000
+      && Number.isFinite(B) && B >= 1 && B <= 100000
+      && Number.isFinite(C) && C >= 1 && C <= 10000
+      && Number.isFinite(D) && D >= 0.1 && D <= 1440;
+    if (!ok) return { hasAnyInput: true, isValid: false, isPartial: true, yearlyHours: 0, monthlyHours: 0, fte: 0 };
+    const base = Number(CORE.FLOW?.meta?.fteBase) || 1612.8;
+    const yearlyHours = (A * B * C * D) / 60;
+    return { hasAnyInput: true, isValid: true, isPartial: false, yearlyHours, monthlyHours: yearlyHours / 12, fte: yearlyHours / base };
+  }
+
+  function formatMentorMaterials(m) {
+    const types = Array.isArray(m?.materialTypes) ? m.materialTypes.filter(Boolean) : [];
+    const other = String(m?.materialOther || '').trim();
+    return types.map(t => (t === '其他' && other ? `其他(${other})` : t)).join('、');
+  }
+
+  function getMentorCourseMissing(st) {
+    const m = st?.mentor || {};
+    const miss = [];
+    if (String(m.courseTopic || '').trim().length < 2) miss.push('課程主題(至少 2 字)');
+    const cntStr = String(m.courseCount ?? '').trim();
+    const cntNum = Number(cntStr);
+    if (!/^[1-9]\d*$/.test(cntStr) || !Number.isSafeInteger(cntNum) || cntNum < 1 || cntNum > 1000) {
+      miss.push('預計建課堂數(1～1000 整數)');
+    }
+    const mats = Array.isArray(m.materialTypes) ? m.materialTypes.filter(Boolean) : [];
+    if (!mats.length) miss.push('現有教材形式');
+    else if (mats.includes('其他') && !String(m.materialOther || '').trim()) miss.push('現有教材「其他」說明');
+    return miss;
+  }
+
   function evaluateQuality(id, node) {
     const S = CORE.getState();
     const fm = S.form || {};
@@ -51,9 +116,21 @@
 
     // 3. 效益評估完整度
     const ben = CORE.getNormalizedBenefitSummary(isOcr);
+    const isMentor = !isOcr && !isKm && hasMentor(S);
+    const stuBen = isMentor ? getMentorStudentBenefit(S) : null;
+    const instTot = isMentor ? CORE.totalUserFte() : null;
+    const combinedMentorFte = isMentor ? ((instTot.validRows ? instTot.totalFte : 0) + (stuBen.isValid ? stuBen.fte : 0)) : 0;
     const benefitSel = isOcr ? '#v3-ocr-benefit, #ocrExpansionFteSection, .benefit-section' : (isKm ? '#v3-km-benefit .benefit-section, .benefit-section' : '#v3-sec-4, .benefit-section');
     if (ben.noNewFte) {
       items.push({ status: 'ok', title: '效益評估已確認(沿用前案)', detail: `本次為擴充案且無新增 FTE(${ben.benefitSub})。` });
+    } else if (isMentor && stuBen.isPartial) {
+      items.push({ status: 'bad', title: '學員訓練時數尚未填齊', detail: '面向二 (A)(B)(C)(D) 有部分欄位已填寫但尚未齊全或數值無效，請補齊後再送案。', target: workTarget, selector: '#mentorStudentBenefitCard' });
+    } else if (isMentor && (instTot.validRows > 0 || stuBen.isValid) && combinedMentorFte > 0) {
+      items.push({
+        status: 'ok',
+        title: '雙面向效益已試算',
+        detail: `面向一講師節省 ${CORE.fmtN(instTot.validRows ? instTot.totalFte : 0, 2)} FTE ＋ 面向二學員訓練提升 ${CORE.fmtN(stuBen.isValid ? stuBen.fte : 0, 2)} FTE ＝ 總計 ${CORE.fmtN(combinedMentorFte, 2)} FTE`
+      });
     } else if (ben.effectiveValidRows > 0 && ben.effectiveFte > 0) {
       items.push({ status: 'ok', title: '量化節省效益已試算', detail: ben.webSummaryText || `約 ${CORE.fmtN(ben.effectiveFte, 2)} FTE` });
     } else if ((fm.benefit || '').trim()) {
@@ -94,41 +171,87 @@
       items.push({
         status: kmCount > 0 ? 'ok' : 'bad',
         title: kmCount > 0 ? `已列出 ${kmCount} 項知識檢索文件` : '尚未填寫知識檢索文件清單',
-        detail: kmCount > 0 ? `使用介面：${fm.kmInterface || '未指定'}` : '請返回補齊要納入檢索的文件名稱與來源。',
+        detail: kmCount > 0 ? `使用者操作介面：${fm.kmInterface || '未指定'}` : '請返回補齊要納入檢索的文件名稱與來源。',
         target: kmCount > 0 ? null : 'km_benefit',
         selector: '#v3-km-docs'
       });
     } else {
-      const flatSteps = CORE.flattenWorkflowSteps
-        ? CORE.flattenWorkflowSteps(S.workflowSteps || [], S.workflowEntryBranch)
-        : (S.workflowSteps || []).map(step => ({ step }));
-      const asIsSteps = flatSteps.filter(({ step }) => step && step.stage !== 'tobe_only');
-      const aiSteps = flatSteps.filter(({ step }) => step && step.isAiAssisted && step.stage !== 'asis_only');
-      const hasPain = asIsSteps.some(({ step }) => String(step.pain || '').trim()) || Boolean(String(fm.pain || '').trim());
-      const hasManualReview = aiSteps.length === 0 || aiSteps.some(({ step }) => String(step.manualWork || '').trim());
-      const hasDeliverable = Boolean(String(fm.output || '').trim()) || aiSteps.some(({ step }) => String(step.aiHelp || '').trim().length >= 10);
-      const evalMissing = [];
-      if (!hasPain) evalMissing.push('現況痛點');
-      if (!hasDeliverable) evalMissing.push('預期交付物／具體 AI 處理說明');
-      if (!hasManualReview) evalMissing.push('人工覆核方式');
-      if (evalMissing.length) {
-        items.push({
-          status: 'warn',
-          title: '評估資訊建議補強',
-          detail: `流程尚未填寫：${evalMissing.join('、')}(建議補齊以利智金處評估)。`,
-          target: 'wwwww',
-          selector: '#v3-sec-2'
-        });
+      if (isMentorExcl(S)) {
+        const m = S.mentor || {};
+        const stageMissing = [];
+        if (String(m.stage1Goal || '').trim().length < 2) stageMissing.push('① 訓練目的');
+        if (String(m.stage2Materials || '').trim().length < 2) stageMissing.push('② 課程素材準備');
+        if (String(m.stage3Training || '').trim().length < 2) stageMissing.push('③ AI 學員對話訓練');
+        if (String(m.stage4Review || '').trim().length < 2) stageMissing.push('④ 訓練結果檢視與追蹤');
+        const courseMissing = getMentorCourseMissing(S);
+        const mentorAllMissing = [...stageMissing, ...courseMissing];
+        if (mentorAllMissing.length) {
+          items.push({
+            status: 'bad',
+            title: 'AI Mentor 4 階段與課程資料未完整',
+            detail: `尚待補齊：${mentorAllMissing.join('、')}。`,
+            target: 'wwwww',
+            selector: stageMissing.length ? '#mentorStageOverview' : '#mentorCourseSection'
+          });
+        } else {
+          items.push({
+            status: 'ok',
+            title: 'AI Mentor 4 階段與課程資料完整',
+            detail: `課程主題：${m.courseTopic}（預計 ${m.courseCount} 堂｜教材：${formatMentorMaterials(m)}）`
+          });
+        }
+      } else {
+        const flatSteps = CORE.flattenWorkflowSteps
+          ? CORE.flattenWorkflowSteps(S.workflowSteps || [], S.workflowEntryBranch)
+          : (S.workflowSteps || []).map(step => ({ step }));
+        const asIsSteps = flatSteps.filter(({ step }) => step && step.stage !== 'tobe_only');
+        const aiSteps = flatSteps.filter(({ step }) => step && step.isAiAssisted && step.stage !== 'asis_only');
+        const hasPain = asIsSteps.some(({ step }) => String(step.pain || '').trim()) || Boolean(String(fm.pain || '').trim());
+        const hasManualReview = aiSteps.length === 0 || aiSteps.some(({ step }) => String(step.manualWork || '').trim());
+        const hasDeliverable = Boolean(String(fm.output || '').trim()) || aiSteps.some(({ step }) => String(step.aiHelp || '').trim().length >= 10);
+        const evalMissing = [];
+        if (!hasPain) evalMissing.push('現況痛點');
+        if (!hasDeliverable) evalMissing.push('預期交付物／具體 AI 處理說明');
+        if (!hasManualReview) evalMissing.push('人工覆核方式');
+        if (evalMissing.length) {
+          items.push({
+            status: 'warn',
+            title: '評估資訊建議補強',
+            detail: `流程尚未填寫：${evalMissing.join('、')}(建議補齊以利智金處評估)。`,
+            target: 'wwwww',
+            selector: '#v3-sec-2'
+          });
+        }
+        if (isMentor) {
+          const courseMissing = getMentorCourseMissing(S);
+          const m = S.mentor || {};
+          if (courseMissing.length) {
+            items.push({
+              status: 'bad',
+              title: '期望上線課程資料尚未填齊',
+              detail: `尚待補齊：${courseMissing.join('、')}。`,
+              target: 'wwwww',
+              selector: '#mentorCourseSection'
+            });
+          } else {
+            items.push({
+              status: 'ok',
+              title: '期望上線課程資料完整',
+              detail: `課程主題：${m.courseTopic}（預計 ${m.courseCount} 堂｜教材：${formatMentorMaterials(m)}）`
+            });
+          }
+        }
       }
 
       const pending = [];
       if (!fm.hasSys || fm.hasSys.includes('不確定')) pending.push('系統串接');
-      if (!fm.hasPII || fm.hasPII.includes('不確定')) pending.push('個人資料');
+      if (!fm.hasPII || fm.hasPII.includes('不確定')) pending.push('機敏資料(含個資)');
       if (fm.hasBudget && fm.hasBudget.includes('不確定')) pending.push('專案預算');
+      const hasSysPendingDev = isSysNeeded(fm.hasSys) && (S.systems || []).some(r => r?.devType === '尚待確認');
       if (pending.length) {
         items.push({ status: 'warn', title: '部分資源條件待後續確認', detail: `待與窗口確認：${pending.join('、')}(仍可先下載申請表提案)。`, target: 'wwwww', selector: '#v3-sec-5' });
       } else {
-        items.push({ status: 'ok', title: '系統、個資與預算條件皆已明確', detail: `系統：${fm.hasSys}｜個資：${fm.hasPII}${fm.hasBudget ? `｜預算：${fm.hasBudget}` : ''}` });
+        items.push({ status: 'ok', title: '系統、機敏資料與預算條件皆已明確', detail: `系統：${fm.hasSys}${hasSysPendingDev ? '（含尚待確認）' : ''}｜機敏資料(含個資)：${fm.hasPII}${fm.hasBudget ? `｜預算：${fm.hasBudget}` : ''}` });
       }
     }
 
@@ -162,6 +285,8 @@
     const today = new Date().toLocaleDateString('zh-TW');
     const isOcr = node.kind === 'FAST_OCR';
     const isKm = node.kind === 'KM_EVALUATION' || id === 'out_km2g' || id === 'out_km_interview';
+    const isMentor = !isOcr && !isKm && hasMentor(S);
+    const fm = S.form || {};
 
     let detailSection = '';
     if (isOcr) {
@@ -181,23 +306,53 @@
       const docs = (S.kmDocuments || []).filter(x => (x.name || '').trim());
       detailSection = `
         <div class="exec-sheet-section">
-          <h2>知識檢索文件與使用介面</h2>
-          <p style="margin:0 0 6px">預計使用介面：${CORE.esc(S.form.kmInterface || '待確認')}</p>
+          <h2>知識檢索文件與使用者操作介面</h2>
+          <p style="margin:0 0 6px">使用者操作介面：${CORE.esc(fm.kmInterface || '待確認')}</p>
           ${docs.length ? `<table class="exec-sheet-table">
             <thead><tr><th>#</th><th>文件名稱</th><th>存放位置</th><th>約略份數</th></tr></thead>
             <tbody>${docs.map((doc, i) => `<tr><td>${i + 1}</td><td>${CORE.esc(doc.name)}</td><td>${CORE.esc(doc.location || '—')}</td><td>${CORE.esc(doc.count || '—')}</td></tr>`).join('')}</tbody>
           </table>` : ''}
         </div>`;
+    } else if (isMentorExcl(S)) {
+      const m = S.mentor || {};
+      const mats = formatMentorMaterials(m) || '未填';
+      detailSection = `
+        <div class="exec-sheet-section">
+          <h2>AI Mentor 4 階段專屬架構與期望上線課程資料</h2>
+          <p style="margin:0 0 6px"><b>課程主題：</b>${CORE.esc(m.courseTopic || '未填')}｜<b>預計建課堂數：</b>${CORE.esc(m.courseCount ? `${m.courseCount} 堂` : '未填')}｜<b>現有教材形式：</b>${CORE.esc(mats)}</p>
+          <table class="exec-sheet-table">
+            <thead><tr><th>階段</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>① 訓練目的</td><td>${CORE.esc(m.stage1Goal || '未填')}</td></tr>
+              <tr><td>② 課程素材與準備</td><td>${CORE.esc(m.stage2Materials || '未填')}</td></tr>
+              <tr><td>③ AI 學員對話訓練</td><td>${CORE.esc(m.stage3Training || '未填')}</td></tr>
+              <tr><td>④ 訓練結果檢視與追蹤</td><td>${CORE.esc(m.stage4Review || '未填')}</td></tr>
+            </tbody>
+          </table>
+        </div>`;
     } else if (Array.isArray(S.workflowSteps) && S.workflowSteps.some(s => (s.name || s.action || '').trim())) {
       const steps = S.workflowSteps.filter(s => (s.name || s.action || '').trim());
+      const m = S.mentor || {};
       detailSection = `
         <div class="exec-sheet-section">
           <h2>現行作業流程與 AI 協助重點</h2>
+          ${isMentor ? `<p style="margin:0 0 6px"><b>期望上線課程資料：</b>${CORE.esc(m.courseTopic || '未填')}（預計 ${CORE.esc(m.courseCount || '—')} 堂｜教材：${CORE.esc(formatMentorMaterials(m) || '未填')}）</p>` : ''}
           <table class="exec-sheet-table">
             <thead><tr><th>步驟</th><th>現行做法與痛點</th><th>AI 預計協助</th></tr></thead>
             <tbody>${steps.map((s, i) => `<tr><td>${i + 1}. ${CORE.esc(s.name || '未命名')}</td><td>${CORE.esc(s.action || '')}${s.pain ? `<br><b>痛點：</b>${CORE.esc(s.pain)}` : ''}</td><td>${CORE.esc(s.isAiAssisted ? (s.aiHelp || '由 AI 輔助') : '維持現況做法')}</td></tr>`).join('')}</tbody>
           </table>
         </div>`;
+    }
+
+    let benefitDisplay = sum.benefitText || '尚未估算';
+    if (isMentor) {
+      const stuBen = getMentorStudentBenefit(S);
+      const instTot = CORE.totalUserFte();
+      const instFte = instTot.validRows ? instTot.totalFte : 0;
+      const stuFte = stuBen.isValid ? stuBen.fte : 0;
+      if (instTot.validRows || stuBen.isValid) {
+        benefitDisplay = `合計 ${CORE.fmtN(instFte + stuFte, 2)} FTE（面向一講師節省 ${CORE.fmtN(instFte, 2)} FTE ＋ 面向二學員訓練提升 ${CORE.fmtN(stuFte, 2)} FTE）`;
+      }
     }
 
     return `
@@ -209,10 +364,10 @@
         <div class="exec-sheet-meta">產出日期：${CORE.esc(today)}<br>版本：${CORE.esc(CORE.FLOW.meta.version)}</div>
       </div>
       <div class="exec-sheet-grid">
-        <div class="exec-sheet-kv"><b>提案單位與窗口</b>${CORE.esc(sum.unit || '未填')}｜${CORE.esc(sum.contact || '未填')}</div>
+        <div class="exec-sheet-kv"><b>提案單位與窗口</b>${CORE.esc(sum.unit || '未填')}｜${CORE.esc(sum.contact || '未填')}${fm.allBankStaff ? '<br>使用對象：全行人員' : ''}</div>
         <div class="exec-sheet-kv"><b>AI 場景與判斷結論</b>${CORE.esc(sum.scenario || '一般 AI 需求')}｜${CORE.esc(node.title || '')}</div>
         <div class="exec-sheet-kv"><b>建議辦理方式</b>${CORE.esc(d.route || '由智金處評估')}(受理：${CORE.esc(node.unit || '智能金融處')})</div>
-        <div class="exec-sheet-kv"><b>預估量化／質化效益</b>${CORE.esc(sum.benefitText || '尚未估算')}${sum.annualSavingAmt > 0 ? `(約省 $${CORE.fmtN(sum.annualSavingAmt, 0)} 元／年)` : ''}</div>
+        <div class="exec-sheet-kv"><b>預估量化／質化效益</b>${CORE.esc(benefitDisplay)}${sum.annualSavingAmt > 0 ? `(約省 $${CORE.fmtN(sum.annualSavingAmt, 0)} 元／年)` : ''}</div>
       </div>
       ${detailSection}
       <div class="exec-sheet-section">

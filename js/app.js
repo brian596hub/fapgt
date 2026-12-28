@@ -408,6 +408,23 @@
     })) : [];
   }
 
+  function blankMentor() {
+    return {
+      stage1Goal: '',
+      stage2Materials: '',
+      stage3Training: '',
+      stage4Review: '',
+      courseTopic: '',
+      courseCount: '',
+      materialTypes: [],
+      materialOther: '',
+      trainFreqYearly: '',
+      trainPeoplePerPeriod: '',
+      trainTimesPerPerson: '',
+      trainAvgMinutes: ''
+    };
+  }
+
   const blankState = () => ({
     v: 12,
     history: [],
@@ -427,6 +444,7 @@
       useTesterName: '',
       useTesterExt: '',
       useTesterEmail: '',
+      allBankStaff: false,
       hasSys: '',
       sysDetail: '',
       hasPII: '',
@@ -472,7 +490,9 @@
     situations: [blankSituation()],
     workflowEntryBranch: null,
     workflowSteps: [blankWorkflowStep()],
+    mentor: blankMentor(),
     _activeScenarioKey: '',
+    createdAt: new Date().toISOString(),
     updatedAt: null
   });
 
@@ -567,6 +587,7 @@
     if (!obj || typeof obj !== 'object') return blankState();
     const res = Object.assign(blankState(), obj);
     res.form = Object.assign(blankState().form, obj.form || {});
+    res.form.allBankStaff = Boolean(res.form.allBankStaff);
     if (!Array.isArray(res.form.useUnits) || !res.form.useUnits.length) {
       if (res.form.useDivision || res.form.useDept || res.form.useTesterName) {
         res.form.useUnits = [{ division: res.form.useDivision || '', dept: res.form.useDept || '', testerName: res.form.useTesterName || '' }];
@@ -583,6 +604,9 @@
     normalizeResourceRows(res, obj);
     normalizeKmDocuments(res, obj);
     normalizeSituations(res, obj);
+    res.mentor = Object.assign(blankMentor(), (obj.mentor && typeof obj.mentor === 'object') ? obj.mentor : {});
+    res.mentor.materialTypes = Array.isArray(res.mentor.materialTypes) ? res.mentor.materialTypes.map(x => String(x || '')) : [];
+    if (!res.createdAt) res.createdAt = res.updatedAt || new Date().toISOString();
     res.scenarioDrafts = (obj.scenarioDrafts && typeof obj.scenarioDrafts === 'object') ? obj.scenarioDrafts : {};
     res._activeScenarioKey = obj._activeScenarioKey || formatScenarioKey(res.choices?.scenario);
     normalizeWorkflowSteps(res, obj);
@@ -607,11 +631,6 @@
         if (b.monthlyPerPerson && !b.frequencyCount) {
           row.frequencyCount = String(b.monthlyPerPerson);
           row.frequencyUnit = 'month';
-        }
-        if (row.frequencyUnit === 'week') {
-          const weeklyCount = Number(row.frequencyCount);
-          row.frequencyCount = weeklyCount > 0 ? String(weeklyCount * 52) : row.frequencyCount;
-          row.frequencyUnit = 'year';
         }
         if (b.monthlyVolume && !b.peopleCount && !row.frequencyCount && !b.legacyMonthlyVolume) {
           row.legacyMonthlyVolume = String(b.monthlyVolume);
@@ -886,7 +905,7 @@
           const bn = (bs.name || '').trim();
           if (bn) bParts.push(bn);
           if (bs.branch && Array.isArray(bs.branch.paths) && bs.branch.paths.length) {
-            bParts.push(formatBr(bs.branch, '依條件走一條'));
+            bParts.push(formatBr(bs.branch, '依條件分流'));
           }
         });
         const bNames = bParts.join(' → ');
@@ -904,7 +923,7 @@
         parts.push(name + tag);
       }
       if (branchOn && s.branch && Array.isArray(s.branch.paths) && s.branch.paths.length) {
-        parts.push(formatBr(s.branch, '依條件走一條'));
+        parts.push(formatBr(s.branch, '依條件分流'));
       }
     });
     return parts.join(' → ');
@@ -986,7 +1005,12 @@
     el.textContent = '本機自動暫存';
   }
   function saveNow() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
     if (demoMode) return true;
+    if (current() === 'wwwww' && typeof syncWorkflowToState === 'function') {
+      syncWorkflowToState();
+    }
     S.updatedAt = new Date().toISOString();
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(S));
@@ -1056,7 +1080,7 @@
   }
 
   function hasScenarioSpecificContent() {
-    const hasUsers = Array.isArray(S.users) && S.users.some(u => String(u.role || '').trim() || String(u.task || '').trim());
+    const hasUsers = Boolean(S.form?.allBankStaff) || (Array.isArray(S.users) && S.users.some(u => String(u.role || '').trim() || String(u.task || '').trim()));
     const hasWorkflow = Array.isArray(S.workflowSteps) && S.workflowSteps.some(s =>
       String(s.name || '').trim() || String(s.action || '').trim() || String(s.pain || '').trim() ||
       String(s.aiHelp || '').trim() || String(s.manualWork || '').trim()
@@ -1080,8 +1104,13 @@
       (S.kmDocuments && S.kmDocuments.some(k => String(k.name || '').trim())) ||
       (S.form.kmInterface && S.form.kmInterface.trim())
     );
+    const m = S.mentor || {};
+    const hasMentor = Boolean(
+      ['stage1Goal', 'stage2Materials', 'stage3Training', 'stage4Review', 'courseTopic', 'courseCount', 'materialOther', 'trainFreqYearly', 'trainPeoplePerPeriod', 'trainTimesPerPerson', 'trainAvgMinutes'].some(k => String(m[k] ?? '').trim() !== '')
+      || (Array.isArray(m.materialTypes) && m.materialTypes.length > 0)
+    );
     const hasAttachments = Array.isArray(S.attachments) && S.attachments.some(a => (a.images && a.images.length) || String(a.title || '').trim());
-    return hasUsers || hasWorkflow || hasBenefits || hasQualitativeBenefit || hasOutputOrChannel || hasOcr || hasKm || hasAttachments;
+    return hasUsers || hasWorkflow || hasBenefits || hasQualitativeBenefit || hasOutputOrChannel || hasOcr || hasKm || hasMentor || hasAttachments;
   }
 
   function getCurrentScenarioKey() {
@@ -1107,7 +1136,9 @@
       attachments: JSON.parse(JSON.stringify(S.attachments || [])),
       systems: JSON.parse(JSON.stringify(S.systems || [])),
       piiItems: JSON.parse(JSON.stringify(S.piiItems || [])),
+      mentor: JSON.parse(JSON.stringify(S.mentor || blankMentor())),
       form: {
+        allBankStaff: Boolean(S.form.allBankStaff),
         flow: S.form.flow,
         pain: S.form.pain,
         aiPoint: S.form.aiPoint,
@@ -1151,6 +1182,11 @@
       syncWorkflowToState(S);
     }
     if (draft.form) Object.assign(S.form, draft.form);
+    S.form.allBankStaff = Boolean(S.form.allBankStaff);
+    if (draft.mentor && typeof draft.mentor === 'object') {
+      S.mentor = Object.assign(blankMentor(), JSON.parse(JSON.stringify(draft.mentor)));
+      S.mentor.materialTypes = Array.isArray(S.mentor.materialTypes) ? S.mentor.materialTypes.map(x => String(x || '')) : [];
+    }
     if (draft.ocr && Object.keys(draft.ocr).length) {
       S.ocr = normalizeOcrState(JSON.parse(JSON.stringify(draft.ocr)), S.form, S.benefits);
     }
@@ -1198,6 +1234,7 @@
       dataSources: fresh.dataSources,
       workflowEntryBranch: null,
       workflowSteps: fresh.workflowSteps,
+      mentor: fresh.mentor,
       attachments: fresh.attachments,
       systems: fresh.systems,
       piiItems: fresh.piiItems,
@@ -1265,7 +1302,8 @@
 
   /* ================= 效益試算與核心檢核引擎（已抽離至 js/calc_validation.js） ================= */
   const {
-    benefitPeriods, overallPeriods, MAX_OCR_DOC_VOL, MAX_OCR_PAGES, MAX_FTE_UNIT_COST, MAX_API_COST, MAX_PRIOR_FTE, isStrictPositiveIntStr, isFiniteNonNeg, isFinitePositive, benefitCalc, benefitPptRowTexts, totalUserFte, ocrDocUnitCost, totalOcrCost, ocrCostCoverageText, totalExternalSystemCost, monthlyCasesState, totalMonthlyCases, ocrApiCostSummaryText, ocrDocSystemSummary, buildStructuredBenefitText, fteImpactText, fteStatusInfo, userRowsMissing, validateUserRows, validateBenefitRows, docPass, ocrDocCategory, ocrDocCompletionInfo, validateOcrDocs, validateProjectNameValue, getResourceMissingItems, getOcrVerifyIssues, validateOcrVerify, validateOcrExpansionFields, ocrEval, selectedKmSources, selectedKmSourceLabels, kmSourceLabel, kmDocumentsText, isValidExternalUrl, kmDocumentsValid, situationsSummaryText, workflowStepsEval, wEval, lampText, initStepFormGuidance
+    benefitPeriods, overallPeriods, MAX_OCR_DOC_VOL, MAX_OCR_PAGES, MAX_FTE_UNIT_COST, MAX_API_COST, MAX_PRIOR_FTE, isStrictPositiveIntStr, isFiniteNonNeg, isFinitePositive, benefitCalc, benefitPptRowTexts, totalUserFte, ocrDocUnitCost, totalOcrCost, ocrCostCoverageText, totalExternalSystemCost, monthlyCasesState, totalMonthlyCases, ocrApiCostSummaryText, ocrDocSystemSummary, buildStructuredBenefitText, fteImpactText, fteStatusInfo, userRowsMissing, validateUserRows, validateBenefitRows, docPass, ocrDocCategory, ocrDocCompletionInfo, validateOcrDocs, validateProjectNameValue, getResourceMissingItems, getOcrVerifyIssues, validateOcrVerify, validateOcrExpansionFields, ocrEval, selectedKmSources, selectedKmSourceLabels, kmSourceLabel, kmDocumentsText, isValidExternalUrl, kmDocumentsValid, situationsSummaryText, workflowStepsEval, wEval, lampText, initStepFormGuidance,
+    isSysNeededValue, isSysNoneValue, isPiiYesValue, isPiiNoValue, hasMentorScenario, isMentorExclusive, mentorStudentBenefit, mentorEval, computeDraftCompletionRatio, MENTOR_MATERIAL_OPTIONS
   } = window.FAPGT_MODS.createCalcValidation({
     F, N, $, $$, fmtN, getState: () => S, getIntroMode: () => introMode,
     flattenWorkflowSteps, current, dataSourcesStatus: () => dataSourcesStatus(), toast
@@ -1606,11 +1644,22 @@
       const validUsers = (S.users || []).filter(u => (u.role || '').trim());
       const validSteps = (S.workflowSteps || []).filter(s => (s.name || '').trim());
       const tot = totalUserFte();
+      const isMentorExcl = isMentorExclusive();
+      const isMentor = hasMentorScenario();
+      const mEval = isMentor ? mentorEval() : null;
+      const stu = isMentor ? mentorStudentBenefit() : null;
+      const stepsDone = validSteps.length > 0 && validSteps.every(s => s.stage === 'tobe_only'
+        ? Boolean((s.name || '').trim())
+        : Boolean((s.name || '').trim() && (s.stage === 'asis_only' || !s.isAiAssisted || (s.aiHelp || '').trim())));
+      const sec2Done = isMentorExcl
+        ? Boolean(mEval?.complete)
+        : (stepsDone && (!isMentor || (mEval?.courseMissing || []).length === 0));
+      const sec3Done = !(stu?.isPartial) && (tot.validRows > 0 || Boolean(stu?.isValid) || (S.form.benefit || '').trim().length >= 10);
       items = [
-        { target: 'v3-sec-1', num: '1', label: '誰做這件事', done: validUsers.length > 0 && validUsers.every(u => u.unit && u.role && u.count && u.task) },
-        { target: 'v3-sec-2', num: '2', label: '現況與 AI 協助', done: validSteps.length > 0 && validSteps.every(s => s.stage === 'tobe_only' ? Boolean((s.name || '').trim()) : Boolean((s.name || '').trim() && (s.stage === 'asis_only' || !s.isAiAssisted || (s.aiHelp || '').trim()))) },
-        { target: 'v3-sec-4', num: '3', label: '預期效益', done: tot.validRows > 0 || (S.form.benefit || '').trim().length >= 10 },
-        { target: 'v3-sec-5', num: '4', label: '系統、個資與預算', done: getResourceMissingItems().length === 0 }
+        { target: 'v3-sec-1', num: '1', label: '誰做這件事', done: Boolean(S.form?.allBankStaff) || (validUsers.length > 0 && validUsers.every(u => u.unit && u.role && u.count)) },
+        { target: isMentorExcl ? 'mentorStageOverview' : 'v3-sec-2', num: '2', label: isMentorExcl ? '4 階段與課程資料' : '現況與 AI 協助', done: sec2Done },
+        { target: 'v3-sec-4', num: '3', label: '預期效益', done: sec3Done },
+        { target: 'v3-sec-5', num: '4', label: '系統、機敏資料與預算', done: getResourceMissingItems().length === 0 }
       ];
     } else if (curId === 'ocr') {
       const o = S.ocr || {};
@@ -1656,7 +1705,7 @@
       ];
     } else if (curId === 'km_benefit') {
       const totKm = totalUserFte();
-      const usersOk = S.users.length > 0 && userRowsMissing().length === 0;
+      const usersOk = Boolean(S.form?.allBankStaff) || (S.users.length > 0 && userRowsMissing().length === 0);
       const focusKm = S.form.benefitFocus || 'both';
       const hasHalfFilledKm = focusKm !== 'quality' && (S.benefits || []).some(b => {
         const anyVal = ['task', 'peopleCount', 'frequencyCount', 'frequencyUnit', 'totalVolume', 'currentMinutes', 'futureMinutes', 'currentHours', 'futureHours', 'savingPct']
@@ -1720,14 +1769,27 @@
     }
     if (curId === 'wwwww') {
       const e = wEval();
+      const isMentorExcl = isMentorExclusive();
+      const isMentor = hasMentorScenario();
       e.secs.forEach(sec => {
         (sec.missing || []).forEach(m => {
-          const targetMap = { who: '#v3-sec-1', what: '#v3-sec-2', when: '#v3-sec-2', where: '#v3-sec-2', thing: '#v3-sec-2' };
-          missing.push({ label: m, selector: targetMap[sec.key] || '#v3-sec-2', flowSec: sec.key });
+          const isMentorCourseMsg = m.includes('課程') || m.includes('教材');
+          let sel = '#v3-sec-2';
+          if (sec.key === 'who') sel = '#v3-sec-1';
+          else if (sec.key === 'what' && isMentorExcl) {
+            sel = isMentorCourseMsg ? '#mentorCourseSection' : '#mentorStageOverview';
+          } else if (sec.key === 'what' && isMentor && isMentorCourseMsg) {
+            sel = '#mentorCourseSection';
+          }
+          const skipFlowJump = isMentorExcl || (sec.key === 'what' && isMentor && isMentorCourseMsg);
+          missing.push({ label: m, selector: sel, flowSec: skipFlowJump ? '' : sec.key });
         });
       });
       const tot = totalUserFte();
-      if (!(tot.validRows > 0 || (S.form.benefit || '').trim().length >= 10)) {
+      const stu = isMentor ? mentorStudentBenefit() : null;
+      if (stu?.isPartial) {
+        missing.push({ label: '學員訓練時數 (A)(B)(C)(D) 須填寫完整有效正數', selector: '#mentorStudentBenefitCard' });
+      } else if (!(tot.validRows > 0 || Boolean(stu?.isValid) || (S.form.benefit || '').trim().length >= 10)) {
         missing.push({ label: '預期效益', selector: '#v3-sec-4' });
       }
       getResourceMissingItems().forEach(item => missing.push(item));
@@ -1736,7 +1798,7 @@
     if (curId === 'km_benefit') {
       if (!kmDocumentsValid()) missing.push({ label: '檢索文件清單', selector: '#v3-km-docs' });
       const totKm = totalUserFte();
-      if (!(S.users.length > 0 && userRowsMissing().length === 0)) missing.push({ label: '使用角色與人數', selector: '#v3-km-benefit' });
+      if (!(Boolean(S.form?.allBankStaff) || (S.users.length > 0 && userRowsMissing().length === 0))) missing.push({ label: '使用角色與人數', selector: '#v3-km-benefit' });
       const focusKm = S.form.benefitFocus || 'both';
       const hasHalfFilledKm = focusKm !== 'quality' && (S.benefits || []).some(b => {
         const anyVal = ['task', 'peopleCount', 'frequencyCount', 'frequencyUnit', 'totalVolume', 'currentMinutes', 'futureMinutes', 'currentHours', 'futureHours', 'savingPct']
@@ -1853,8 +1915,8 @@
     ocr_verify: '主要填寫項目：辨識欄位清單與範例示意，及 5/30 份樣本規範確認',
     km1: '主要填寫項目：使用對象、文件類型與查詢入口',
     km_benefit: '主要填寫項目：檢索文件清單、使用角色人數與預期效益',
-    wwwww: '主要填寫項目：使用角色、現行作業流程與 AI 協助環節、預期效益，及系統／個資／預算評估',
-    meta_info: '主要填寫項目：系統串接、個人資料與專案預算評估',
+    wwwww: '主要填寫項目：使用角色、現行作業流程與 AI 協助環節、預期效益，及系統／機敏資料(含個資)／預算評估',
+    meta_info: '主要填寫項目：系統串接、機敏資料(含個資)與專案預算評估',
     start: '主要填寫項目：專案名稱、提案單位與聯絡窗口、使用單位'
   };
   function head(node, eyebrow) {
@@ -1887,7 +1949,7 @@
 
   /* ================= 首頁、分流、KM2.0 與共用表單畫面（已抽離至 js/view_forms.js） ================= */
   const {
-    viewIntro, viewKmEval, checkProjectNameDuplicate, renderProjectNameDupHtml, viewStart, viewForm, metaInfoInnerHtml, viewMetaInfo, systemSummaryText, piiSummaryText, validateResourceRows, validateFields, openMailtoDraft, downloadTextFile, copyTextToClipboard, postIntegrationWebhook, referralContactKey, buildNonAiReferralText, buildOutcomeReferralText, openFeedbackModal, viewChoice, viewScenarioChoice, viewMultiChoice, usersHtml, dataSourcesHtml, dataSourcesStatus, dataSourcesSummaryText, benefitHtml
+    viewIntro, viewKmEval, checkProjectNameDuplicate, renderProjectNameDupHtml, viewStart, viewForm, metaInfoInnerHtml, userInterfaceFoldHtml, viewMetaInfo, systemSummaryText, piiSummaryText, validateResourceRows, validateFields, openMailtoDraft, downloadTextFile, copyTextToClipboard, postIntegrationWebhook, referralContactKey, buildNonAiReferralText, buildOutcomeReferralText, openFeedbackModal, viewChoice, viewScenarioChoice, viewMultiChoice, usersHtml, dataSourcesHtml, dataSourcesStatus, dataSourcesSummaryText, benefitHtml
   } = window.FAPGT_MODS.createViewForms({
     F, N, $, $$, esc, fmtN, getState: () => S, getIntroMode: () => introMode,
     openDetailsSet, current, go, back,
@@ -1895,7 +1957,9 @@
     benefitPeriods, overallPeriods, MAX_FTE_UNIT_COST, isFinitePositive,
     benefitCalc, totalUserFte, totalExternalSystemCost, monthlyCasesState, totalMonthlyCases,
     fteStatusInfo, renderOcrApiCostBoxHtml: () => renderOcrApiCostBoxHtml(),
-    loadLastContact: () => loadLastContact()
+    loadLastContact: () => loadLastContact(),
+    isSysNeededValue, isSysNoneValue, isPiiYesValue, isPiiNoValue,
+    hasMentorScenario, isMentorExclusive, mentorStudentBenefit, mentorEval, MENTOR_MATERIAL_OPTIONS
   });
 
   /* ================= OCR Excel 批次匯入（按需載入 js/jszip.min.js + js/ocr_excel_import.js） ================= */
@@ -1931,7 +1995,7 @@
     renderOcrApiCostBoxHtml, expansionDocsComplete, expansionDocsText, ocrExpansionFteText, updateOcrGuidedStepDom, needsOcrVerifyStep, viewOcr, viewOcrVerify, updateOcrStatus
   } = window.FAPGT_MODS.createViewOcr({
     N, $, $$, esc, fmtN, getState: () => S, getWEntering: () => wEntering, openDetailsSet, current, renderSidebarOutline,
-    head, navBar, usersHtml, benefitHtml,
+    head, navBar, usersHtml, benefitHtml, userInterfaceFoldHtml, hasMentorScenario,
     MAX_OCR_DOC_VOL, isStrictPositiveIntStr, totalUserFte,
     ocrDocUnitCost, totalOcrCost, docPass, ocrDocCategory, ocrDocCompletionInfo, ocrEval
   });
@@ -1945,7 +2009,9 @@
     blankUser, blankWorkflowStep,
     isBranchEnabled, getBranchOwner, computeWorkflowPainMap, flattenWorkflowSteps, formatWorkflowSummaryText, syncWorkflowToState,
     save, render, head, navBar, metaInfoInnerHtml, usersHtml, dataSourcesHtml, benefitHtml, toast,
-    totalUserFte, userRowsMissing, selectedKmSources, kmSourceLabel, isValidExternalUrl, kmDocumentsValid, wEval, lampText
+    totalUserFte, userRowsMissing, selectedKmSources, kmSourceLabel, isValidExternalUrl, kmDocumentsValid, wEval, lampText,
+    hasMentorScenario, isMentorExclusive, mentorStudentBenefit, mentorEval, MENTOR_MATERIAL_OPTIONS,
+    isSysNeededValue, isPiiYesValue
   });
 
   /* ================= 結果頁與摘要畫面（已抽離至 js/view_outcome.js） ================= */
@@ -1957,7 +2023,9 @@
     totalUserFte, ocrDocUnitCost, totalOcrCost, ocrCostCoverageText,
     totalExternalSystemCost, ocrApiCostSummaryText, ocrDocSystemSummary,
     fteImpactText, docPass, ocrEval, selectedKmSourceLabels, kmDocumentsText,
-    situationsSummaryText, wEval, expansionDocsText, ocrExpansionFteText
+    situationsSummaryText, wEval, expansionDocsText, ocrExpansionFteText,
+    isSysNeededValue, isSysNoneValue, isPiiYesValue, isPiiNoValue,
+    hasMentorScenario, isMentorExclusive, mentorStudentBenefit, mentorEval, MENTOR_MATERIAL_OPTIONS, overallPeriods
   });
 
   /* ---------- 側欄（v2.1 改為單欄聚焦，不再顯示常駐右側欄） ---------- */
@@ -1966,9 +2034,115 @@
     if (side) side.innerHTML = '';
   }
 
+  function updatePanels() {
+    if (window.FAPGT_LIVE_PANEL && typeof window.FAPGT_LIVE_PANEL.updatePanels === 'function') {
+      window.FAPGT_LIVE_PANEL.updatePanels();
+    } else {
+      document.dispatchEvent(new CustomEvent('fapgt:refresh-panels'));
+    }
+  }
+
+  function updateMentorCalcBars(root) {
+    const scope = root || $('#view') || document;
+    const stu = mentorStudentBenefit(S);
+    const tot = totalUserFte(S);
+    const calcBar = $('#mentorStudentCalcBar', scope);
+    if (calcBar) {
+      if (stu.isValid) {
+        calcBar.innerHTML = `<span>✓ 學員訓練提升：年約 <b>${fmtN(stu.yearlyHours, 1)} 小時</b>（<b>${fmtN(stu.fte, 2)} FTE</b>，公式：A×B×C×D÷60÷${F.meta.fteBase}）</span>`;
+        calcBar.classList.remove('is-warn');
+        calcBar.classList.add('is-ok');
+      } else if (stu.isPartial) {
+        calcBar.innerHTML = '<span style="color:#b45309">⚠ 請完整填寫 (A)(B)(C)(D) 四項正數以試算學員訓練 FTE</span>';
+        calcBar.classList.remove('is-ok');
+        calcBar.classList.add('is-warn');
+      } else {
+        calcBar.innerHTML = '<span>填寫 (A)(B)(C)(D) 四項參數後自動換算學員訓練提升 FTE</span>';
+        calcBar.classList.remove('is-ok', 'is-warn');
+      }
+    }
+    const combinedBar = $('#mentorCombinedTotalBar', scope);
+    if (combinedBar) {
+      const instFte = tot.validRows ? tot.totalFte : 0;
+      const instYearly = tot.validRows ? tot.totalYearly : 0;
+      const stuFte = stu.isValid ? stu.fte : 0;
+      const stuYearly = stu.isValid ? stu.yearlyHours : 0;
+      const sumFte = instFte + stuFte;
+      const sumYearly = instYearly + stuYearly;
+      combinedBar.innerHTML = `<span>雙面向合計總效益：面向一講師 <strong>${fmtN(instFte, 2)} FTE</strong> ＋ 面向二學員 <strong>${fmtN(stuFte, 2)} FTE</strong> ＝ <strong>${fmtN(sumFte, 2)} FTE</strong>（年合計約 ${fmtN(sumYearly, 1)} 小時）</span>`;
+    }
+  }
+
   /* ================= 事件綁定 ================= */
   function bind(id, node) {
     const view = $('#view');
+
+    if (!view._v5MentorAndStaffBound) {
+      view._v5MentorAndStaffBound = true;
+      view.addEventListener('change', (e) => {
+        const staffChk = e.target.closest('[data-act="toggle-all-bank-staff"]');
+        if (staffChk) {
+          S.form.allBankStaff = Boolean(staffChk.checked);
+          save();
+          render();
+          return;
+        }
+        const mMat = e.target.closest('[data-mentor-mat]');
+        if (mMat) {
+          S.mentor = Object.assign(blankMentor(), S.mentor || {});
+          const opt = mMat.dataset.mentorMat;
+          const set = new Set(Array.isArray(S.mentor.materialTypes) ? S.mentor.materialTypes : []);
+          if (mMat.checked) set.add(opt);
+          else set.delete(opt);
+          S.mentor.materialTypes = Array.from(set);
+          const matChip = mMat.closest('.mentor-mat-chip, .v5-seg-opt, .multi-opt, label');
+          if (matChip) {
+            matChip.classList.toggle('is-checked', mMat.checked);
+            matChip.classList.toggle('is-active', mMat.checked);
+          }
+          if (opt === '其他') {
+            const otherInp = $('[data-mentor-field="materialOther"]', view);
+            const otherWrap = $('#mentorMaterialOtherWrap', view)
+              || $('[data-mentor-other-wrap]', view)
+              || otherInp?.closest('.field, .u-field, .mentor-other-wrap');
+            if (otherWrap) otherWrap.hidden = !mMat.checked;
+            if (otherInp) {
+              if (!otherWrap) otherInp.hidden = !mMat.checked;
+              if (mMat.checked) otherInp.focus?.();
+            }
+          }
+          save();
+          updatePanels();
+          if (current() === 'wwwww') updateW();
+        }
+      });
+      view.addEventListener('input', (e) => {
+        const mField = e.target.closest('[data-mentor-field]');
+        if (mField) {
+          S.mentor = Object.assign(blankMentor(), S.mentor || {});
+          const key = mField.dataset.mentorField;
+          S.mentor[key] = mField.value;
+          mField.classList.remove('invalid');
+          mField.removeAttribute('aria-invalid');
+          save();
+          updatePanels();
+          if (current() === 'wwwww') updateW();
+          return;
+        }
+        const mBen = e.target.closest('[data-mentor-benefit]');
+        if (mBen) {
+          S.mentor = Object.assign(blankMentor(), S.mentor || {});
+          const key = mBen.dataset.mentorBenefit;
+          S.mentor[key] = mBen.value;
+          mBen.classList.remove('invalid');
+          mBen.removeAttribute('aria-invalid');
+          save();
+          updateMentorCalcBars(view);
+          updatePanels();
+          if (current() === 'wwwww') updateW();
+        }
+      });
+    }
 
     // 保留 <details> 展開狀態，避免點選選項重繪時突然收合
     $$('details[data-keep-open]', view).forEach(det => {
@@ -1986,7 +2160,7 @@
       if (link) {
         e.preventDefault();
         const secKey = link.dataset.scrollSec;
-        if (current() === 'wwwww' && (S._wLayoutMode || 'flow') === 'flow' && ['who', 'what', 'when', 'where', 'thing'].includes(secKey)) {
+        if (current() === 'wwwww' && !isMentorExclusive() && (S._wLayoutMode || 'flow') === 'flow' && ['who', 'what', 'when', 'where', 'thing'].includes(secKey)) {
           if (typeof window._fapgtJumpFlowMissing === 'function') {
             window._fapgtJumpFlowMissing(secKey);
             return;
@@ -1994,7 +2168,7 @@
         }
         let targetEl = null;
         if (secKey === 'who') targetEl = $('#v3-sec-1') || document.querySelector('[data-workflow-stage="1"]');
-        else if (secKey === 'what' || secKey === 'when') targetEl = document.querySelector('.workflow-step-list') || $('#v3-sec-2');
+        else if (secKey === 'what' || secKey === 'when') targetEl = (isMentorExclusive() ? ($('#mentorStageOverview') || $('#mentorCourseSection')) : document.querySelector('.workflow-step-list')) || $('#v3-sec-2');
         else if (secKey === 'where') targetEl = document.querySelector('[data-field="dataSources"]') || $('#v3-sec-2');
         else if (secKey === 'thing') targetEl = document.querySelector('[data-k="output"]') || $('#v3-sec-2');
 
@@ -2027,8 +2201,8 @@
           const secName = el.dataset.k === 'hasSys' ? 'system' : (el.dataset.k === 'hasPII' ? 'pii' : 'budget');
           const section = $(`[data-resource-section="${secName}"]`, view);
           if (section) section.hidden = el.dataset.k === 'hasSys'
-            ? el.value !== '架設或串接現有系統'
-            : (el.dataset.k === 'hasPII' ? el.value !== '有個資' : el.value !== '有預算');
+            ? !isSysNeededValue(el.value)
+            : (el.dataset.k === 'hasPII' ? !isPiiYesValue(el.value) : el.value !== '有預算');
           if (id === 'wwwww') updateW();
         }
       });
@@ -2050,6 +2224,23 @@
             const costWrap = $(`[data-sys-cost-wrap="${idx}"]`, view);
             if (costWrap) costWrap.hidden = el.value !== '外部廠商開發';
             if (el.value !== '外部廠商開發') row.devCost = '';
+            const vendorInp = $(`[data-resource="system"][data-index="${idx}"][data-key="vendor"]`, view);
+            if (vendorInp) {
+              if (el.value === '尚待確認') vendorInp.classList.remove('invalid');
+              const vendorReqEl = $(`[data-sys-vendor-req="${idx}"]`, view);
+              if (vendorReqEl) {
+                vendorReqEl.innerHTML = el.value === '尚待確認'
+                  ? ' <span class="badge-opt">選填</span>'
+                  : '<span class="req">*</span>';
+              } else {
+                const vendorLbl = vendorInp.closest('.benefit-field')?.querySelector('label');
+                if (vendorLbl) {
+                  vendorLbl.innerHTML = el.value === '尚待確認'
+                    ? '廠商名稱或 IT 窗口 <span class="badge-opt">選填</span>'
+                    : '廠商名稱或 IT 窗口<span class="req">*</span>';
+                }
+              }
+            }
           }
           save();
           if (el.dataset.resource === 'system' && (el.dataset.key === 'devType' || el.dataset.key === 'devCost')) {
@@ -2344,7 +2535,7 @@
           el.removeAttribute('aria-invalid');
           const roleCard = el.closest('.u-role-card');
           if (roleCard) {
-            const roleDone = Boolean(String(u.unit || '').trim() && String(u.role || '').trim() && Number(u.count) > 0 && String(u.task || '').trim());
+            const roleDone = Boolean(String(u.unit || '').trim() && String(u.role || '').trim() && Number(u.count) > 0);
             roleCard.classList.toggle('is-done', roleDone);
             const rNumEl = roleCard.querySelector('.ocr-gs-num');
             if (rNumEl) {
@@ -2445,6 +2636,10 @@
   }
 
   function updateFteSummaryCard(root) {
+    if (hasMentorScenario(S)) {
+      updateMentorCalcBars($('#view') || root);
+      if (current() === 'wwwww') updateW();
+    }
     const card = $('.fte-summary-card', root);
     if (!card) return;
     const tot = totalUserFte();
@@ -2610,7 +2805,7 @@
           <div class="flow-insert-menu-sep"></div>
           <button type="button" class="flow-insert-menu-item" data-pop-act="branch-decision">
             <span class="fim-ico">◇</span>
-            <span>${isSubBranch ? '加入子分支(依條件走一條)' : '加入分支(依條件走一條)'}</span>
+            <span>${isSubBranch ? '加入子分支(依條件分流)' : '加入分支(依條件分流)'}</span>
           </button>
           <button type="button" class="flow-insert-menu-item" data-pop-act="branch-parallel">
             <span class="fim-ico">∥</span>
@@ -2785,6 +2980,20 @@
         return;
       }
       if (secKey === 'what' || secKey === 'when' || secKey === 'v3-sec-2' || secKey === 'thing') {
+        if (isMentorExclusive()) {
+          const mTarget = $('#mentorStageOverview') || $('#mentorCourseSection') || $('#v3-sec-2');
+          if (mTarget) {
+            ensureWorkflowStageExpanded(mTarget);
+            mTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const inp = mTarget.querySelector('input:not([type=hidden]):not([disabled]), textarea:not([disabled])');
+            if (inp) {
+              try { inp.focus({ preventScroll: true }); } catch { inp.focus(); }
+              inp.classList.add('flash-attention');
+              setTimeout(() => inp.classList.remove('flash-attention'), 1500);
+            }
+          }
+          return;
+        }
         const flat = collectFlatEditableSteps();
         const codeMatch = String(msgText || '').match(/步驟\s*([0-9A-Za-z.\-]+)/);
         const byCode = codeMatch ? flat.find(item => item.displayCode === codeMatch[1]) : null;
@@ -3433,7 +3642,10 @@
               }
             }
             if (num === '1') $('#flowRoleSummaryWrap', root)?.classList.toggle('is-panel-collapsed', collapsed);
-            if (num === '2') $('#flowRightInspectorWrap', root)?.classList.toggle('is-panel-collapsed', collapsed);
+            if (num === '2') {
+              $('#flowRightInspectorWrap', root)?.classList.toggle('is-panel-collapsed', collapsed);
+              document.getElementById('mentorLivePanel')?.classList.toggle('is-panel-collapsed', Boolean(S._wCollapsed[2]));
+            }
             const diagWrap = $('#flowDiagramPreviewWrap', root);
             if (diagWrap && diagWrap.dataset.workflowStage !== '2') {
               diagWrap.classList.toggle('is-panel-collapsed', !!(S._wCollapsed[1] && S._wCollapsed[2]));
@@ -5014,7 +5226,9 @@
       go('start');
     } else if (node.type === 'wwwww') {
       const e = wEval();
+      const gate = $('#wGate');
       if (e.complete) {
+        if (gate) { gate.hidden = true; gate.innerHTML = ''; }
         if (!validateUserRows()) return;
         if (!validateBenefitRows()) return;
         const metaReqFields = (N.meta_info?.fields || []).filter(f => f.required);
@@ -5027,7 +5241,6 @@
         .reduce((count, sec) => count + sec.missing.length, 0);
       const missingList = e.secs.filter(sec => sec.status !== 'ok')
         .flatMap(sec => (sec.missing || []).map(m => `<li><a href="#" class="gate-missing-link" data-scroll-sec="${sec.key}">${esc(m)}</a></li>`)).join('');
-      const gate = $('#wGate');
       gate.innerHTML = `<details class="notice warn nav-gate-details" open><summary class="nav-gate-summary">⚠ 上方還有 ${missingCount} 個資訊尚未填寫完整(點擊項目快速補齊)</summary><ul class="nav-gate-list">${missingList}</ul></details>`;
       gate.hidden = false;
     }
@@ -5035,7 +5248,8 @@
 
   function fteFillUsers() {
     const tot = totalUserFte();
-    if (!tot.validRows) return toast('請先在效益評估中填寫至少一項完整的時間估算');
+    const stu = hasMentorScenario(S) ? mentorStudentBenefit(S) : null;
+    if (!tot.validRows && !stu?.isValid) return toast('請先在效益評估中填寫至少一項完整的時間估算');
     const text = buildStructuredBenefitText();
 
     S.form.benefit = text;
@@ -5062,7 +5276,9 @@
     ocrDocUnitCost, totalOcrCost, ocrCostCoverageText,
     totalExternalSystemCost, totalMonthlyCases, ocrApiCostSummaryText,
     fteImpactText, docPass, kmSourceLabel, kmDocumentsValid,
-    systemSummaryText, piiSummaryText, ocrExpansionFteText, toast
+    systemSummaryText, piiSummaryText, ocrExpansionFteText, toast,
+    isSysNeededValue, isSysNoneValue, isPiiYesValue, isPiiNoValue,
+    hasMentorScenario, isMentorExclusive, mentorStudentBenefit, mentorEval, MENTOR_MATERIAL_OPTIONS
   });
 
   /* ================= 匯出摘要與草稿打包共用函式 ================= */
@@ -5073,12 +5289,18 @@
     const isOcr = Boolean((node && node.kind === 'FAST_OCR') || S.history.includes('ocr'));
     const ben = getNormalizedBenefitSummary(isOcr);
     const tot = totalUserFte();
+    const isMentor = hasMentorScenario(S);
+    const stu = isMentor ? mentorStudentBenefit(S) : null;
     const ocrCost = isOcr ? totalOcrCost() : null;
     const fm = S.form || {};
     const unit = [fm.division, fm.dept, fm.section].filter(Boolean).join(' / ');
     const contact = [fm.name, fm.ext].filter(Boolean).join(' ');
-    const yearlyHours = ben.noNewFte ? 0 : (tot.validRows ? Math.round(tot.totalYearly * 10) / 10 : 0);
-    const fte = ben.noNewFte ? 0 : (tot.validRows ? Math.round(tot.totalFte * 100) / 100 : 0);
+    const instructorYearly = tot.validRows ? tot.totalYearly : 0;
+    const instructorFte = tot.validRows ? tot.totalFte : 0;
+    const studentYearly = (isMentor && stu?.isValid) ? stu.yearlyHours : 0;
+    const studentFte = (isMentor && stu?.isValid) ? stu.fte : 0;
+    const yearlyHours = ben.noNewFte ? 0 : Math.round((instructorYearly + studentYearly) * 10) / 10;
+    const fte = ben.noNewFte ? 0 : Math.round((instructorFte + studentFte) * 100) / 100;
     const unitCostRaw = isOcr ? (S.ocr?.ocrAnnualFteCost ?? fm.annualFteCost) : fm.annualFteCost;
     const unitCost = isFinitePositive(unitCostRaw, MAX_FTE_UNIT_COST) ? Number(unitCostRaw) : 0;
     const annualSavingAmt = (!ben.noNewFte && unitCost > 0 && fte > 0) ? Math.round(fte * unitCost) : 0;
@@ -5298,6 +5520,9 @@
   }
 
   function initChrome() {
+    window.addEventListener('beforeunload', () => {
+      if (!demoMode && saveTimer) saveNow();
+    });
     let printClosedDetails = [];
     window.addEventListener('beforeprint', () => {
       printClosedDetails = $$('.result-page details.result-record:not([open])');
@@ -5358,7 +5583,7 @@
       e.preventDefault();
       const flowSec = jumpBtn.dataset.flowSec;
       const sel = jumpBtn.dataset.selector;
-      if (current() === 'wwwww' && (S._wLayoutMode || 'flow') === 'flow' && flowSec && ['who', 'what', 'when', 'where', 'thing'].includes(flowSec)) {
+      if (current() === 'wwwww' && !isMentorExclusive() && (S._wLayoutMode || 'flow') === 'flow' && flowSec && ['who', 'what', 'when', 'where', 'thing'].includes(flowSec)) {
         if (typeof window._fapgtJumpFlowMissing === 'function') {
           window._fapgtJumpFlowMissing(flowSec);
           return;
@@ -5537,6 +5762,7 @@
             await putImage(img.id, blob);
           }
           next.form = Object.assign(blankState().form, data.form || {});
+          next.form.allBankStaff = Boolean(next.form.allBankStaff);
           if (!Array.isArray(next.form.useUnits) || !next.form.useUnits.length) {
             if (next.form.useDivision || next.form.useDept || next.form.useTesterName) {
               next.form.useUnits = [{ division: next.form.useDivision || '', dept: next.form.useDept || '', testerName: next.form.useTesterName || '' }];
@@ -5554,6 +5780,9 @@
           normalizeSituations(next, data);
           normalizeWorkflowSteps(next, data);
           syncWorkflowToState(next);
+          next.mentor = Object.assign(blankMentor(), (data.mentor && typeof data.mentor === 'object') ? data.mentor : {});
+          next.mentor.materialTypes = Array.isArray(next.mentor.materialTypes) ? next.mentor.materialTypes.map(x => String(x || '')) : [];
+          if (!next.createdAt) next.createdAt = next.updatedAt || new Date().toISOString();
           next.scenarioDrafts = (data.scenarioDrafts && typeof data.scenarioDrafts === 'object') ? data.scenarioDrafts : {};
           next._activeScenarioKey = data._activeScenarioKey || formatScenarioKey(next.choices?.scenario);
           next.history = next.history.filter(h => N[h]);
@@ -5788,6 +6017,19 @@
     kmSourceLabel,
     kmDocumentsValid,
     wEval,
+    userRowsMissing,
+    computeDraftCompletionRatio,
+    hasMentorScenario,
+    isMentorExclusive,
+    mentorStudentBenefit,
+    mentorEval,
+    MENTOR_MATERIAL_OPTIONS,
+    isSysNeededValue,
+    isSysNoneValue,
+    isPiiYesValue,
+    isPiiNoValue,
+    benefitPeriods,
+    overallPeriods,
     validateProjectNameValue,
     getOcrVerifyIssues,
     flattenWorkflowSteps,
@@ -5862,7 +6104,10 @@
       S = blankState();
       Object.assign(S, data);
       S.form = Object.assign(blankState().form, data.form || {});
+      S.form.allBankStaff = Boolean(S.form.allBankStaff);
       S.ocr = Object.assign(blankState().ocr, data.ocr || {});
+      S.mentor = Object.assign(blankMentor(), (data.mentor && typeof data.mentor === 'object') ? data.mentor : {});
+      S.mentor.materialTypes = Array.isArray(S.mentor.materialTypes) ? S.mentor.materialTypes.map(x => String(x || '')) : [];
       if (S.workflowSteps?.length || S.workflowEntryBranch) syncWorkflowToState();
       if (goToResult) {
         S.history = [...data.history, preset.resultNode];

@@ -81,33 +81,45 @@
       const b = raw.benefits[0] || {};
       const taskLabel = (b.task || '').trim();
       const mode = b.calcMode || 'per_person';
+      const totalPeriodMap = {
+        day: { txt: '日', yearly: 252 },
+        week: { txt: '週', yearly: 52 },
+        month: { txt: '月', yearly: 12 },
+        quarter: { txt: '季', yearly: 4 },
+        year: { txt: '年', yearly: 1 }
+      };
+      const perPersonUnitMap = {
+        day: { txt: '每日', yearly: 252, monthlyMult: 21 },
+        week: { txt: '每週', yearly: 52, monthlyMult: 52 / 12 },
+        month: { txt: '每月', yearly: 12, monthlyMult: 1 },
+        quarter: { txt: '每季', yearly: 4, monthlyMult: 1 / 3 },
+        year: { txt: '每年', yearly: 1, monthlyMult: 1 / 12 }
+      };
       if (mode === 'total' && Number(b.totalVolume) > 0 && Number(b.currentMinutes) > 0) {
-        const periodTxt = b.totalPeriod === 'year' ? '年' : (b.totalPeriod === 'day' ? '日' : '月');
-        const periodMult = b.totalPeriod === 'year' ? 1 : (b.totalPeriod === 'day' ? 252 : 12);
+        const pInfo = totalPeriodMap[b.totalPeriod || 'month'] || totalPeriodMap.month;
         const savedMin = Math.max(0, Number(b.currentMinutes) - (Number(b.futureMinutes) || 0));
-        const annualHrs = (Number(b.totalVolume) * savedMin / 60) * periodMult;
+        const annualHrs = (Number(b.totalVolume) * savedMin / 60) * pInfo.yearly;
         const fteTxt = fmtFte(annualHrs);
-        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${periodTxt}約 ${Number(b.totalVolume).toLocaleString('en-US')} 件，單件耗時由 ${Number(b.currentMinutes)} 分鐘縮短至 ${Number(b.futureMinutes) || 0} 分鐘(單件節省 ${savedMin} 分鐘${fteTxt ? `，${fteTxt}` : ''})。`;
+        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${pInfo.txt}約 ${Number(b.totalVolume).toLocaleString('en-US')} 件，單件耗時由 ${Number(b.currentMinutes)} 分鐘縮短至 ${Number(b.futureMinutes) || 0} 分鐘(單件節省 ${savedMin} 分鐘${fteTxt ? `，${fteTxt}` : ''})。`;
       } else if (mode === 'per_person' && Number(b.peopleCount) > 0 && Number(b.currentMinutes) > 0) {
-        const unitTxt = b.frequencyUnit === 'day' ? '每日' : (b.frequencyUnit === 'year' ? '每年' : '每月');
-        const freqMult = b.frequencyUnit === 'day' ? 21 : (b.frequencyUnit === 'year' ? (1 / 12) : 1);
-        const monthlyCnt = Math.round(Number(b.peopleCount) * (Number(b.frequencyCount) || 1) * freqMult);
+        const uInfo = perPersonUnitMap[b.frequencyUnit || 'month'] || perPersonUnitMap.month;
+        const ppl = Number(b.peopleCount);
+        const freqCnt = Number(b.frequencyCount) || 1;
+        const monthlyCnt = Math.round(ppl * freqCnt * uInfo.monthlyMult);
         const savedMin = Math.max(0, Number(b.currentMinutes) - (Number(b.futureMinutes) || 0));
-        const annualHrs = (monthlyCnt * savedMin / 60) * 12;
+        const annualHrs = (ppl * freqCnt * uInfo.yearly * savedMin) / 60;
         const fteTxt = fmtFte(annualHrs);
-        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}${Number(b.peopleCount)} 人、每人${unitTxt} ${Number(b.frequencyCount) || 1} 次(每月約 ${monthlyCnt.toLocaleString('en-US')} 次)，單次耗時由 ${Number(b.currentMinutes)} 分鐘縮短至 ${Number(b.futureMinutes) || 0} 分鐘${fteTxt ? `(${fteTxt})` : ''}。`;
+        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}${ppl} 人、每人${uInfo.txt} ${freqCnt} 次(每月約 ${monthlyCnt.toLocaleString('en-US')} 次)，單次耗時由 ${Number(b.currentMinutes)} 分鐘縮短至 ${Number(b.futureMinutes) || 0} 分鐘${fteTxt ? `(${fteTxt})` : ''}。`;
       } else if (mode === 'overall' && Number(b.currentHours) > 0) {
-        const periodTxt = b.overallPeriod === 'year' ? '年' : '月';
-        const periodMult = b.overallPeriod === 'year' ? 1 : 12;
+        const pInfo = totalPeriodMap[b.overallPeriod || 'month'] || totalPeriodMap.month;
         const savedHrs = Math.max(0, Number(b.currentHours) - (Number(b.futureHours) || 0));
-        const fteTxt = fmtFte(savedHrs * periodMult);
-        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${periodTxt}整體工時由 ${Number(b.currentHours)} 小時縮短至 ${Number(b.futureHours) || 0} 小時${fteTxt ? `(${fteTxt})` : ''}。`;
+        const fteTxt = fmtFte(savedHrs * pInfo.yearly);
+        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${pInfo.txt}整體工時由 ${Number(b.currentHours)} 小時縮短至 ${Number(b.futureHours) || 0} 小時${fteTxt ? `(${fteTxt})` : ''}。`;
       } else if (mode === 'overall_pct' && Number(b.currentHours) > 0 && Number(b.savingPct) > 0) {
-        const periodTxt = b.overallPeriod === 'year' ? '年' : '月';
-        const periodMult = b.overallPeriod === 'year' ? 1 : 12;
+        const pInfo = totalPeriodMap[b.overallPeriod || 'month'] || totalPeriodMap.month;
         const savedHrs = Number(b.currentHours) * (Number(b.savingPct) / 100);
-        const fteTxt = fmtFte(savedHrs * periodMult);
-        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${periodTxt}現行 ${Number(b.currentHours)} 小時，預估可節省約 ${Number(b.savingPct)}%${fteTxt ? `(${fteTxt})` : ''}。`;
+        const fteTxt = fmtFte(savedHrs * pInfo.yearly);
+        benefitNote = `${taskLabel ? `${taskLabel}：` : ''}每${pInfo.txt}現行 ${Number(b.currentHours)} 小時，預估可節省約 ${Number(b.savingPct)}%${fteTxt ? `(${fteTxt})` : ''}。`;
       }
     } else if (users.length) {
       const first = users[0];

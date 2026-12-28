@@ -13,6 +13,22 @@
       benefitCalc, totalUserFte, totalExternalSystemCost, monthlyCasesState, totalMonthlyCases,
       fteStatusInfo, renderOcrApiCostBoxHtml
     } = ctx;
+    const isSysNeeded = ctx.isSysNeededValue || (v => {
+      const s = String(v || '').trim();
+      return s === '需要（新建或串接系統）' || s === '架設或串接現有系統' || s === '是' || s === '有' || (s.includes('串接') && !s.includes('不'));
+    });
+    const isSysNone = ctx.isSysNoneValue || (v => {
+      const s = String(v || '').trim();
+      return s === '不需要' || s === '無' || s === '否' || s === '不需串接系統（獨立使用）';
+    });
+    const isPiiYes = ctx.isPiiYesValue || (v => {
+      const s = String(v || '').trim();
+      return s === '有機敏資料(含個資)' || s === '有個資' || s === '是' || s === '有' || s.startsWith('有，');
+    });
+    const isPiiNo = ctx.isPiiNoValue || (v => {
+      const s = String(v || '').trim();
+      return s === '無機敏資料(含個資)' || s === '無個資' || s === '否' || s === '無' || s.startsWith('無，');
+    });
     const S = new Proxy({}, {
       get: (_, p) => ctx.getState()[p],
       set: (_, p, v) => { ctx.getState()[p] = v; return true; },
@@ -484,8 +500,14 @@
     const minLenHint = f.minLen ? `<div class="field-example">請簡述具體內容(至少 ${Number(f.minLen)} 個字)</div>` : '';
     let input;
     if (f.type === 'textarea') input = `<textarea data-k="${f.key}" placeholder="${esc(f.placeholder || '')}">${esc(v)}</textarea>`;
-    else if (f.type === 'radio') input = `<div class="v5-seg-group" role="radiogroup" aria-label="${esc(f.label)}">${f.options.map(o =>
-      `<label class="v5-seg-opt ${v === o ? 'is-active' : ''}"><input type="radio" name="${f.key}" data-k="${f.key}" value="${esc(o)}" ${v === o ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>`;
+    else if (f.type === 'radio') input = `<div class="v5-seg-group" role="radiogroup" aria-label="${esc(f.label)}">${f.options.map(o => {
+      const isChecked = f.key === 'hasSys'
+        ? (v === o || (isSysNeeded(v) && isSysNeeded(o)) || (isSysNone(v) && isSysNone(o)))
+        : (f.key === 'hasPII'
+            ? (v === o || (isPiiYes(v) && isPiiYes(o)) || (isPiiNo(v) && isPiiNo(o)))
+            : (v === o));
+      return `<label class="v5-seg-opt ${isChecked ? 'is-active' : ''}"><input type="radio" name="${f.key}" data-k="${f.key}" value="${esc(o)}" ${isChecked ? 'checked' : ''}><span>${esc(o)}</span></label>`;
+    }).join('')}</div>`;
     else input = `<input type="text" data-k="${f.key}" value="${esc(v)}" placeholder="${esc(f.placeholder || '')}">`;
     return `<div class="field" data-field="${f.key}">
       <label class="lbl">${esc(f.label)}${reqTag}</label>${input}
@@ -503,11 +525,21 @@
       navBar(node.nextLabel || '下一步 →');
   }
 
+  function userInterfaceFoldHtml() {
+    return `<details class="v5-opt-fold" ${(S.form.channel || '').trim() ? 'open' : ''} style="margin-top:12px">
+        <summary>＋ 使用者操作介面 <span class="badge-opt">選填</span></summary>
+        <div class="field" data-field="channel" style="margin:8px 0 0">
+          <textarea class="auto-grow-ta" rows="2" data-k="channel" data-w="1" placeholder="例：Teams 對話視窗輸入文字、系統介面內部鑲嵌頁面、跳出視窗…">${esc(S.form.channel || '')}</textarea>
+        </div>
+      </details>`;
+  }
+
   function metaInfoInnerHtml() {
     const fields = N.meta_info.fields;
     const extTotal = totalExternalSystemCost();
     const systemRows = S.systems.map((row, i) => {
       const isExt = row.devType === '外部廠商開發';
+      const isPendingDev = row.devType === '尚待確認';
       return `<div class="sys-item-card" data-sys-row="${i}">
         <div class="sys-item-grid">
           <div class="benefit-field">
@@ -515,7 +547,7 @@
             <input type="text" data-resource="system" data-index="${i}" data-key="name" aria-label="第 ${i + 1} 筆系統名稱" value="${esc(row.name)}" placeholder="例：個金徵審系統">
           </div>
           <div class="benefit-field">
-            <label>廠商名稱或 IT 窗口<span class="req">*</span></label>
+            <label>廠商名稱或 IT 窗口<span data-sys-vendor-req="${i}">${isPendingDev ? '<span class="badge-opt">選填</span>' : '<span class="req">*</span>'}</span></label>
             <input type="text" data-resource="system" data-index="${i}" data-key="vendor" aria-label="第 ${i + 1} 筆廠商名稱或 IT 窗口" value="${esc(row.vendor)}" placeholder="例：企金系統科或廠商名稱">
           </div>
           <div class="benefit-field">
@@ -533,7 +565,7 @@
           </div>
           <div class="benefit-field">
             <label>開發方式<span class="req">*</span></label>
-            <div class="v5-seg-group" role="radiogroup" aria-label="第 ${i + 1} 筆開發方式">
+            <div class="v5-seg-group v5-seg-cols-3" role="radiogroup" aria-label="第 ${i + 1} 筆開發方式">
               <label class="v5-seg-opt ${row.devType === '行內 IT 開發' ? 'is-active' : ''}">
                 <input type="radio" name="sysDevType_${i}" data-resource="system" data-index="${i}" data-key="devType" value="行內 IT 開發" ${row.devType === '行內 IT 開發' ? 'checked' : ''}>
                 <span>行內 IT 開發</span>
@@ -541,6 +573,10 @@
               <label class="v5-seg-opt ${row.devType === '外部廠商開發' ? 'is-active' : ''}">
                 <input type="radio" name="sysDevType_${i}" data-resource="system" data-index="${i}" data-key="devType" value="外部廠商開發" ${row.devType === '外部廠商開發' ? 'checked' : ''}>
                 <span>外部廠商開發</span>
+              </label>
+              <label class="v5-seg-opt ${isPendingDev ? 'is-active' : ''}">
+                <input type="radio" name="sysDevType_${i}" data-resource="system" data-index="${i}" data-key="devType" value="尚待確認" ${isPendingDev ? 'checked' : ''}>
+                <span>尚待確認</span>
               </label>
             </div>
           </div>
@@ -554,13 +590,12 @@
     }).join('');
 
     const piiRows = S.piiItems.map((row, i) => `<tr>
-      <td data-label="個資類型"><textarea class="auto-grow-ta" rows="1" data-resource="pii" data-index="${i}" data-key="type" aria-label="第 ${i + 1} 筆個資類型" placeholder="例：姓名、身分證字號、財務資料">${esc(row.type)}</textarea></td>
-      <td data-label="使用或處理說明"><textarea class="auto-grow-ta" rows="1" data-resource="pii" data-index="${i}" data-key="detail" aria-label="第 ${i + 1} 筆使用或處理說明" placeholder="用途、去識別化與保護方式">${esc(row.detail)}</textarea></td>
-      <td class="resource-remove"><button type="button" class="btn-icon" data-act="del-resource" data-resource="pii" data-index="${i}" aria-label="移除第 ${i + 1} 筆個資類型" ${S.piiItems.length === 1 ? 'disabled' : ''}>✕</button></td>
+      <td data-label="資料類型"><textarea class="auto-grow-ta" rows="1" data-resource="pii" data-index="${i}" data-key="type" aria-label="第 ${i + 1} 筆機敏資料類型" placeholder="例：客戶姓名、身分證字號、財務／信用資料、未公開內部機密文件">${esc(row.type)}</textarea></td>
+      <td class="resource-remove"><button type="button" class="btn-icon" data-act="del-resource" data-resource="pii" data-index="${i}" aria-label="移除第 ${i + 1} 筆機敏資料類型" ${S.piiItems.length === 1 ? 'disabled' : ''}>✕</button></td>
     </tr>`).join('');
 
     return fieldHtml(fields[0]) + `
-      <section class="resource-detail" data-resource-section="system" ${S.form.hasSys === '架設或串接現有系統' ? '' : 'hidden'}>
+      <section class="resource-detail" data-resource-section="system" ${isSysNeeded(S.form.hasSys) ? '' : 'hidden'}>
         <div class="resource-detail-head">
           <h3>系統串接明細<span class="req">*</span></h3>
           <button type="button" class="btn btn-secondary btn-sm" data-act="add-resource" data-resource="system">＋ 新增系統</button>
@@ -570,9 +605,9 @@
           外部廠商開發費用合計：<strong>$${fmtN(Math.round(extTotal), 0)} 元</strong> (將自動計入效益說明與簡報)
         </div>
       </section>` + fieldHtml(fields[1]) + `
-      <section class="resource-detail" data-resource-section="pii" ${S.form.hasPII === '有個資' ? '' : 'hidden'}>
-        <div class="resource-detail-head"><h3>個資詳細內容<span class="req">*</span></h3><button type="button" class="btn btn-secondary btn-sm" data-act="add-resource" data-resource="pii">＋ 新增資料類型</button></div>
-        <div class="table-wrap"><table class="resource-table pii-table"><thead><tr><th>個資類型<span class="req">*</span></th><th>使用或處理說明<span class="req">*</span></th><th><span class="sr-only">移除</span></th></tr></thead><tbody>${piiRows}</tbody></table></div>
+      <section class="resource-detail" data-resource-section="pii" ${isPiiYes(S.form.hasPII) ? '' : 'hidden'}>
+        <div class="resource-detail-head"><h3>機敏資料(含個資)明細<span class="req">*</span></h3><button type="button" class="btn btn-secondary btn-sm" data-act="add-resource" data-resource="pii">＋ 新增資料類型</button></div>
+        <div class="table-wrap"><table class="resource-table pii-table"><thead><tr><th>資料類型<span class="req">*</span></th><th><span class="sr-only">移除</span></th></tr></thead><tbody>${piiRows}</tbody></table></div>
       </section>
       <div class="v5-meta-opt-group" style="margin-top:16px;padding-top:14px;border-top:1px dashed #e5e3df">
         <div style="font-size:12.5px;font-weight:700;color:#686660;margin-bottom:10px">選填補充項目</div>` + (fields[2] ? fieldHtml(fields[2]) : '') + `
@@ -582,12 +617,7 @@
           <input type="text" data-k="budgetInfo" value="${esc(S.form.budgetInfo || '')}" placeholder="例：預算 150 萬元 或 預算編號 2026-AI-001 (擇一填寫即可)">
         </div>
       </section>
-      <details class="v5-opt-fold" ${(S.form.channel || '').trim() ? 'open' : ''} style="margin-top:12px">
-        <summary>＋ 補充操作入口／使用通路 <span class="badge-opt">選填</span></summary>
-        <div class="field" data-field="channel" style="margin:8px 0 0">
-          <textarea class="auto-grow-ta" rows="2" data-k="channel" data-w="1" placeholder="例：於內部 Web 平台使用、LINE 或串接現有教育訓練系統 (不填不影響送出)">${esc(S.form.channel || '')}</textarea>
-        </div>
-      </details>
+      ${userInterfaceFoldHtml()}
       </div>`;
   }
 
@@ -599,7 +629,7 @@
   }
 
   function systemSummaryText() {
-    if (S.form.hasSys !== '架設或串接現有系統') return '';
+    if (!isSysNeeded(S.form.hasSys)) return '';
     return S.systems.map(row => [
       row.name,
       row.status,
@@ -609,17 +639,18 @@
     ].filter(Boolean).join('／')).filter(Boolean).join('；');
   }
   function piiSummaryText() {
-    if (S.form.hasPII !== '有個資') return '';
-    return S.piiItems.map(row => [row.type, row.detail].filter(Boolean).join('：')).filter(Boolean).join('；');
+    if (!isPiiYes(S.form.hasPII)) return '';
+    return S.piiItems.map(row => String(row.type || '').trim()).filter(Boolean).join('；');
   }
 
   function validateResourceRows() {
-    if (S.form.hasSys === '架設或串接現有系統') {
+    if (isSysNeeded(S.form.hasSys)) {
       const section = $('[data-resource-section="system"]');
       $$('[data-resource][data-key]', section).forEach(el => el.classList.remove('invalid'));
       let first = null;
       S.systems.forEach((row, i) => {
-        ['name', 'status', 'devType', 'vendor'].forEach(key => {
+        const reqKeys = row.devType === '尚待確認' ? ['name', 'status', 'devType'] : ['name', 'status', 'devType', 'vendor'];
+        reqKeys.forEach(key => {
           if (String(row[key] || '').trim()) return;
           const input = $(`[data-resource="system"][data-index="${i}"][data-key="${key}"]`, section);
           input?.classList.add('invalid');
@@ -641,20 +672,20 @@
         return false;
       }
     }
-    if (S.form.hasPII === '有個資') {
+    if (isPiiYes(S.form.hasPII)) {
       const section = $('[data-resource-section="pii"]');
       $$('[data-resource][data-key]', section).forEach(el => el.classList.remove('invalid'));
       let first = null;
-      S.piiItems.forEach((row, i) => ['type', 'detail'].forEach(key => {
-        if (String(row[key] || '').trim()) return;
-        const input = $(`[data-resource="pii"][data-index="${i}"][data-key="${key}"]`, section);
+      S.piiItems.forEach((row, i) => {
+        if (String(row.type || '').trim()) return;
+        const input = $(`[data-resource="pii"][data-index="${i}"][data-key="type"]`, section);
         input?.classList.add('invalid');
         first ||= input;
-      }));
+      });
       if (first) {
         first.scrollIntoView({ behavior: 'smooth', block: 'center' });
         first.focus();
-        toast('請完整填寫個資詳細內容');
+        toast('請完整填寫機敏資料(含個資)資料類型');
         return false;
       }
     }
@@ -1102,8 +1133,9 @@
 
   /* ---------- 使用者與效益評估分開填寫 ---------- */
   function usersHtml(opts = {}) {
+    const isAllBank = Boolean(S.form.allBankStaff);
     const cards = S.users.map((u, i) => {
-      const isDone = Boolean(String(u.unit || '').trim() && String(u.role || '').trim() && Number(u.count) > 0 && String(u.task || '').trim());
+      const isDone = Boolean(String(u.unit || '').trim() && String(u.role || '').trim() && Number(u.count) > 0);
       return `
       <div class="u-role-card v5-role-compact-card ${isDone ? 'is-done' : ''}" data-role-card="${i}">
         <div class="v5-role-row-grid ${S.users.length > 1 ? 'has-del' : ''}">
@@ -1123,7 +1155,7 @@
             <input type="number" min="1" step="1" data-u="${i}" data-uk="count" value="${esc(u.count)}" placeholder="人" aria-label="第 ${i + 1} 位使用者人數">
           </div>
           <div class="u-field v5-role-f-task">
-            <label class="u-field-lbl">負責工作職掌說明<span class="req">*</span></label>
+            <label class="u-field-lbl">負責工作職掌說明 <span class="badge-opt">選填</span></label>
             <textarea class="auto-grow-ta v5-role-task-ta" rows="1" data-u="${i}" data-uk="task" placeholder="簡述日常業務與負責作業內容" aria-label="第 ${i + 1} 位使用者負責工作職掌">${esc(u.task)}</textarea>
           </div>
           ${S.users.length > 1 ? `<div class="v5-role-del-col"><button type="button" class="btn-icon" data-deluser="${i}" title="刪除此角色" aria-label="刪除此角色">✕</button></div>` : ''}
@@ -1135,11 +1167,17 @@
     const hideHeader = Boolean(opts && opts.hideHeader);
     return `<div class="users-block v5-users-compact">
       ${hideHeader ? '' : `<div class="v5-users-bar">
-        <label class="lbl" style="font-weight:700;margin:0">使用角色與人數 (共 ${uCount} 種)<span class="req">*</span></label>
-        <button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>
+        <label class="lbl" style="font-weight:700;margin:0">${isAllBank ? '使用角色與人數（全行人員）' : `使用角色與人數 (共 ${uCount} 種)`}<span class="req">*</span></label>
+        ${isAllBank ? '' : '<button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>'}
       </div>`}
-      <div class="u-roles-list">${cards}</div>
-      <div class="help" style="margin-top:5px">委外或不確定人頭數時，可填約略人數或填 1 代表作業團隊。</div>
+      <label class="v5-allbank-chk ${isAllBank ? 'is-checked' : ''}">
+        <input type="checkbox" data-act="toggle-all-bank-staff" ${isAllBank ? 'checked' : ''}>
+        <span>全行人員（全行各單位同仁皆適用，免逐一填寫角色明細）</span>
+      </label>
+      ${isAllBank
+        ? '<div class="v5-allbank-banner" role="status">✓ 已設定為「全行人員」，無須填寫個別角色明細卡片</div>'
+        : `<div class="u-roles-list">${cards}</div>
+      <div class="help" style="margin-top:5px">委外或不確定人頭數時，可填約略人數或填 1 代表作業團隊。</div>`}
     </div>`;
   }
 
@@ -1232,8 +1270,7 @@
             <div class="u-field">
               <label class="u-field-lbl">總量週期<span class="req">*</span></label>
               <select data-b="${i}" data-bk="totalPeriod" aria-label="第 ${i + 1} 項總量週期">
-                <option value="month"${b.totalPeriod !== 'year' ? ' selected' : ''}>每月總計</option>
-                <option value="year"${b.totalPeriod === 'year' ? ' selected' : ''}>每年總計</option>
+                ${Object.entries(benefitPeriods).map(([k, p]) => `<option value="${k}"${(b.totalPeriod || 'month') === k ? ' selected' : ''}>每${p.label}總計</option>`).join('')}
               </select>
             </div>
             <div class="u-field">
@@ -1409,10 +1446,10 @@
         <summary>? 量化效益與 FTE 算式說明 (基準 1612.8h/年)</summary>
         <div class="fte-formula-body">
           <div class="fte-formula-equations">
-            <div class="eq-item"><span class="eq-tag">整體總工時</span><code class="eq-code">(現行工時 － 預計工時) × 週期年換算 (週×52／月×12／季×4／年×1)</code></div>
-            <div class="eq-item"><span class="eq-tag">整體×節省%</span><code class="eq-code">現行工時 × 預估節省比例(%) × 週期年換算</code></div>
-            <div class="eq-item"><span class="eq-tag">全單位總量</span><code class="eq-code">總件數 (每月×12或每年) × (現行－預計) 耗時(分) ÷ 60</code></div>
-            <div class="eq-item"><span class="eq-tag">每人平均</span><code class="eq-code">人數 × 每人次數 × 週期年換算 (日252/月12/季4/年1) × 耗時差(分) ÷ 60</code></div>
+            <div class="eq-item"><span class="eq-tag">整體總工時</span><code class="eq-code">(現行工時 － 預計工時) × 週期年換算 (日×252／週×52／月×12／季×4／年×1)</code></div>
+            <div class="eq-item"><span class="eq-tag">整體×節省%</span><code class="eq-code">現行工時 × 預估節省比例(%) × 週期年換算 (日×252／週×52／月×12／季×4／年×1)</code></div>
+            <div class="eq-item"><span class="eq-tag">全單位總量</span><code class="eq-code">總件數 × 週期年換算 (日×252／週×52／月×12／季×4／年×1) × (現行－預計) 耗時(分) ÷ 60</code></div>
+            <div class="eq-item"><span class="eq-tag">每人平均</span><code class="eq-code">人數 × 每人次數 × 週期年換算 (日252／週52／月12／季4／年1) × 耗時差(分) ÷ 60</code></div>
             <div class="eq-item"><span class="eq-tag">年度 FTE</span><code class="eq-code">所有項目年度工時差額總和 ÷ ${F.meta.fteBase} (小時/年)</code></div>
           </div>
         </div>
@@ -1422,7 +1459,7 @@
   }
 
     return {
-      viewIntro, viewKmEval, checkProjectNameDuplicate, renderProjectNameDupHtml, viewStart, viewForm, metaInfoInnerHtml, viewMetaInfo, systemSummaryText, piiSummaryText, validateResourceRows, validateFields, openMailtoDraft, downloadTextFile, copyTextToClipboard, postIntegrationWebhook, referralContactKey, buildNonAiReferralText, buildOutcomeReferralText, openFeedbackModal, viewChoice, viewScenarioChoice, viewMultiChoice, usersHtml, dataSourcesHtml, dataSourcesStatus, dataSourcesSummaryText, benefitHtml
+      viewIntro, viewKmEval, checkProjectNameDuplicate, renderProjectNameDupHtml, viewStart, viewForm, userInterfaceFoldHtml, metaInfoInnerHtml, viewMetaInfo, systemSummaryText, piiSummaryText, validateResourceRows, validateFields, openMailtoDraft, downloadTextFile, copyTextToClipboard, postIntegrationWebhook, referralContactKey, buildNonAiReferralText, buildOutcomeReferralText, openFeedbackModal, viewChoice, viewScenarioChoice, viewMultiChoice, usersHtml, dataSourcesHtml, dataSourcesStatus, dataSourcesSummaryText, benefitHtml
     };
   };
 })(window);

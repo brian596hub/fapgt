@@ -65,31 +65,50 @@
     const contact = [fm.name, fm.ext].filter(Boolean).join(' ');
 
     // 簡易相容舊版無 _summary 的效益推算
+    const periodMonthlyMul = { day: 21, week: 52 / 12, month: 1, quarter: 1 / 3, year: 1 / 12 };
     let monthlyHrs = 0;
     const isNoNewFte = isOcr && data.ocr?.isExpansion === '是' && data.ocr?.hasNewFte === '否';
     if (!isNoNewFte && Array.isArray(data.benefits)) {
       data.benefits.forEach(b => {
         const mode = b.calcMode || 'per_person';
         if (mode === 'overall') {
-          const mul = b.overallPeriod === 'year' ? 1 / 12 : (b.overallPeriod === 'day' ? 21 : 1);
+          const mul = periodMonthlyMul[b.overallPeriod || 'month'] || 1;
           const diff = (Number(b.currentHours) - Number(b.futureHours)) * mul;
           if (Number.isFinite(diff) && diff > 0) monthlyHrs += diff;
         } else if (mode === 'overall_pct') {
-          const mul = b.overallPeriod === 'year' ? 1 / 12 : (b.overallPeriod === 'day' ? 21 : 1);
+          const mul = periodMonthlyMul[b.overallPeriod || 'month'] || 1;
           const saved = Number(b.currentHours) * (Number(b.savingPct) / 100) * mul;
           if (Number.isFinite(saved) && saved > 0) monthlyHrs += saved;
         } else if (mode === 'total') {
-          const mul = b.totalPeriod === 'year' ? 1 / 12 : (b.totalPeriod === 'day' ? 21 : 1);
+          const mul = periodMonthlyMul[b.totalPeriod || 'month'] || 1;
           const diff = (Number(b.totalVolume) * mul * (Number(b.currentMinutes) - Number(b.futureMinutes))) / 60;
           if (Number.isFinite(diff) && diff > 0) monthlyHrs += diff;
         } else {
-          const mul = b.frequencyUnit === 'day' ? 21 : (b.frequencyUnit === 'year' ? 1 / 12 : 1);
-          const diff = (Number(b.peopleCount) * Number(b.frequencyCount) * mul * (Number(b.currentMinutes) - Number(b.futureMinutes))) / 60;
-          if (Number.isFinite(diff) && diff > 0) monthlyHrs += diff;
+          const mul = periodMonthlyMul[b.frequencyUnit] || 0;
+          if (mul > 0) {
+            const diff = (Number(b.peopleCount) * Number(b.frequencyCount) * mul * (Number(b.currentMinutes) - Number(b.futureMinutes))) / 60;
+            if (Number.isFinite(diff) && diff > 0) monthlyHrs += diff;
+          }
         }
       });
     }
-    const yearlyHours = Math.round(monthlyHrs * 12 * 10) / 10;
+    const scRaw = data.choices?.scenario;
+    const hasMentor = Array.isArray(scRaw) ? scRaw.includes('roleplay') : scRaw === 'roleplay';
+    let mentorYearlyHours = 0;
+    if (hasMentor && data.mentor) {
+      const m = data.mentor;
+      const a = Number(m.trainFreqYearly);
+      const b = Number(m.trainPeoplePerPeriod);
+      const c = Number(m.trainTimesPerPerson);
+      const d = Number(m.trainAvgMinutes);
+      if (Number.isFinite(a) && a >= 1 && a <= 10000 &&
+          Number.isFinite(b) && b >= 1 && b <= 100000 &&
+          Number.isFinite(c) && c >= 1 && c <= 10000 &&
+          Number.isFinite(d) && d >= 0.1 && d <= 1440) {
+        mentorYearlyHours = (a * b * c * d) / 60;
+      }
+    }
+    const yearlyHours = Math.round((monthlyHrs * 12 + mentorYearlyHours) * 10) / 10;
     const fte = Math.round((yearlyHours / FTE_BASE) * 100) / 100;
     const unitCost = Number(isOcr ? (data.ocr?.ocrAnnualFteCost || fm.annualFteCost) : fm.annualFteCost) || 0;
     const annualSavingAmt = (unitCost > 0 && fte > 0) ? Math.round(fte * unitCost) : 0;

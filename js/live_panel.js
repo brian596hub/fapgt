@@ -16,6 +16,56 @@
   const { esc, fmtN } = C;
   const SIDE_PANEL_IDS = new Set(['meta_info', 'start']);
 
+  function isSysNeeded(v) {
+    if (typeof C.isSysNeededValue === 'function') return C.isSysNeededValue(v);
+    const s = String(v || '').trim();
+    return s === '需要（新建或串接系統）' || s === '架設或串接現有系統' || s === '是' || s === '有' || (s.includes('串接') && !s.includes('不'));
+  }
+
+  function isPiiYes(v) {
+    if (typeof C.isPiiYesValue === 'function') return C.isPiiYesValue(v);
+    const s = String(v || '').trim();
+    return s === '有機敏資料(含個資)' || s === '有個資' || s === '是' || s === '有' || s.startsWith('有，');
+  }
+
+  function hasMentor(st) {
+    if (typeof C.hasMentorScenario === 'function') return C.hasMentorScenario(st);
+    const sc = st?.choices?.scenario;
+    return Array.isArray(sc) ? sc.includes('roleplay') : sc === 'roleplay';
+  }
+
+  function isMentorExcl(st) {
+    if (typeof C.isMentorExclusive === 'function') return C.isMentorExclusive(st);
+    const sc = st?.choices?.scenario;
+    return Array.isArray(sc) && sc.length === 1 && sc[0] === 'roleplay';
+  }
+
+  function getMentorStudentBenefit(st) {
+    if (typeof C.mentorStudentBenefit === 'function') return C.mentorStudentBenefit(st);
+    const m = st?.mentor || {};
+    const fields = [m.trainFreqYearly, m.trainPeoplePerPeriod, m.trainTimesPerPerson, m.trainAvgMinutes];
+    const hasAnyInput = fields.some(v => String(v ?? '').trim() !== '');
+    if (!hasAnyInput) return { hasAnyInput: false, isValid: false, isPartial: false, yearlyHours: 0, monthlyHours: 0, fte: 0 };
+    const A = Number(m.trainFreqYearly);
+    const B = Number(m.trainPeoplePerPeriod);
+    const Cnt = Number(m.trainTimesPerPerson);
+    const D = Number(m.trainAvgMinutes);
+    const ok = Number.isFinite(A) && A >= 1 && A <= 10000
+      && Number.isFinite(B) && B >= 1 && B <= 100000
+      && Number.isFinite(Cnt) && Cnt >= 1 && Cnt <= 10000
+      && Number.isFinite(D) && D >= 0.1 && D <= 1440;
+    if (!ok) return { hasAnyInput: true, isValid: false, isPartial: true, yearlyHours: 0, monthlyHours: 0, fte: 0 };
+    const base = Number(C.FLOW?.meta?.fteBase) || 1612.8;
+    const yearlyHours = (A * B * Cnt * D) / 60;
+    return { hasAnyInput: true, isValid: true, isPartial: false, yearlyHours, monthlyHours: yearlyHours / 12, fte: yearlyHours / base };
+  }
+
+  function formatMentorMaterials(m) {
+    const types = Array.isArray(m?.materialTypes) ? m.materialTypes.filter(Boolean) : [];
+    const other = String(m?.materialOther || '').trim();
+    return types.map(t => (t === '其他' && other ? `其他(${other})` : t)).join('、');
+  }
+
   function isValidNonNegApiCost(raw) {
     const s = String(raw ?? '').trim();
     if (s === '') return false;
@@ -38,18 +88,22 @@
   function calcAnnualSaving(isOcr) {
     const S = C.getState();
     const tot = C.totalUserFte();
+    const stu = !isOcr && hasMentor(S) ? getMentorStudentBenefit(S) : null;
+    const effectiveFte = (tot.validRows ? tot.totalFte : 0) + (stu?.isValid ? stu.fte : 0);
     const rawCost = isOcr ? (S.ocr?.ocrAnnualFteCost ?? S.form?.annualFteCost) : S.form?.annualFteCost;
     const validCost = C.isFinitePositive(rawCost, C.MAX_FTE_UNIT_COST);
     const unitCost = validCost ? Number(rawCost) : 0;
-    const yrAmt = (tot.validRows && unitCost > 0) ? Math.round(tot.totalFte * unitCost) : 0;
-    return { tot, unitCost, yrAmt };
+    const yrAmt = (effectiveFte > 0 && unitCost > 0) ? Math.round(effectiveFte * unitCost) : 0;
+    return { tot, stu, effectiveFte, unitCost, yrAmt };
   }
 
   function renderBenefitKpiBlock(isOcr, opts = {}) {
     const S = C.getState();
-    const { tot, yrAmt } = calcAnnualSaving(isOcr);
+    const { tot, stu, effectiveFte, yrAmt } = calcAnnualSaving(isOcr);
     const noNewFte = isOcr && S.ocr?.isExpansion === '是' && S.ocr?.hasNewFte === '否';
-    const st = tot.validRows ? C.fteStatusInfo(tot.totalFte) : null;
+    const isMentorDual = !isOcr && opts.showMentor && hasMentor(S);
+    const hasAnyQuant = tot.validRows > 0 || (isMentorDual && stu?.isValid);
+    const st = hasAnyQuant ? C.fteStatusInfo(isMentorDual ? effectiveFte : tot.totalFte) : null;
 
     if (noNewFte) {
       return `
@@ -60,6 +114,36 @@
     }
 
     const benText = (S.form?.benefit || '').trim();
+    if (isMentorDual) {
+      const instFte = tot.validRows ? tot.totalFte : 0;
+      const stuFte = stu?.isValid ? stu.fte : 0;
+      return `
+        <div class="lp-section">
+          <div class="lp-section-title">
+            <span>雙面向即時效益結算</span>
+            ${st ? `<span class="lp-badge ${st.cls}">${esc(st.tip)}</span>` : '<span class="lp-badge is-muted">尚未估算</span>'}
+          </div>
+          <div class="lp-kpi-grid">
+            <div class="lp-kpi-item">
+              <span class="lp-kpi-lbl">面向一・講師節省</span>
+              <strong class="lp-kpi-val">${tot.validRows ? `${fmtN(instFte, 2)} FTE` : '—'}</strong>
+              ${tot.validRows ? `<small>月省 ${fmtN(tot.totalMonthly)}h／年 ${fmtN(tot.totalYearly, 0)}h</small>` : '<small>教材準備與授課</small>'}
+            </div>
+            <div class="lp-kpi-item">
+              <span class="lp-kpi-lbl">面向二・學員訓練提升</span>
+              <strong class="lp-kpi-val">${stu?.isValid ? `${fmtN(stuFte, 2)} FTE` : (stu?.isPartial ? '待補齊' : '—')}</strong>
+              ${stu?.isValid ? `<small>年增 ${fmtN(stu.yearlyHours, 0)}h／月 ${fmtN(stu.monthlyHours, 1)}h</small>` : '<small>A×B×C×D÷60÷1612.8</small>'}
+            </div>
+            <div class="lp-kpi-item is-highlight" style="grid-column:span 2">
+              <span class="lp-kpi-lbl">雙面向合計總效益</span>
+              <strong class="lp-kpi-val">${hasAnyQuant ? `${fmtN(effectiveFte, 2)} FTE` : '—'}</strong>
+              ${yrAmt > 0 ? `<small>約 $${fmtN(yrAmt, 0)}/年</small>` : ''}
+            </div>
+          </div>
+          ${opts.showQuality && benText ? `<div class="lp-kv-line" style="margin-top:8px"><span>質化說明</span><b>已填(${benText.length} 字)</b></div>` : ''}
+        </div>`;
+    }
+
     return `
       <div class="lp-section">
         <div class="lp-section-title">
@@ -182,9 +266,11 @@
     const o = S.ocr || {};
     const cost = C.totalOcrCost();
     const apiTxt = C.ocrApiCostSummaryText();
+    const isAllBank = Boolean(S.form?.allBankStaff);
     const users = (S.users || []).filter(u => (u.role || '').trim());
     const totalPeople = users.reduce((sum, u) => sum + (Number(u.count) || 0), 0);
     const tot = C.totalUserFte();
+    const chTxt = String(S.form?.channel || '').trim();
     const benMissing = [];
     if (!tot.validRows) benMissing.push({ label: '尚未完成量化效益試算(必填)', selector: '#v3-ocr-benefit .benefit-section' });
     if (o.apiCostStatus === 'amount' && !isValidNonNegApiCost(o.apiCostAmount)) benMissing.push({ label: '已選預估 API 費用，請填寫正確的非負金額', selector: '[data-ocr-field="apiCostAmount"]' });
@@ -204,7 +290,8 @@
       </div>
       <div class="lp-section">
         <div class="lp-section-title">參與對象</div>
-        <div class="lp-kv-line"><span>使用角色</span><b>${users.length ? `${users.length} 類(共 ${totalPeople} 人)` : '尚未填寫'}</b></div>
+        <div class="lp-kv-line"><span>使用角色</span><b>${isAllBank ? '全行人員' : (users.length ? `${users.length} 類(共 ${totalPeople} 人)` : '尚未填寫')}</b></div>
+        ${chTxt ? `<div class="lp-kv-line"><span>使用者操作介面</span><b>${esc(chTxt.length > 26 ? chTxt.slice(0, 26) + '…' : chTxt)}</b></div>` : ''}
       </div>
       ${renderBenefitKpiBlock(true, { showQuality: true })}
       <div class="lp-section">
@@ -213,7 +300,7 @@
       </div>
       ${(() => {
         const ocrHints = [];
-        if (totalPeople > 0 && tot.totalMonthly > totalPeople * 168) {
+        if (!isAllBank && totalPeople > 0 && tot.totalMonthly > totalPeople * 168) {
           ocrHints.push(`預估每月省時(${fmtN(tot.totalMonthly)} 小時)已超過 ${totalPeople} 人全月工時上限(${totalPeople * 168} 小時)，建議再確認單位。`);
         }
         const highSecDocs = (o.docs || []).filter(d => Number(d.expectedSeconds) > 300);
@@ -366,6 +453,7 @@
     const tot = C.totalUserFte();
     const addFte = (o.hasNewFte === '是' && tot.validRows) ? tot.totalFte : 0;
     const totalAllFte = hasPrevFte ? (prevFteNum + addFte) : null;
+    const chTxt = String(S.form?.channel || '').trim();
 
     const missing = [];
     if (!o.hasNewFte) missing.push({ label: '請選擇「本次較前案是否新增 FTE」', selector: '#ocrExpansionFteSection' });
@@ -387,6 +475,7 @@
         <div class="lp-kv-line"><span>前案效益 FTE</span><b>${hasPrevFte ? `${fmtN(prevFteNum, 2)} FTE` : '未提供(選填)'}</b></div>
         <div class="lp-kv-line"><span>本次新增 FTE</span><b>${o.hasNewFte === '否' ? '沿用前案(0 新增)' : (o.hasNewFte === '是' ? (tot.validRows ? `+${fmtN(addFte, 2)} FTE` : '待試算') : '尚未選擇')}</b></div>
         ${totalAllFte !== null ? `<div class="lp-kv-line"><span>全案合計 FTE</span><b style="color:#005bab">${fmtN(totalAllFte, 2)} FTE</b></div>` : ''}
+        ${chTxt ? `<div class="lp-kv-line"><span>使用者操作介面</span><b>${esc(chTxt.length > 26 ? chTxt.slice(0, 26) + '…' : chTxt)}</b></div>` : ''}
       </div>
       ${o.hasNewFte === '是' ? renderBenefitKpiBlock(true, { showQuality: true }) : ''}
       <div class="lp-section">
@@ -441,13 +530,17 @@
   /* ---------- 3B. P3-KM2 下半（使用角色與效益結算） ---------- */
   function buildKm2BenefitPanel() {
     const S = C.getState();
+    const isAllBank = Boolean(S.form?.allBankStaff);
     const users = (S.users || []).filter(u => (u.role || '').trim());
     const totalPeople = users.reduce((acc, u) => acc + (Number(u.count) || 0), 0);
     const tot = C.totalUserFte();
+    const chTxt = String(S.form?.kmInterface || S.form?.channel || '').trim();
     const benMissing = [];
-    const usersComplete = (S.users || []).length > 0 && (S.users || []).every(u =>
-      String(u.unit || '').trim() && String(u.role || '').trim() && Number(u.count) > 0 && String(u.task || '').trim()
-    );
+    const usersComplete = isAllBank || (typeof C.userRowsMissing === 'function'
+      ? ((S.users || []).length > 0 && C.userRowsMissing().length === 0)
+      : ((S.users || []).length > 0 && (S.users || []).every(u =>
+        String(u.unit || '').trim() && String(u.role || '').trim() && Number(u.count) > 0
+      )));
     if (!usersComplete) benMissing.push({ label: '請完整填寫使用角色與人數', selector: '#v3-km-benefit' });
     const hasQual = (S.form?.benefit || '').trim().length >= 10;
     if (!(tot.validRows > 0 || hasQual)) benMissing.push({ label: '請填寫預期效益(量化試算或質化說明至少 10 字)', selector: '#v3-km-benefit .benefit-section' });
@@ -462,7 +555,8 @@
       </div>
       <div class="lp-section">
         <div class="lp-section-title">使用對象</div>
-        <div class="lp-kv-line"><span>使用角色</span><b>${users.length ? `${users.length} 類(共 ${totalPeople} 人)` : '尚未填寫'}</b></div>
+        <div class="lp-kv-line"><span>使用角色</span><b>${isAllBank ? '全行人員' : (users.length ? `${users.length} 類(共 ${totalPeople} 人)` : '尚未填寫')}</b></div>
+        ${chTxt ? `<div class="lp-kv-line"><span>使用者操作介面</span><b>${esc(chTxt.length > 26 ? chTxt.slice(0, 26) + '…' : chTxt)}</b></div>` : ''}
       </div>
       ${renderBenefitKpiBlock(false, { showQuality: true })}
       <div class="lp-section lp-status-foot">
@@ -473,28 +567,99 @@
   }
 
   /* ---------- 4. P3-R1 下半（步驟 4～5）右側效益與資源看板 ---------- */
+  /* ---------- 4. AI Mentor 專屬 4 階段與課程即時看板 ---------- */
+  function buildMentorLivePanel() {
+    const S = C.getState();
+    const m = S.mentor || {};
+    const stages = [
+      { key: 'stage1Goal', label: '① 訓練目的', val: String(m.stage1Goal || '').trim() },
+      { key: 'stage2Materials', label: '② 課程素材準備', val: String(m.stage2Materials || '').trim() },
+      { key: 'stage3Training', label: '③ AI 學員對話訓練', val: String(m.stage3Training || '').trim() },
+      { key: 'stage4Review', label: '④ 訓練結果檢視與追蹤', val: String(m.stage4Review || '').trim() }
+    ];
+    const doneStages = stages.filter(st => st.val.length >= 2).length;
+    const topic = String(m.courseTopic || '').trim();
+    const cntStr = String(m.courseCount ?? '').trim();
+    const cntNum = Number(cntStr);
+    const cntOk = /^[1-9]\d*$/.test(cntStr) && Number.isSafeInteger(cntNum) && cntNum >= 1 && cntNum <= 1000;
+    const mats = Array.isArray(m.materialTypes) ? m.materialTypes.filter(Boolean) : [];
+    const otherOk = !mats.includes('其他') || Boolean(String(m.materialOther || '').trim());
+    const matsStr = formatMentorMaterials(m);
+
+    const missing = [];
+    stages.forEach(st => {
+      if (st.val.length < 2) missing.push({ label: `填寫${st.label}（至少 2 字）`, selector: `[data-mentor-field="${st.key}"]` });
+    });
+    if (topic.length < 2) missing.push({ label: '填寫課程主題（至少 2 字）', selector: '[data-mentor-field="courseTopic"]' });
+    if (!cntOk) missing.push({ label: '填寫預計建課堂數（1～1000 整數）', selector: '[data-mentor-field="courseCount"]' });
+    if (!mats.length) missing.push({ label: '勾選至少 1 項現有教材形式', selector: '#mentorCourseSection' });
+    else if (!otherOk) missing.push({ label: '填寫現有教材「其他」說明', selector: '[data-mentor-field="materialOther"]' });
+
+    return `
+      <div class="lp-head">
+        <div>
+          <div class="lp-eyebrow">即時對照(第 2 區・AI Mentor 專屬)</div>
+          <h3 class="lp-title">4 階段架構與課程資料</h3>
+        </div>
+        <span class="lp-live-dot">即時同步</span>
+      </div>
+      ${renderPriorContextChips()}
+      <div class="lp-section">
+        <div class="lp-section-title">
+          <span>4 階段設計進度</span>
+          <span class="lp-badge ${doneStages === 4 ? 'is-ok' : 'is-warn'}">${doneStages}/4 階段</span>
+        </div>
+        ${stages.map(st => `
+          <div class="lp-kv-line">
+            <span>${esc(st.label)}</span>
+            <b style="color:${st.val.length >= 2 ? '#0f766e' : '#b45309'}">${st.val.length >= 2 ? `✓ ${esc(st.val.length > 14 ? st.val.slice(0, 14) + '…' : st.val)}` : '待填寫'}</b>
+          </div>
+        `).join('')}
+      </div>
+      <div class="lp-section">
+        <div class="lp-section-title">期望上線課程資料</div>
+        <div class="lp-kv-line"><span>課程主題</span><b>${topic ? esc(topic.length > 22 ? topic.slice(0, 22) + '…' : topic) : '待填'}</b></div>
+        <div class="lp-kv-line"><span>預計建課堂數</span><b>${cntOk ? `${cntNum} 堂` : '待填'}</b></div>
+        <div class="lp-kv-line"><span>現有教材形式</span><b>${matsStr ? esc(matsStr.length > 24 ? matsStr.slice(0, 24) + '…' : matsStr) : '尚未勾選'}</b></div>
+      </div>
+      <div class="lp-section lp-status-foot">
+        ${missing.length
+          ? `<div class="lp-missing-title">第 2 區尚待補齊(${missing.length} 項)</div>${renderMissingListHtml(missing)}`
+          : '<div class="lp-all-ok">✓ AI Mentor 4 階段與課程資料皆已填妥</div>'}
+      </div>`;
+  }
+
   /* ---------- 4A. P3-R1 第 3 區專屬：即時效益結算看板 ---------- */
   function buildWorkflowBenefitPanel() {
     const S = C.getState();
     const fm = S.form || {};
+    const isAllBank = Boolean(fm.allBankStaff);
+    const isMentor = hasMentor(S);
+    const isExclMentor = isMentorExcl(S);
+    const m = S.mentor || {};
     const users = (S.users || []).filter(u => (u.role || '').trim());
     const flat = C.flattenWorkflowSteps(S.workflowSteps || [], S.workflowEntryBranch);
     const aiCount = flat.filter(x => (x.step.isAiAssisted || x.step.stage === 'asis_only') && (x.step.name || '').trim()).length;
 
     const missing = [];
     const tot = C.totalUserFte();
+    const stu = isMentor ? getMentorStudentBenefit(S) : null;
     const oCost = Number(fm.outsourceUnitCost) || 0;
     const oCases = Number(fm.outsourceMonthlyCases) || 0;
     const oYearly = (oCost > 0 && oCases > 0) ? (oCost * oCases * 12) : 0;
-    if (!tot.validRows && !oYearly && (fm.benefit || '').trim().length < 10) missing.push({ label: '請填寫量化時間試算、委外省費或質化效益說明', selector: '#v3-sec-4' });
+    if (isMentor && stu?.isPartial) {
+      missing.push({ label: '學員訓練時數 (A)(B)(C)(D) 須填寫完整有效正數', selector: '#mentorStudentBenefitCard' });
+    } else if (!tot.validRows && !(isMentor && stu?.isValid) && !oYearly && (fm.benefit || '').trim().length < 10) {
+      missing.push({ label: isMentor ? '請填寫講師節省、學員訓練時數或質化效益說明' : '請填寫量化時間試算、委外省費或質化效益說明', selector: '#v3-sec-4' });
+    }
 
-    const rolesPreview = users.length
-      ? users.map(u => `${u.role}${u.count ? ` ${u.count}人` : ''}`).join('、')
-      : '尚未填寫角色';
+    const rolesPreview = isAllBank
+      ? '全行人員'
+      : (users.length ? users.map(u => `${u.role}${u.count ? ` ${u.count}人` : ''}`).join('、') : '尚未填寫角色');
 
     const wHints = [];
     const totalPeople = users.reduce((sum, u) => sum + (Number(u.count) || 0), 0);
-    if (totalPeople > 0 && tot.totalMonthly > totalPeople * 168) {
+    if (!isAllBank && totalPeople > 0 && tot.totalMonthly > totalPeople * 168) {
       wHints.push(`預估每月省時(${fmtN(tot.totalMonthly)} 小時)已超過 ${totalPeople} 人全月工時上限(${totalPeople * 168} 小時)，建議再確認數字單位。`);
     }
 
@@ -502,18 +667,20 @@
       <div class="lp-head">
         <div>
           <div class="lp-eyebrow">即時對照(第 3 區・預期效益)</div>
-          <h3 class="lp-title">即時效益結算</h3>
+          <h3 class="lp-title">${isMentor ? '雙面向即時效益結算' : '即時效益結算'}</h3>
         </div>
         <span class="lp-live-dot">即時同步</span>
       </div>
 
       <div class="lp-section">
         <div class="lp-section-title">承接第 1～2 區範圍</div>
-        <div class="lp-kv-line"><span>使用角色</span><b>${users.length ? `${users.length} 類(${esc(rolesPreview)})` : '未填'}</b></div>
-        <div class="lp-kv-line"><span>AI 改善步驟</span><b>${aiCount} 個步驟</b></div>
+        <div class="lp-kv-line"><span>使用角色</span><b>${isAllBank ? '全行人員' : (users.length ? `${users.length} 類(${esc(rolesPreview)})` : '未填')}</b></div>
+        ${isExclMentor
+          ? `<div class="lp-kv-line"><span>AI Mentor 課程</span><b>${esc(String(m.courseTopic || '').trim() || '未填')}${m.courseCount ? `（${esc(String(m.courseCount))} 堂）` : ''}</b></div>`
+          : `<div class="lp-kv-line"><span>AI 改善步驟</span><b>${aiCount} 個步驟</b></div>`}
       </div>
 
-      ${renderBenefitKpiBlock(false, { showQuality: true })}
+      ${renderBenefitKpiBlock(false, { showQuality: true, showMentor: isMentor })}
       ${oYearly > 0 ? `<div class="lp-section"><div class="lp-section-title">委外按件計酬省費</div><div class="lp-kv-line"><span>${esc(fm.outsourceLabel || '委外費用節省')}</span><b>約 $${fmtN(Math.round(oYearly), 0)} 元／年</b></div></div>` : ''}
 
       ${wHints.length
@@ -531,28 +698,35 @@
   function buildWorkflowMetaPanel(keepSlide2Open = false) {
     const S = C.getState();
     const fm = S.form || {};
+    const isAllBank = Boolean(fm.allBankStaff);
     const extCost = C.totalExternalSystemCost();
     const sysList = (S.systems || []).filter(x => (x.name || '').trim());
+    const hasPendingSysDev = isSysNeeded(fm.hasSys) && (S.systems || []).some(x => x?.devType === '尚待確認');
     const piiList = (S.piiItems || []).filter(x => (x.type || '').trim());
     const users = (S.users || []).filter(u => (u.role || '').trim());
     const flat = C.flattenWorkflowSteps(S.workflowSteps || [], S.workflowEntryBranch);
     const tot = C.totalUserFte();
+    const chTxt = String(fm.channel || '').trim();
 
     const missing = [];
-    if (!fm.hasSys) missing.push({ label: '尚未選擇是否涉及系統串接', selector: '[data-field="hasSys"]' });
-    if (!fm.hasPII) missing.push({ label: '尚未選擇是否涉及個人資料', selector: '[data-field="hasPII"]' });
+    if (!fm.hasSys) missing.push({ label: '尚未選擇是否需要新建或串接系統', selector: '[data-field="hasSys"]' });
+    if (!fm.hasPII) missing.push({ label: '尚未選擇是否涉及機敏資料(含個資)', selector: '[data-field="hasPII"]' });
 
     const s2 = typeof C.buildSlide2LeftSummary === 'function' ? C.buildSlide2LeftSummary(1) : null;
     const unitPreview = (s2?.unitFull) || '(下一步填寫提案單位)';
     const goalPreview = s2?.projectGoal || '';
-    const dutyPreview = s2
-      ? (s2.isSplitRoles ? s2.summaryRoles : s2.usersDesc)
-      : (users.length ? users.map(u => `${u.role}(${u.task || '待補'})`).join('；') : '尚未填寫');
+    const dutyPreview = isAllBank
+      ? '全行人員（免逐一填寫角色明細）'
+      : (s2
+          ? (s2.isSplitRoles ? s2.summaryRoles : s2.usersDesc)
+          : (users.length ? users.map(u => `${u.role}${String(u.task || '').trim() ? `(${u.task.trim()})` : ''}`).join('；') : '尚未填寫'));
     const flowPreview = s2?.flowDesc || '尚未填寫';
     const painPreview = s2?.displayPain || '尚未填寫';
-    const userImpactPreview = s2
-      ? `${s2.userVal}${s2.userBreakdown ? `(${s2.userBreakdown})` : ''}`
-      : (tot.totalCount ? `共 ${tot.totalCount} 人` : '待填人數');
+    const userImpactPreview = isAllBank
+      ? '全行人員'
+      : (s2
+          ? `${s2.userVal}${s2.userBreakdown ? `(${s2.userBreakdown})` : ''}`
+          : (tot.totalCount ? `共 ${tot.totalCount} 人` : '待填人數'));
     const timeImpactPreview = s2
       ? `${s2.timeVal}${s2.timeSub ? `｜${s2.timeSub}` : ''}`
       : '待評估';
@@ -561,32 +735,33 @@
       : [];
 
     const mHints = [];
-    if (fm.hasPII === '有個資') {
+    if (isPiiYes(fm.hasPII) && !isMentorExcl(S)) {
       const hasReview = flat.some(x => {
         const r1 = String(x.step.asIsReview || '').trim();
         const r2 = String(x.step.manualWork || '').trim();
         return Boolean(r1 || (r2 && r2 !== '無須人工'));
       });
       if (!hasReview) {
-        mHints.push('已勾選涉及個人資料，建議於關鍵步驟補充「人員覆核／把關」說明，送審更順利。');
+        mHints.push('已勾選涉及機敏資料(含個資)，建議於關鍵步驟補充「人員覆核／把關」說明，送審更順利。');
       }
     }
 
     return `
       <div class="lp-head">
         <div>
-          <div class="lp-eyebrow">即時對照(第 4 區・系統與個資)</div>
+          <div class="lp-eyebrow">即時對照(第 4 區・系統與機敏資料)</div>
           <h3 class="lp-title">系統與資源檢核</h3>
         </div>
         <span class="lp-live-dot">即時同步</span>
       </div>
 
       <div class="lp-section">
-        <div class="lp-section-title">系統、個資與預算</div>
-        <div class="lp-kv-line"><span>系統串接</span><b>${esc(fm.hasSys || '尚未選擇')}${fm.hasSys === '架設或串接現有系統' ? `(${sysList.length} 套)` : ''}</b></div>
-        ${extCost > 0 ? `<div class="lp-kv-line"><span>外廠開發費</span><b>$${fmtN(Math.round(extCost), 0)} 元</b></div>` : ''}
-        <div class="lp-kv-line"><span>個人資料</span><b>${esc(fm.hasPII || '尚未選擇')}${fm.hasPII === '有個資' ? `(${piiList.length} 項)` : ''}</b></div>
+        <div class="lp-section-title">系統、機敏資料與預算</div>
+        <div class="lp-kv-line"><span>系統串接</span><b>${esc(fm.hasSys || '尚未選擇')}${isSysNeeded(fm.hasSys) ? `(${sysList.length} 套${hasPendingSysDev ? '・含尚待確認' : ''})` : ''}</b></div>
+        ${extCost > 0 ? `<div class="lp-kv-line"><span>外廠開發費</span><b>$${fmtN(Math.round(extCost), 0)} 元</b></div>` : (hasPendingSysDev ? '<div class="lp-kv-line"><span>外廠開發費</span><b>尚待確認</b></div>' : '')}
+        <div class="lp-kv-line"><span>機敏資料(含個資)</span><b>${esc(fm.hasPII || '尚未選擇')}${isPiiYes(fm.hasPII) ? `(${piiList.length} 項)` : ''}</b></div>
         <div class="lp-kv-line"><span>預算規劃</span><b>${esc(fm.hasBudget || '尚未選擇')}${fm.hasBudget === '有預算' && fm.budgetInfo ? `｜${esc(fm.budgetInfo)}` : ''}</b></div>
+        ${chTxt ? `<div class="lp-kv-line"><span>使用者操作介面</span><b>${esc(chTxt.length > 26 ? chTxt.slice(0, 26) + '…' : chTxt)}</b></div>` : ''}
       </div>
 
       <details class="lp-slide2-preview"${keepSlide2Open ? ' open' : ''}>
@@ -610,26 +785,28 @@
       <div class="lp-section lp-status-foot">
         ${missing.length
           ? `<div class="lp-missing-title">第 4 區尚待補齊</div>${renderMissingListHtml(missing)}`
-          : '<div class="lp-all-ok">✓ 第 4 區系統與個資已填妥</div>'}
+          : '<div class="lp-all-ok">✓ 第 4 區系統與機敏資料已填妥</div>'}
       </div>`;
   }
 
-  /* ---------- 5. P3-R2 獨立系統與個資檢核頁即時看板 ---------- */
+  /* ---------- 5. P3-R2 獨立系統與機敏資料檢核頁即時看板 ---------- */
   function buildMetaInfoPanel() {
     const S = C.getState();
     const fm = S.form || {};
     const extCost = C.totalExternalSystemCost();
     const sysList = (S.systems || []).filter(x => (x.name || '').trim());
+    const hasPendingSysDev = isSysNeeded(fm.hasSys) && (S.systems || []).some(x => x?.devType === '尚待確認');
     const piiList = (S.piiItems || []).filter(x => (x.type || '').trim());
+    const chTxt = String(fm.channel || '').trim();
     const missing = [];
-    if (!fm.hasSys) missing.push({ label: '尚未選擇是否涉及系統串接', selector: '[data-field="hasSys"]' });
-    if (!fm.hasPII) missing.push({ label: '尚未選擇是否涉及個人資料', selector: '[data-field="hasPII"]' });
+    if (!fm.hasSys) missing.push({ label: '尚未選擇是否需要新建或串接系統', selector: '[data-field="hasSys"]' });
+    if (!fm.hasPII) missing.push({ label: '尚未選擇是否涉及機敏資料(含個資)', selector: '[data-field="hasPII"]' });
 
     return `
       <div class="live-panel-card">
         <div class="lp-head">
           <div>
-            <div class="lp-eyebrow">即時對照(系統與個資)</div>
+            <div class="lp-eyebrow">即時對照(系統與機敏資料)</div>
             <h3 class="lp-title">系統與資源總覽</h3>
           </div>
           <span class="lp-live-dot">即時同步</span>
@@ -637,16 +814,17 @@
         ${renderPriorContextChips()}
         <div class="lp-section">
           <div class="lp-section-title">本頁檢核狀態</div>
-          <div class="lp-kv-line"><span>系統串接</span><b>${esc(fm.hasSys || '尚未選擇')}${fm.hasSys === '架設或串接現有系統' ? `(${sysList.length} 套)` : ''}</b></div>
-          <div class="lp-kv-line"><span>外部廠商開發費</span><b>${extCost > 0 ? `$${fmtN(Math.round(extCost), 0)} 元` : '無／未填'}</b></div>
-          <div class="lp-kv-line"><span>個人資料</span><b>${esc(fm.hasPII || '尚未選擇')}${fm.hasPII === '有個資' ? `(${piiList.length} 項)` : ''}</b></div>
+          <div class="lp-kv-line"><span>系統串接</span><b>${esc(fm.hasSys || '尚未選擇')}${isSysNeeded(fm.hasSys) ? `(${sysList.length} 套${hasPendingSysDev ? '・含尚待確認' : ''})` : ''}</b></div>
+          <div class="lp-kv-line"><span>外部廠商開發費</span><b>${extCost > 0 ? `$${fmtN(Math.round(extCost), 0)} 元` : (hasPendingSysDev ? '尚待確認' : '無／未填')}</b></div>
+          <div class="lp-kv-line"><span>機敏資料(含個資)</span><b>${esc(fm.hasPII || '尚未選擇')}${isPiiYes(fm.hasPII) ? `(${piiList.length} 項)` : ''}</b></div>
           <div class="lp-kv-line"><span>專案預算</span><b>${esc(fm.hasBudget || '尚未選擇')}</b></div>
+          ${chTxt ? `<div class="lp-kv-line"><span>使用者操作介面</span><b>${esc(chTxt.length > 26 ? chTxt.slice(0, 26) + '…' : chTxt)}</b></div>` : ''}
         </div>
         ${renderBenefitKpiBlock(false, { showQuality: false })}
         <div class="lp-section lp-status-foot">
           ${missing.length
             ? `<div class="lp-missing-title">尚待補齊</div>${renderMissingListHtml(missing)}`
-            : '<div class="lp-all-ok">✓ 系統與個資檢核已填妥，可點「下一步」</div>'}
+            : '<div class="lp-all-ok">✓ 系統與機敏資料檢核已填妥，可點「下一步」</div>'}
         </div>
       </div>`;
   }
@@ -657,18 +835,22 @@
     const fm = S.form || {};
     const d = C.derived();
     const isOcr = S.history.includes('ocr');
+    const isMentor = !isOcr && hasMentor(S);
     const pName = (fm.projectName || '').trim();
     const nameLen = pName.length;
     const dup = pName ? C.checkProjectNameDuplicate(pName) : null;
     const unitStr = [fm.division, fm.dept, fm.section].filter(Boolean).join(' ／ ') || '(待填提案單位)';
     const contactStr = [fm.name, fm.ext].filter(Boolean).join(' ｜ ') || '(待填聯絡窗口)';
-    const useUnits = fm.useSameUnit === 'yes'
-      ? '同提案單位'
-      : (fm.useSameUnit === 'all'
-        ? '全行使用'
-        : ((fm.useUnits || []).map(u => [u.division, u.dept].filter(Boolean).join(' ')).filter(Boolean).join('、') || '(待填使用單位)'));
+    const useUnits = fm.allBankStaff
+      ? '全行人員'
+      : (fm.useSameUnit === 'yes'
+        ? '同提案單位'
+        : (fm.useSameUnit === 'all'
+          ? '全行使用'
+          : ((fm.useUnits || []).map(u => [u.division, u.dept].filter(Boolean).join(' ')).filter(Boolean).join('、') || '(待填使用單位)')));
 
-    const { tot, yrAmt } = calcAnnualSaving(isOcr);
+    const { tot, stu, effectiveFte, yrAmt } = calcAnnualSaving(isOcr);
+    const hasQuant = tot.validRows > 0 || (isMentor && stu?.isValid);
     const ocrCost = isOcr ? C.totalOcrCost() : null;
     const flat = C.flattenWorkflowSteps(S.workflowSteps || [], S.workflowEntryBranch);
     const aiSteps = flat.filter(x => (x.step.isAiAssisted || x.step.stage === 'asis_only') && (x.step.name || '').trim()).length;
@@ -704,8 +886,9 @@
         <div class="lp-section">
           <div class="lp-section-title">承接全案核心數據</div>
           ${isOcr ? `<div class="lp-kv-line"><span>OCR 合格文件</span><b>${ocrCost ? `${ocrCost.qualifiedCount} 種` : '0 種'}</b></div>` : ''}
-          ${!isOcr && aiSteps > 0 ? `<div class="lp-kv-line"><span>AI 協助步驟</span><b>${aiSteps} 個步驟</b></div>` : ''}
-          <div class="lp-kv-line"><span>年度預估效益</span><b>${tot.validRows ? `${fmtN(tot.totalFte, 2)} FTE${yrAmt > 0 ? `($${fmtN(yrAmt, 0)}/年)` : ''}` : '質化說明／未量化'}</b></div>
+          ${!isOcr && !isMentorExcl(S) && aiSteps > 0 ? `<div class="lp-kv-line"><span>AI 協助步驟</span><b>${aiSteps} 個步驟</b></div>` : ''}
+          ${isMentor && (S.mentor?.courseTopic || '').trim() ? `<div class="lp-kv-line"><span>課程主題</span><b>${esc(S.mentor.courseTopic.trim())}</b></div>` : ''}
+          <div class="lp-kv-line"><span>年度預估效益</span><b>${hasQuant ? `${fmtN(isMentor ? effectiveFte : tot.totalFte, 2)} FTE${yrAmt > 0 ? `($${fmtN(yrAmt, 0)}/年)` : ''}` : '質化說明／未量化'}</b></div>
         </div>
 
         <div class="lp-section lp-status-foot">
@@ -724,15 +907,20 @@
     const intro = C.getIntroMode();
     const id = intro ? null : C.current();
 
-    // 1. P3-R1 (wwwww)：頁內雙層工作室（步驟 1～3 流程圖 ＋ 步驟 4～5 效益與資源）
+    // 1. P3-R1 (wwwww)：頁內雙層工作室（步驟 1～3 流程圖/AI Mentor ＋ 步驟 4～5 效益與資源）
     if (id === 'wwwww') {
       layout.classList.remove('has-live-panel');
       side.innerHTML = '';
+      const S = C.getState();
       const strip = document.getElementById('wFlowScenarioStrip');
       if (strip) {
         const html = renderPriorContextChips();
         strip.innerHTML = html;
         strip.hidden = !html;
+      }
+      const mentorPanel = document.getElementById('mentorLivePanel');
+      if (mentorPanel) {
+        mentorPanel.innerHTML = isMentorExcl(S) ? buildMentorLivePanel() : '';
       }
       const wPanel = document.getElementById('wLiveBenefitPanel');
       if (wPanel) {
@@ -799,8 +987,9 @@
     refreshTimer = setTimeout(updatePanels, 55);
   }
 
-  // 1. 畫面每次重繪立即同步
+  // 1. 畫面每次重繪立即同步，並支援手動刷新事件
   document.addEventListener('fapgt:render', updatePanels);
+  document.addEventListener('fapgt:refresh-panels', updatePanels);
 
   // 2. 使用者在 #view 內打字、切換選單或點擊按鈕時即時刷新右側看板
   document.addEventListener('input', (e) => {
@@ -847,6 +1036,8 @@
     }
     if (e.target && e.target.closest('#view')) scheduleRefresh();
   });
+
+  window.FAPGT_LIVE_PANEL = { updatePanels, scheduleRefresh };
 
   // 初始載入若已渲染完成則立即補繪一次
   if (document.readyState !== 'loading') updatePanels();

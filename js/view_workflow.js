@@ -12,6 +12,37 @@
       save, render, head, navBar, metaInfoInnerHtml, usersHtml, dataSourcesHtml, benefitHtml, toast,
       totalUserFte, userRowsMissing, selectedKmSources, kmSourceLabel, isValidExternalUrl, kmDocumentsValid, wEval, lampText
     } = ctx;
+    const MENTOR_MAT_OPTS = ctx.MENTOR_MATERIAL_OPTIONS || ['對話音檔', '對話逐字稿', '教育訓練簡報', '學員話術評分規則', '其他'];
+    const hasMentorFn = ctx.hasMentorScenario || (st => {
+      const sc = st?.choices?.scenario;
+      return Array.isArray(sc) ? sc.includes('roleplay') : sc === 'roleplay';
+    });
+    const isMentorExclFn = ctx.isMentorExclusive || (st => {
+      const sc = st?.choices?.scenario;
+      return Array.isArray(sc) && sc.length === 1 && sc[0] === 'roleplay';
+    });
+    const mentorStudentBenFn = ctx.mentorStudentBenefit || (st => {
+      const m = st?.mentor || {};
+      const vals = [m.trainFreqYearly, m.trainPeoplePerPeriod, m.trainTimesPerPerson, m.trainAvgMinutes];
+      const hasAnyInput = vals.some(v => String(v ?? '').trim() !== '');
+      const nums = vals.map(v => Number(String(v ?? '').trim()));
+      const ok = hasAnyInput && vals.every((v, idx) => String(v ?? '').trim() !== '' && Number.isFinite(nums[idx]) && nums[idx] > 0);
+      if (!ok) return { hasAnyInput, isValid: false, isPartial: hasAnyInput, yearlyHours: 0, monthlyHours: 0, fte: 0 };
+      const yearlyHours = (nums[0] * nums[1] * nums[2] * nums[3]) / 60;
+      const base = F?.meta?.fteBase || 1612.8;
+      return { hasAnyInput: true, isValid: true, isPartial: false, yearlyHours, monthlyHours: yearlyHours / 12, fte: yearlyHours / base };
+    });
+    const mentorEvalFn = ctx.mentorEval || (st => {
+      const m = st?.mentor || {};
+      const mats = Array.isArray(m.materialTypes) ? m.materialTypes : [];
+      const sOk = [m.stage1Goal, m.stage2Materials, m.stage3Training, m.stage4Review].every(v => String(v || '').trim().length >= 2);
+      const cnt = Number(String(m.courseCount ?? '').trim());
+      const cOk = String(m.courseTopic || '').trim().length >= 2
+        && Number.isInteger(cnt) && cnt >= 1 && cnt <= 1000
+        && mats.length > 0
+        && (!mats.includes('其他') || String(m.materialOther || '').trim().length >= 1);
+      return { stagesOk: sOk, courseOk: cOk, isComplete: isMentorExclFn(st) ? (sOk && cOk) : cOk };
+    });
     const S = new Proxy({}, {
       get: (_, p) => ctx.getState()[p],
       set: (_, p, v) => { ctx.getState()[p] = v; return true; },
@@ -185,8 +216,8 @@
             <div class="v5-collapsible-body" style="margin-top:10px">
               <div class="v5-tier-l2">
                 <div class="v5-subsec-head">
-                  <span class="v5-subsec-title"><span class="v5-subsec-code">2-1</span> 使用角色與人數 (共 ${(S.users || []).length} 種)<span class="req">*</span></span>
-                  <button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>
+                  <span class="v5-subsec-title"><span class="v5-subsec-code">2-1</span> ${S.form?.allBankStaff ? '使用角色與人數（全行人員）' : `使用角色與人數 (共 ${(S.users || []).length} 種)`}<span class="req">*</span></span>
+                  ${S.form?.allBankStaff ? '' : '<button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>'}
                 </div>
                 <div class="v5-tier-l3">
                   ${usersHtml({ hideHeader: true })}
@@ -240,6 +271,7 @@
   }
 
   function availableRolePillsHtml(step, idx) {
+    if (S.form?.allBankStaff) return '';
     const userRoles = S.users.map(u => (u.role || '').trim()).filter(Boolean);
     if (!userRoles.length) {
       return `<div class="role-pills-empty">上方「1. 誰做這件事」尚未填寫角色名稱，您可先在上方新增，或點下方「＋ 其他角色」手動填寫。</div>`;
@@ -500,7 +532,7 @@
           } else {
             subBranchHtml = `
               <div class="sub-branch-add-bar">
-                <button type="button" class="step-mini-link branch-add-btn is-sub-btn" data-act="add-sub-branch" data-bkey="${esc(subOwnerKey)}">＋ 在 ${esc(bCode)} 後加入子分支(依條件走一條 / 同時進行)</button>
+                <button type="button" class="step-mini-link branch-add-btn is-sub-btn" data-act="add-sub-branch" data-bkey="${esc(subOwnerKey)}">＋ 在 ${esc(bCode)} 後加入子分支(依條件分流 / 同時進行)</button>
               </div>`;
           }
         }
@@ -591,12 +623,12 @@
       <div class="workflow-branch-box ${isParallel ? 'is-parallel-box' : ''} ${isEntry ? 'is-entry-branch' : ''} ${depth >= 2 ? 'is-sub-branch-box' : ''}" data-branch-box="${esc(keyStr)}">
         <div class="workflow-branch-head">
           <div class="workflow-branch-cond-wrap">
-            <span class="branch-diamond-tag ${isParallel ? 'is-parallel' : ''}">${esc(baseNo)} ${isParallel ? '∥ 同時進行' : '◇ 依條件走一條'}</span>
+            <span class="branch-diamond-tag ${isParallel ? 'is-parallel' : ''}">${esc(baseNo)} ${isParallel ? '∥ 同時進行' : '◇ 依條件分流'}</span>
             <input type="text" class="branch-cond-input" data-branch-cond="${esc(keyStr)}" value="${esc(branch.condition || '')}" placeholder="${isParallel ? '同時要做哪些事／有哪些入口？(例：線上與紙本同時進件)' : '判斷什麼條件？(例：案件類型？或 金額是否超過 100 萬？)'}">
           </div>
           <div class="workflow-branch-head-actions">
             <div class="branch-kind-switch" role="group" aria-label="分支類型">
-              <button type="button" class="branch-kind-btn ${!isParallel ? 'is-active' : ''}" data-act="set-branch-kind" data-bkey="${esc(keyStr)}" data-kind="decision">◇ 依條件走一條</button>
+              <button type="button" class="branch-kind-btn ${!isParallel ? 'is-active' : ''}" data-act="set-branch-kind" data-bkey="${esc(keyStr)}" data-kind="decision">◇ 依條件分流</button>
               <button type="button" class="branch-kind-btn ${isParallel ? 'is-active' : ''}" data-act="set-branch-kind" data-bkey="${esc(keyStr)}" data-kind="parallel">∥ 同時進行</button>
             </div>
             ${paths.length < maxPaths ? `<button type="button" class="step-mini-link" data-act="add-branch-path" data-bkey="${esc(keyStr)}">＋ 新增(${paths.length}/${maxPaths})</button>` : ''}
@@ -613,7 +645,7 @@
     if (!step.branch || !Array.isArray(step.branch.paths)) {
       return `
         <div class="step-branch-add-bar">
-          <button type="button" class="step-mini-link branch-add-btn" data-act="add-step-branch" data-step-idx="${idx}">＋ 在此步驟後加入分支(依條件走一條 / 同時進行，最多 ${F.features?.maxBranchPaths || 3} 條)</button>
+          <button type="button" class="step-mini-link branch-add-btn" data-act="add-step-branch" data-step-idx="${idx}">＋ 在此步驟後加入分支(依條件分流 / 同時進行，最多 ${F.features?.maxBranchPaths || 3} 條)</button>
         </div>`;
     }
     return renderBranchEditorBox(step.branch, idx, brNo);
@@ -630,16 +662,12 @@
       : `<div class="v3-ai-empty-hint">尚未有步驟選擇 AI 協助。請在上方區塊 2 的步驟卡中，選擇「要，請 AI 協助」或「AI 後省略」。</div>`;
 
     return `
-      <div class="v4-sec3-guide-box">※ <strong>何時需要填寫？</strong>每次提案都會印入簡報總結頁，幫助評估單位快速了解「最後要交付什麼成品」與「同仁要從哪裡操作」(以下兩欄為必填；資料來源與參考附件為選填)。</div>
+      <div class="v4-sec3-guide-box">※ <strong>何時需要填寫？</strong>每次提案都會印入簡報總結頁，幫助評估單位快速了解「最後要交付什麼成品」(此欄為必填；資料來源與參考附件為選填；操作介面請於第 4 區「＋ 使用者操作介面（選填）」補充)。</div>
       ${pickSummary}
-      <div class="workflow-tobe-overall u-grid-2" style="margin-top:10px">
+      <div class="workflow-tobe-overall" style="margin-top:10px">
         <div class="workflow-field-group" data-field="output" style="margin:0">
           <label class="lbl">希望 AI 最後交出什麼成果？<span class="req">*</span><span class="v3-dual-sub">(產出格式與內容)</span><span class="minimum-hint">(至少 6 字)</span></label>
           <textarea class="auto-grow-ta" rows="2" data-k="output" data-w="1" placeholder="例：自動產出標準欄位 Excel 文件與檢核異常報告">${esc(S.form.output || '')}</textarea>
-        </div>
-        <div class="workflow-field-group" data-field="channel" style="margin:0">
-          <label class="lbl">同仁預計從哪裡操作？<span class="req">*</span><span class="v3-dual-sub">(使用入口／串接需求)</span><span class="minimum-hint">(至少 6 字)</span></label>
-          <textarea class="auto-grow-ta" rows="2" data-k="channel" data-w="1" placeholder="例：於內部 Web 平台使用；產出資料需轉入核心系統">${esc(S.form.channel || '')}</textarea>
         </div>
       </div>
     `;
@@ -655,7 +683,7 @@
               <strong>✓ 系統可自動畫出</strong>
               <ul>
                 <li>依序執行的多步驟(支援導入 AI 後<strong>新增</strong>或<strong>省略</strong>步驟)</li>
-                <li>單層「◇ 依條件走一條」或「∥ 同時進行」(含開頭多入口、支線直接結束)</li>
+                <li>單層「◇ 依條件分流」或「∥ 同時進行」(含開頭多入口、支線直接結束)</li>
                 <li>自動標註「痛點 1、2」編號與 To-Be 改善對應</li>
               </ul>
             </div>
@@ -710,7 +738,7 @@
       modal.className = 'flow-fs-modal';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
-      modal.setAttribute('aria-label', '流程圖放大檢視');
+      modal.setAttribute('aria-label', '流程圖完整檢視');
       modal.addEventListener('click', (e) => {
         if (e.target === modal || e.target.closest('[data-fs-close]')) {
           modal.hidden = true;
@@ -961,7 +989,7 @@
       const isParallel = br.kind === 'parallel';
       const isEntry = keyStr === '-1';
       const baseNo = brNo || (isEntry ? '2.1' : `2.${Number(keyStr) + 2}`);
-      const cond = (br.condition || '').trim() || (isParallel ? (isEntry ? '不同入口同時進行' : '同時進行') : '依條件走一條');
+      const cond = (br.condition || '').trim() || (isParallel ? (isEntry ? '不同入口同時進行' : '同時進行') : '依條件分流');
       const paths = br.paths || [];
       const anyVisibleInKind = paths.some(p => (p.steps || []).some(bs => kind === 'asis' ? bs.stage !== 'tobe_only' : bs.stage !== 'asis_only'));
       if (!anyVisibleInKind && kind === 'asis') return '';
@@ -1024,12 +1052,13 @@
         const lblHtml = hideTrackLbl
           ? (delPathBtn ? `<div class="flow-branch-label ${isParallel ? 'is-parallel' : ''} is-minimal-lbl"><span>${esc(trackCode)}</span>${delPathBtn}</div>` : '')
           : `<div class="flow-branch-label ${isParallel ? 'is-parallel' : ''} ${!isDetail ? 'is-clickable-lbl' : ''}" ${!isDetail ? `role="button" tabindex="0" data-flow-focus-label="${esc(keyStr)}|${pi}" title="點擊編輯此軌道名稱"` : ''}><span>${esc(trackCode)} ${esc(pLabel)}</span>${delPathBtn}</div>`;
+        const colCls = `flow-branch-col ${p.endsFlow ? 'is-ended-col' : 'is-merge-col'}`;
         if (p.skipPath) {
           const restoreBtn = !isDetail
             ? `<button type="button" class="flow-skip-quick-btn is-restore" data-flow-toggle-skip="0" data-bkey="${esc(keyStr)}" data-path-idx="${pi}" title="點擊在此軌道補加步驟">＋ 補加步驟</button>`
             : '';
           return `
-            <div class="flow-branch-col">
+            <div class="${colCls}">
               ${lblHtml}
               <div class="flow-align-spacer is-branch-skip" title="此軌道無須額外步驟，直接略過接下一步／完成">
                 <div class="flow-align-pass-line"></div>
@@ -1043,7 +1072,7 @@
           ? `<button type="button" class="flow-skip-quick-btn" data-flow-toggle-skip="1" data-bkey="${esc(keyStr)}" data-path-idx="${pi}" title="若此軌道不需要任何步驟，點此改為直接略過貫穿線">↪ 改為直接略過</button>`
           : '';
         return `
-          <div class="flow-branch-col">
+          <div class="${colCls}">
             ${lblHtml}
             ${bodyHtml}
             ${quickSkipBtn}
@@ -1070,7 +1099,7 @@
             <span class="flow-branch-diamond-txt ${!isDetail ? 'is-clickable-diamond' : ''}" ${!isDetail ? `role="button" tabindex="0" data-flow-edit-branch="${esc(keyStr)}" title="點擊編輯分支條件與軌道"` : ''}>${esc(baseNo)} ${isParallel ? '∥ ' : '◇ '}${esc(cond)}</span>
             ${addPathBtn}${delBranchBtn}
           </div>
-          <div class="flow-branch-cols cols-${paths.length}">${colsHtml}</div>
+          <div class="flow-branch-cols cols-${paths.length} has-fork ${allEnded ? '' : 'has-merge'} ${isParallel ? 'is-parallel' : ''}">${colsHtml}</div>
         </div>
         ${afterSlot}
       `;
@@ -1784,17 +1813,22 @@
   }
 
   function renderFlowQuickSetupInnerHtml() {
+    const isAllBank = Boolean(S.form?.allBankStaff);
     const validUsers = (S.users || []).filter(u => (u.role || '').trim());
     const totalPeople = validUsers.reduce((sum, u) => sum + (Number(u.count) || 0), 0);
-    const s1Ok = validUsers.length > 0 && validUsers.every(u => u.unit && u.role && u.count && u.task);
+    const s1Ok = isAllBank || (validUsers.length > 0 && validUsers.every(u => u.unit && u.role && u.count));
     const sel = S._flowInspector || null;
 
-    const whoShort = validUsers.length
-      ? `${validUsers[0].role}${validUsers.length > 1 ? ` 等${validUsers.length}角` : ''}·${totalPeople}人`
-      : '待填角色';
-    const whoTip = validUsers.length
-      ? `1. 誰做這件事：${validUsers.map(u => `${u.role}(${u.count || 0}人)`).join('、')}`
-      : '1. 誰做這件事(執行角色)：尚未填寫，點擊前往填寫';
+    const whoShort = isAllBank
+      ? '全行人員'
+      : (validUsers.length
+          ? `${validUsers[0].role}${validUsers.length > 1 ? ` 等${validUsers.length}角` : ''}·${totalPeople}人`
+          : '待填角色');
+    const whoTip = isAllBank
+      ? '1. 誰做這件事：全行人員（免逐一填寫角色明細）'
+      : (validUsers.length
+          ? `1. 誰做這件事：${validUsers.map(u => `${u.role}(${u.count || 0}人)`).join('、')}`
+          : '1. 誰做這件事(執行角色)：尚未填寫，點擊前往填寫');
 
     return `
         <button type="button" class="v4-setup-pill ${s1Ok ? 'is-ok' : 'is-pending'} ${sel?.type === 'who' ? 'is-active' : ''}" data-act="v3-scroll-to" data-target="v3-sec-1" title="${esc(whoTip)}">
@@ -2083,7 +2117,7 @@
           <div class="v5-seg-group v5-seg-grid-2" role="radiogroup" aria-label="分支類型">
             <label class="v5-seg-opt ${!isParallel ? 'is-active' : ''}">
               <input type="radio" name="fiBrKind_${esc(bKey)}" data-fi-br-kind="1" value="decision" ${!isParallel ? 'checked' : ''}>
-              <span>◇ 依條件走一條(判斷分流)</span>
+              <span>◇ 依條件分流(判斷分流)</span>
             </label>
             <label class="v5-seg-opt ${isParallel ? 'is-active' : ''}">
               <input type="radio" name="fiBrKind_${esc(bKey)}" data-fi-br-kind="1" value="parallel" ${isParallel ? 'checked' : ''}>
@@ -2144,8 +2178,8 @@
       </div>
       <div class="v4-insp-scroll v4-insp-embedded">
         <div class="v5-subsec-head">
-          <span class="v5-subsec-title">執行角色清單 (共 ${(S.users || []).length} 種)<span class="req">*</span></span>
-          <button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>
+          <span class="v5-subsec-title">${S.form?.allBankStaff ? '執行角色清單（全行人員）' : `執行角色清單 (共 ${(S.users || []).length} 種)`}<span class="req">*</span></span>
+          ${S.form?.allBankStaff ? '' : '<button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>'}
         </div>
         ${usersHtml({ hideHeader: true })}
         <div class="v4-insp-footer">
@@ -2163,7 +2197,7 @@
         </div>
         <div class="v4-insp-title-row">
           <strong>③ AI 產出與使用方式</strong>
-          <small>填寫預期成果、操作入口、資料來源與參考附件</small>
+          <small>填寫預期成果、資料來源與參考附件</small>
         </div>
       </div>
       <div class="v4-insp-scroll v4-insp-embedded">
@@ -2189,11 +2223,32 @@
   }
 
   function renderFlowRoleSummaryPanelHtml() {
+    const isAllBank = Boolean(S.form?.allBankStaff);
+    if (isAllBank) {
+      return `
+        <div class="v4-insp-head">
+          <div>
+            <strong>使用角色與人數摘要</strong>
+            <small>與左側「1. 誰做這件事」即時同步</small>
+          </div>
+        </div>
+        <div class="v4-insp-scroll">
+          <div class="v5-flow-stat-inline">
+            <span>適用範圍 <strong>全行人員</strong></span>
+            <span class="v5-stat-sep">｜</span>
+            <span class="v5-role-ok-txt">✓ 已填妥</span>
+          </div>
+          <div class="lp-section">
+            <div class="v5-allbank-banner">全行人員（免逐一列舉角色）</div>
+          </div>
+        </div>
+      `;
+    }
     const users = Array.isArray(S.users) ? S.users : [];
     const filledUsers = users.filter(u => (u.role || '').trim() || (u.unit || '').trim() || String(u.count || '').trim() || (u.task || '').trim());
     const validRoleCount = users.filter(u => (u.role || '').trim()).length;
     const totalPeople = users.reduce((sum, u) => sum + (Number(u.count) || 0), 0);
-    const missingCount = users.filter(u => !(u.unit || '').trim() || !(u.role || '').trim() || !String(u.count || '').trim() || !(u.task || '').trim()).length;
+    const missingCount = users.filter(u => !(u.unit || '').trim() || !(u.role || '').trim() || !String(u.count || '').trim()).length;
 
     const listHtml = filledUsers.length
       ? filledUsers.map((u) => {
@@ -2204,7 +2259,7 @@
           const cntText = (String(u.count || '').trim() && Number.isFinite(cntVal) && cntVal > 0)
             ? `${fmtN(cntVal, 0)} 人`
             : '待補人數';
-          const isMiss = !unitStr || !(u.role || '').trim() || !String(u.count || '').trim() || !(u.task || '').trim();
+          const isMiss = !unitStr || !(u.role || '').trim() || !String(u.count || '').trim();
           return `
             <div class="v5-role-sum-item ${isMiss ? 'is-incomplete' : ''}">
               <div class="v5-role-sum-top">
@@ -2250,6 +2305,7 @@
   function updateFlowRightPanel() {
     const roleWrap = $('#flowRoleSummaryWrap');
     if (roleWrap) roleWrap.innerHTML = renderFlowRoleSummaryPanelHtml();
+    if (isMentorExclFn(S)) return;
     const wrap = $('#flowRightInspectorWrap');
     if (!wrap) return;
     wrap.innerHTML = renderFlowRightPanelHtml();
@@ -2277,22 +2333,142 @@
     }
   }
 
+  function renderMentorStageOverviewHtml() {
+    const m = S.mentor || {};
+    const stages = [
+      { key: 'stage1Goal', num: '①', title: '訓練目的', ph: '例：讓新進理專或客服同仁於正式上線前完成高頻客訴與商品話術演練' },
+      { key: 'stage2Materials', num: '②', title: '教育訓練課程素材與準備', ph: '例：彙整標準話術手冊、過往優良對話逐字稿與評分指標供 AI 建立情境' },
+      { key: 'stage3Training', num: '③', title: 'AI 學員對話訓練', ph: '例：AI 扮演不同客戶類型與學員進行多輪語音／文字模擬對練並即時回饋' },
+      { key: 'stage4Review', num: '④', title: '訓練結果檢視與追蹤', ph: '例：自動產出學員評分報告、弱項分析與主管追蹤儀表板' }
+    ];
+    return `<div id="mentorStageOverview" class="mentor-stage-list">
+      ${stages.map(st => {
+        const val = m[st.key] || '';
+        const ok = String(val).trim().length >= 2;
+        return `<div class="mentor-stage-item ${ok ? 'is-done' : ''}">
+          <div class="mentor-stage-head">
+            <span class="mentor-stage-title"><span class="mentor-stage-num">${st.num}</span>${esc(st.title)}<span class="req">*</span></span>
+            <span class="u-hint-tag ${ok ? 'is-ok' : ''}">${ok ? '✓ 已填寫' : '至少 2 字'}</span>
+          </div>
+          <textarea class="auto-grow-ta" rows="2" data-mentor-field="${st.key}" placeholder="${esc(st.ph)}" aria-label="${esc(st.title)}">${esc(val)}</textarea>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  function renderMentorCourseSectionHtml() {
+    const m = S.mentor || {};
+    const mats = Array.isArray(m.materialTypes) ? m.materialTypes : [];
+    return `<div id="mentorCourseSection" class="mentor-course-card">
+      <div class="mentor-course-head">
+        <strong>期望上線課程資料</strong>
+        <span class="u-hint-tag ${mentorEvalFn(S).courseOk ? 'is-ok' : ''}">${mentorEvalFn(S).courseOk ? '✓ 已填妥' : '必填項目'}</span>
+      </div>
+      <div class="u-grid-2">
+        <div class="field" style="margin-bottom:8px">
+          <label class="lbl">課程主題<span class="req">*</span></label>
+          <input type="text" data-mentor-field="courseTopic" value="${esc(m.courseTopic || '')}" placeholder="例：新進理專基金銷售話術演練">
+        </div>
+        <div class="field" style="margin-bottom:8px">
+          <label class="lbl">預計建課堂數(堂)<span class="req">*</span></label>
+          <input type="number" min="1" max="1000" step="1" data-mentor-field="courseCount" value="${esc(m.courseCount ?? '')}" placeholder="例：8">
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label class="lbl">現有教材形式(可複選)<span class="req">*</span></label>
+        <div class="mentor-mat-grid">
+          ${MENTOR_MAT_OPTS.map(opt => {
+            const checked = mats.includes(opt);
+            return `<label class="mentor-mat-chip ${checked ? 'is-checked' : ''}">
+              <input type="checkbox" data-mentor-mat="${esc(opt)}" ${checked ? 'checked' : ''}>
+              <span>${esc(opt)}</span>
+            </label>`;
+          }).join('')}
+        </div>
+        <div class="field" id="mentorMaterialOtherWrap" ${mats.includes('其他') ? '' : 'hidden'} style="margin-top:8px;margin-bottom:0">
+          <label class="lbl">其他教材形式說明<span class="req">*</span></label>
+          <input type="text" data-mentor-field="materialOther" value="${esc(m.materialOther || '')}" placeholder="例：線上題庫、PDF 產品說明書">
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function renderMentorStudentCalcHtml() {
+    const stBen = mentorStudentBenFn(S);
+    const fteBase = F?.meta?.fteBase || 1612.8;
+    if (stBen.isValid) {
+      return `<span>✓ 學員訓練提升：年約 <b>${fmtN(stBen.yearlyHours, 1)} 小時</b>（<b>${fmtN(stBen.fte, 2)} FTE</b>，公式：A×B×C×D÷60÷${fteBase}）</span>`;
+    }
+    if (stBen.isPartial) {
+      return `<span style="color:#b45309">⚠ 請完整填寫 (A)(B)(C)(D) 四項正數以試算學員訓練 FTE</span>`;
+    }
+    return `<span>填寫 (A)(B)(C)(D) 四項參數後自動換算學員訓練提升 FTE</span>`;
+  }
+
+  function renderMentorCombinedTotalHtml() {
+    const tot = totalUserFte();
+    const stBen = mentorStudentBenFn(S);
+    const instFte = tot.validRows ? tot.totalFte : 0;
+    const stuFte = stBen.isValid ? stBen.fte : 0;
+    return `<span>雙面向效益合計：面向一（講師節省）<b>${fmtN(instFte, 2)} FTE</b> ＋ 面向二（學員提升）<b>${fmtN(stuFte, 2)} FTE</b></span><strong>合計 ${fmtN(instFte + stuFte, 2)} FTE</strong>`;
+  }
+
+  function renderMentorStudentBenefitCardHtml() {
+    const m = S.mentor || {};
+    return `<div id="mentorStudentBenefitCard" class="mentor-aspect-card">
+      <div class="mentor-aspect-head">
+        <span class="mentor-aspect-title">面向二：預期 AI 協助學員提升訓練時數</span>
+        <span class="badge-opt">選填，與面向一擇一或並填</span>
+      </div>
+      <div class="mentor-benefit-grid-4">
+        <div class="u-field">
+          <label class="u-field-lbl">(A) 舉辦教育訓練頻率(次/年)<span class="req">*</span></label>
+          <input type="number" min="1" max="10000" step="1" data-mentor-benefit="trainFreqYearly" value="${esc(m.trainFreqYearly ?? '')}" placeholder="例：4">
+        </div>
+        <div class="u-field">
+          <label class="u-field-lbl">(B) 預估每週期訓練人數(人)<span class="req">*</span></label>
+          <input type="number" min="1" max="100000" step="1" data-mentor-benefit="trainPeoplePerPeriod" value="${esc(m.trainPeoplePerPeriod ?? '')}" placeholder="例：50">
+        </div>
+        <div class="u-field">
+          <label class="u-field-lbl">(C) 預估每人每期訓練次數(次)<span class="req">*</span></label>
+          <input type="number" min="1" max="10000" step="1" data-mentor-benefit="trainTimesPerPerson" value="${esc(m.trainTimesPerPerson ?? '')}" placeholder="例：3">
+        </div>
+        <div class="u-field">
+          <label class="u-field-lbl">(D) 平均課程時長(分鐘)<span class="req">*</span></label>
+          <input type="number" min="0.1" max="1440" step="any" data-mentor-benefit="trainAvgMinutes" value="${esc(m.trainAvgMinutes ?? '')}" placeholder="例：30">
+        </div>
+      </div>
+      <div class="mentor-calc-bar" id="mentorStudentCalcBar">${renderMentorStudentCalcHtml()}</div>
+      <div class="mentor-combined-bar" id="mentorCombinedTotalBar">${renderMentorCombinedTotalHtml()}</div>
+    </div>`;
+  }
+
   function viewW(node) {
     S._wCollapsed = S._wCollapsed || {};
     if (!S._wLayoutMode) S._wLayoutMode = 'flow';
     const isFlowFirst = S._wLayoutMode === 'flow';
+    const isAllBank = Boolean(S.form?.allBankStaff);
+    const mentorHas = Boolean(hasMentorFn(S));
+    const mentorOnly = Boolean(isMentorExclFn(S));
+    const mEval = mentorHas ? mentorEvalFn(S) : null;
+    const stBen = mentorHas ? mentorStudentBenFn(S) : null;
+
     const validUsers = (S.users || []).filter(u => (u.role || '').trim());
     const totalPeople = validUsers.reduce((sum, u) => sum + (Number(u.count) || 0), 0);
     const validSteps = (S.workflowSteps || []).filter(s => (s.name || '').trim());
     const flatAll = flattenWorkflowSteps(S.workflowSteps || [], S.workflowEntryBranch);
-    const aiStepsCount = flatAll.filter(x => (x.step.isAiAssisted || x.step.stage === 'asis_only') && (x.step.name || '').trim()).length;
     const tot = totalUserFte();
 
-    const s1Ok = validUsers.length > 0 && validUsers.every(u => u.unit && u.role && u.count && u.task);
-    const s2Ok = validSteps.length > 0 && validSteps.every(s => s.stage === 'tobe_only'
+    const s1Ok = isAllBank || (validUsers.length > 0 && validUsers.every(u => u.unit && u.role && u.count));
+    const stepsOk = validSteps.length > 0 && validSteps.every(s => s.stage === 'tobe_only'
       ? Boolean((s.name || '').trim())
       : Boolean((s.name || '').trim() && (s.stage === 'asis_only' || !s.isAiAssisted || (s.aiHelp || '').trim())));
-    const s3Ok = tot.validRows > 0 || (S.form.benefit || '').trim().length >= 10;
+    const s2Ok = mentorOnly
+      ? Boolean(mEval?.isComplete)
+      : (mentorHas ? (stepsOk && Boolean(mEval?.courseOk)) : stepsOk);
+    const s3Ok = mentorHas
+      ? (!stBen.isPartial && (tot.validRows > 0 || stBen.isValid || (S.form.benefit || '').trim().length >= 10))
+      : (tot.validRows > 0 || (S.form.benefit || '').trim().length >= 10);
     const s4Ok = Boolean(S.form.hasSys && S.form.hasPII);
     // 剛進入 P3-R1 時：4 個大區塊預設全部收合(右側摘要同步收合)
     if (ctx.getWEntering()) {
@@ -2306,13 +2482,12 @@
       ? `<div class="unsure-context-banner" style="margin-bottom:14px">
           <div class="unsure-context-head">
             <span>參考：您先前在「輔助判斷」填寫的工作內容</span>
-            ${!(S.workflowSteps?.[0]?.action || '').trim() ? `<button type="button" class="btn-link" data-act="apply-aipart-step1">帶入步驟 1</button>` : ''}
+            ${(!mentorOnly && !(S.workflowSteps?.[0]?.action || '').trim()) ? `<button type="button" class="btn-link" data-act="apply-aipart-step1">帶入步驟 1</button>` : ''}
           </div>
           <div class="unsure-context-text">${esc(S.form.aiPart.trim())}</div>
         </div>`
       : '';
     S._flowViewMode = 'both';
-    const flowMode = 'both';
     const stepSummaryText = formatWorkflowSummaryText(S.workflowSteps || []) || '尚未填寫';
     const curStepCount = (S.workflowSteps || []).length;
 
@@ -2343,13 +2518,13 @@
     const statusStrip = `
       <div class="w-status-strip">
         <div class="w-status-pill"><span class="w-status-tag">1. 誰做這件事</span><span class="lamp" id="lamp-who"></span></div>
-        <div class="w-status-pill"><span class="w-status-tag">2. 現在怎麼做與 AI 改善</span><span class="lamp" id="lamp-what"></span></div>
+        <div class="w-status-pill"><span class="w-status-tag">${mentorOnly ? '2. AI Mentor 4 階段與課程資料' : '2. 現在怎麼做與 AI 改善'}</span><span class="lamp" id="lamp-what"></span></div>
         <div class="w-status-pill"><span class="w-status-tag">3. 預期效益</span><span class="lamp" id="lamp-benefit"></span></div>
-        <div class="w-status-pill"><span class="w-status-tag">4. 系統、個資與預算</span><span class="lamp" id="lamp-meta"></span></div>
+        <div class="w-status-pill"><span class="w-status-tag">4. 系統、機敏資料與預算</span><span class="lamp" id="lamp-meta"></span></div>
       </div>
     `;
 
-    const modeSwitchBar = `
+    const modeSwitchBar = mentorOnly ? '' : `
       <div class="v4-mode-bar" role="region" aria-label="填寫模式切換">
         <div class="v5-seg-group" role="tablist" aria-label="填寫模式">
           <button type="button" role="tab" aria-selected="${isFlowFirst ? 'true' : 'false'}" class="v5-seg-opt ${isFlowFirst ? 'is-active' : ''}" data-act="set-w-layout-mode" data-w-mode="flow">
@@ -2368,17 +2543,64 @@
       </div>
     `;
 
-    const upperStudioHtml = isFlowFirst ? `
+    const sec1Summary = isAllBank
+      ? '全行人員（全行各單位同仁皆適用，免逐一填寫角色明細）'
+      : `已建立 ${validUsers.length} 個角色(共 ${totalPeople} 人)：${validUsers.map(u => u.role).join('、') || '尚未填寫'}`;
+
+    const mentorSummary = `課程主題：${(S.mentor?.courseTopic || '').trim() || '尚未填寫'} ｜ 4 階段與課程資料${mEval?.isComplete ? '已填妥' : '填寫中'}`;
+
+    const upperStudioHtml = mentorOnly ? `
+      <div class="v3-flow-studio is-flow-first v5-role-studio-row">
+        <div class="v3-flow-studio-left is-flow-canvas-col">
+          <section id="v3-sec-1" class="workflow-stage-card v5-flow-who-card ${S._wCollapsed[1] ? 'is-collapsed' : ''}" data-workflow-stage="1">
+            ${stageHeader(1, '誰做這件事', '填寫實際執行此作業的角色與人數(或勾選全行人員)', s1Ok, sec1Summary)}
+            <div class="workflow-stage-body">
+              <div class="v5-tier-l2">
+                <div class="v5-subsec-head">
+                  <span class="v5-subsec-title">${isAllBank ? '使用角色與人數（全行人員）' : `使用角色與人數 (共 ${(S.users || []).length} 種)`}<span class="req">*</span></span>
+                  ${isAllBank ? '' : '<button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>'}
+                </div>
+                <div class="v5-tier-l3">
+                  ${usersHtml({ hideHeader: true })}
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+        <aside class="v3-flow-studio-right is-flow-inspector-col">
+          <div class="v4-inspector-card v5-role-summary-card ${S._wCollapsed[1] ? 'is-panel-collapsed' : ''}" id="flowRoleSummaryWrap" aria-live="polite">
+            ${renderFlowRoleSummaryPanelHtml()}
+          </div>
+        </aside>
+      </div>
+
+      <div class="v3-flow-studio is-flow-first">
+        <div class="v3-flow-studio-left is-flow-canvas-col">
+          <section id="v3-sec-2" class="workflow-stage-card ${S._wCollapsed[2] ? 'is-collapsed' : ''}" data-workflow-stage="2">
+            ${stageHeader(2, 'AI Mentor 專屬 4 階段架構與課程資料', '依序填寫 4 階段訓練規劃與期望上線課程資料', s2Ok, mentorSummary)}
+            <div class="workflow-stage-body">
+              <div class="v5-tier-l2">
+                ${renderMentorStageOverviewHtml()}
+                ${renderMentorCourseSectionHtml()}
+              </div>
+            </div>
+          </section>
+        </div>
+        <aside class="v3-flow-studio-right is-flow-inspector-col">
+          <div class="live-panel-card v3-sticky-preview ${S._wCollapsed[2] ? 'is-panel-collapsed' : ''}" id="mentorLivePanel" aria-live="polite"></div>
+        </aside>
+      </div>
+    ` : (isFlowFirst ? `
       <!-- 第 1 區雙欄：左「1. 誰做這件事」與右「使用角色與人數摘要」頂部 100% 水平對齊 -->
       <div class="v3-flow-studio is-flow-first v5-role-studio-row">
         <div class="v3-flow-studio-left is-flow-canvas-col">
           <section id="v3-sec-1" class="workflow-stage-card v5-flow-who-card ${S._wCollapsed[1] ? 'is-collapsed' : ''}" data-workflow-stage="1">
-            ${stageHeader(1, '誰做這件事', '填寫實際執行此作業的角色與人數(非受影響對象)', s1Ok, `已建立 ${validUsers.length} 個角色(共 ${totalPeople} 人)：${validUsers.map(u => u.role).join('、') || '尚未填寫'}`)}
+            ${stageHeader(1, '誰做這件事', '填寫實際執行此作業的角色與人數(非受影響對象)', s1Ok, sec1Summary)}
             <div class="workflow-stage-body">
               <div class="v5-tier-l2">
                 <div class="v5-subsec-head">
-                  <span class="v5-subsec-title">使用角色與人數 (共 ${(S.users || []).length} 種)<span class="req">*</span></span>
-                  <button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>
+                  <span class="v5-subsec-title">${isAllBank ? '使用角色與人數（全行人員）' : `使用角色與人數 (共 ${(S.users || []).length} 種)`}<span class="req">*</span></span>
+                  ${isAllBank ? '' : '<button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>'}
                 </div>
                 <div class="v5-tier-l3">
                   ${usersHtml({ hideHeader: true })}
@@ -2425,7 +2647,7 @@
                 <button type="button" class="flow-mode-btn ${(S._flowDensity || 'full') !== 'bird' ? 'is-active' : ''}" data-flow-density="full" title="顯示角色、系統、痛點與覆核細節">完整</button>
                 <button type="button" class="flow-mode-btn ${S._flowDensity === 'bird' ? 'is-active' : ''}" data-flow-density="bird" title="僅顯示步驟編號、名稱與 AI 標籤，一眼看清長流程全貌">鳥瞰</button>
               </div>
-              <button type="button" class="btn btn-secondary btn-sm flow-fs-open-btn" data-act="open-flow-fullscreen" title="以 100% 原始大字全螢幕檢視完整痛點與覆核細節">放大檢視</button>
+              <button type="button" class="btn btn-secondary btn-sm flow-fs-open-btn" data-act="open-flow-fullscreen" title="以 100% 原始大字全螢幕檢視完整痛點與覆核細節">預覽完整流程圖</button>
             </div>
             <div id="wFlowScenarioStrip" class="live-scenario-strip" hidden></div>
             ${renderWorkflowDiagramPreview({ detail: false })}
@@ -2448,12 +2670,12 @@
         <div class="v3-flow-studio-left">
         <!-- 第 1 段：誰做這件事 -->
         <section id="v3-sec-1" class="workflow-stage-card ${S._wCollapsed[1] ? 'is-collapsed' : ''}" data-workflow-stage="1">
-          ${stageHeader(1, '誰做這件事', '填寫實際執行此作業的角色與人數(非受影響對象)', s1Ok, `已建立 ${validUsers.length} 個角色(共 ${totalPeople} 人)：${validUsers.map(u => u.role).join('、') || '尚未填寫'}`)}
+          ${stageHeader(1, '誰做這件事', '填寫實際執行此作業的角色與人數(非受影響對象)', s1Ok, sec1Summary)}
           <div class="workflow-stage-body">
             <div class="v5-tier-l2">
               <div class="v5-subsec-head">
-                <span class="v5-subsec-title">使用角色與人數 (共 ${(S.users || []).length} 種)<span class="req">*</span></span>
-                <button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>
+                <span class="v5-subsec-title">${isAllBank ? '使用角色與人數（全行人員）' : `使用角色與人數 (共 ${(S.users || []).length} 種)`}<span class="req">*</span></span>
+                ${isAllBank ? '' : '<button type="button" class="btn btn-secondary btn-sm" data-act="adduser">＋ 新增角色</button>'}
               </div>
               <div class="v5-tier-l3">
                 ${usersHtml({ hideHeader: true })}
@@ -2480,7 +2702,7 @@
                 <span class="diagram-sub">點卡片編輯・點 ＋ 加步驟或分支</span>
               </div>
               <div class="v4-canvas-toolbar">
-                <button type="button" class="btn btn-secondary btn-sm flow-fs-open-btn" data-act="open-flow-fullscreen" title="以 100% 原始大字全螢幕檢視完整痛點與覆核細節">放大檢視</button>
+                <button type="button" class="btn btn-secondary btn-sm flow-fs-open-btn" data-act="open-flow-fullscreen" title="以 100% 原始大字全螢幕檢視完整痛點與覆核細節">預覽完整流程圖</button>
               </div>
             </div>
             <div id="wFlowScenarioStrip" class="live-scenario-strip" hidden></div>
@@ -2488,31 +2710,50 @@
           </div>
         </aside>
       </div>
-    `;
+    `);
+
+    const mentorMultiCourseHtml = (mentorHas && !mentorOnly) ? `
+      <div class="v3-flow-studio is-flow-first" style="margin-top:0">
+        <div class="v3-flow-studio-left">
+          <section class="form-section-card" style="margin-top:0">
+            <div class="v5-subsec-head" style="margin-top:0">
+              <span class="v5-subsec-title">04 對練機器人（AI Mentor）補充課程資料</span>
+            </div>
+            ${renderMentorCourseSectionHtml()}
+          </section>
+        </div>
+        <aside class="v3-flow-studio-right" aria-hidden="true"></aside>
+      </div>` : '';
+
+    const benSummaryTxt = mentorHas
+      ? `面向一：${tot.validRows ? `${fmtN(tot.totalFte, 2)} FTE` : '未估算'} ｜ 面向二：${stBen.isValid ? `${fmtN(stBen.fte, 2)} FTE` : '未估算'}`
+      : (tot.validRows ? `預估年度效益：${fmtN(tot.totalFte, 2)} FTE(每月 ${fmtN(tot.totalMonthly)} 小時)` : ((S.form.benefit || '').trim() ? '已填寫質化效益說明' : '尚未填寫效益'));
 
     return head(node) + aiPartBannerHtml + statusStrip + modeSwitchBar + `
       <div class="workflow-container">
         ${upperStudioHtml}
+        ${mentorMultiCourseHtml}
 
         <!-- 第 3 區獨立雙欄：左「3. 預期效益」⇄ 右「即時效益結算看板」 -->
         <div class="v3-flow-studio is-flow-first v3-benefit-studio">
           <div class="v3-flow-studio-left">
             <section id="v3-sec-4" class="workflow-stage-card ${S._wCollapsed[3] ? 'is-collapsed' : ''}" data-workflow-stage="3">
-              ${stageHeader(3, '預期效益', '', s3Ok, tot.validRows ? `預估年度效益：${fmtN(tot.totalFte, 2)} FTE(每月 ${fmtN(tot.totalMonthly)} 小時)` : ((S.form.benefit || '').trim() ? '已填寫質化效益說明' : '尚未填寫效益'))}
+              ${stageHeader(3, '預期效益', '', s3Ok, benSummaryTxt)}
               <div class="workflow-stage-body">
                 <div class="v5-tier-l2">
                   <div class="v5-subsec-head">
-                    <span class="v5-subsec-title">量化與質化效益<span class="req">*</span></span>
+                    <span class="v5-subsec-title">${mentorHas ? '面向一：預期節省講師人力（教材準備與授課時數）' : '量化與質化效益'}<span class="req">*</span></span>
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                      <button type="button" class="btn btn-secondary btn-sm v5-accent-outline-btn" data-act="import-workflow-benefits">
+                      ${mentorOnly ? '' : `<button type="button" class="btn btn-secondary btn-sm v5-accent-outline-btn" data-act="import-workflow-benefits">
                         一鍵由改善步驟帶入
-                      </button>
+                      </button>`}
                       <button type="button" class="btn btn-secondary btn-sm" data-act="addbenefit">＋ 新增工作項目</button>
                     </div>
                   </div>
                   <div class="v5-tier-l3">
                     <div class="help" style="margin:0 0 8px">同批人參與多步驟時請分開估耗時</div>
                     ${benefitHtml(true, { hideHeader: true })}
+                    ${mentorHas ? renderMentorStudentBenefitCardHtml() : ''}
                   </div>
                 </div>
               </div>
@@ -2523,11 +2764,11 @@
           </aside>
         </div>
 
-        <!-- 第 4 區獨立雙欄：左「4. 系統、個資、操作入口與預算檢核」⇄ 右「系統與資源檢核看板」 -->
+        <!-- 第 4 區獨立雙欄：左「4. 系統、機敏資料、操作介面與預算檢核」⇄ 右「系統與資源檢核看板」 -->
         <div class="v3-flow-studio is-flow-first v3-meta-studio">
           <div class="v3-flow-studio-left">
             <section id="v3-sec-5" class="workflow-stage-card ${S._wCollapsed[4] ? 'is-collapsed' : ''}" data-workflow-stage="4">
-              ${stageHeader(4, '系統、個資與預算', '', s4Ok, `系統：${S.form.hasSys || '未選'} ｜ 個資：${S.form.hasPII || '未選'} ｜ 預算：${S.form.hasBudget || '未選'}`)}
+              ${stageHeader(4, '系統、機敏資料與預算', '', s4Ok, `系統：${S.form.hasSys || '未選'} ｜ 機敏資料：${S.form.hasPII || '未選'} ｜ 預算：${S.form.hasBudget || '未選'}`)}
               <div class="workflow-stage-body">
                 <div class="v5-tier-l2">
                   ${metaInfoInnerHtml()}
@@ -2553,10 +2794,18 @@
     const benLamp = $('#lamp-benefit');
     if (benLamp) {
       const totB = totalUserFte();
-      const benOk = totB.validRows > 0 || (S.form.benefit || '').trim().length >= 10;
+      const mentorHas = Boolean(hasMentorFn(S));
+      const stBen = mentorHas ? mentorStudentBenFn(S) : null;
+      const benOk = mentorHas
+        ? (!stBen.isPartial && (totB.validRows > 0 || stBen.isValid || (S.form.benefit || '').trim().length >= 10))
+        : (totB.validRows > 0 || (S.form.benefit || '').trim().length >= 10);
       benLamp.className = 'lamp ' + (benOk ? 'ok' : 'none');
       benLamp.textContent = benOk ? lampText.ok : lampText.none;
     }
+    const stuBar = $('#mentorStudentCalcBar');
+    if (stuBar) stuBar.innerHTML = renderMentorStudentCalcHtml();
+    const combBar = $('#mentorCombinedTotalBar');
+    if (combBar) combBar.innerHTML = renderMentorCombinedTotalHtml();
     const metaLamp = $('#lamp-meta');
     if (metaLamp) {
       const metaOk = Boolean(S.form.hasSys && S.form.hasPII);
@@ -2577,7 +2826,10 @@
         gate.innerHTML = `<details class="notice warn nav-gate-details" ${wasOpen ? 'open' : ''}><summary class="nav-gate-summary">⚠ 尚有 ${missingCount} 個項目未填寫完整(點擊項目快速跳轉)</summary><ul class="nav-gate-list">${missingList}</ul></details>`;
       }
     }
-    if ((S._wLayoutMode || 'flow') === 'flow') {
+    if (isMentorExclFn(S)) {
+      const roleWrap = $('#flowRoleSummaryWrap');
+      if (roleWrap) roleWrap.innerHTML = renderFlowRoleSummaryPanelHtml();
+    } else if ((S._wLayoutMode || 'flow') === 'flow') {
       updateFlowRightPanel();
     }
   }

@@ -14,7 +14,7 @@ window.FLOW = {
   meta: {
     title: 'AI專案提案導引',
     org: '智能金融處 智能應用科',
-    version: 'v5.2.10（2026/12/23）',
+    version: 'v5.2.11（2026/12/28）',
     fteBase: 1612.8, // 6.4h/日 × 21日/月 × 12月
     fteBaseText: '6.4h/日 × 21日/月 × 12月 = 1612.8h/年',
     fteUrl: ''
@@ -361,9 +361,9 @@ window.FLOW = {
           fields: []
         },
         {
-          key: 'where', label: '地', title: '使用系統 / 通路 / 資料源',
+          key: 'where', label: '地', title: '使用者操作介面',
           fields: [
-            { key: 'channel', label: '使用入口或通路？需系統開發或串接嗎？', type: 'textarea', minLen: 6, placeholder: '例：於內部 Web 平台使用；產出資料需轉入 AS400 核心系統' }
+            { key: 'channel', label: '使用者操作介面', type: 'textarea', minLen: 6, placeholder: '例：Teams 對話視窗輸入文字、系統介面內部鑲嵌頁面、跳出視窗…' }
           ]
         },
         {
@@ -375,23 +375,23 @@ window.FLOW = {
       ]
     },
 
-    /* ---------------- Step 4-B 系統與個資檢核 ---------------- */
+    /* ---------------- Step 4-B 系統與機敏資料檢核 ---------------- */
     meta_info: {
       type: 'form',
       stage: 2,
-      title: '系統與個資檢核',
+      title: '系統與機敏資料檢核',
       desc: '',
       next: 'out_propose',
       nextLabel: '下一步 →',
       fields: [
         {
-          key: 'hasSys', label: '需要架設或串接現有系統嗎？', type: 'radio', required: true,
-          options: ['不需要', '架設或串接現有系統', '不確定，請協助評估']
+          key: 'hasSys', label: '需要新建系統或串接既有系統嗎？', type: 'radio', required: true,
+          options: ['不需要', '需要（新建或串接系統）', '不確定，請協助評估']
         },
         {
-          key: 'hasPII', label: '處理資料包含個人資料嗎？', type: 'radio', required: true,
-          options: ['無個資', '有個資', '不確定，請協助評估'],
-          help: '僅填資料種類(如姓名、帳號)，切勿輸入真實客戶個資。'
+          key: 'hasPII', label: '處理資料包含機敏資料(含個資)嗎？', type: 'radio', required: true,
+          options: ['無機敏資料(含個資)', '有機敏資料(含個資)', '不確定，請協助評估'],
+          help: '機敏資料(含個資)指客戶姓名、身分證字號、帳號、財務／信用資料或未公開內部機密文件等；僅填資料類型，切勿輸入真實資料。'
         },
         {
           key: 'hasBudget', label: '已有規劃預算嗎？', type: 'radio', required: false,

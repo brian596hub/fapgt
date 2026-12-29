@@ -804,12 +804,13 @@
 
   function fillPptxProjectName(xml, projectName, subtitle) {
     const clean = xmlEscape(projectName || '未命名專案');
-    xml = xml.replace(/(<a:t>[^<]*?專案名稱[：:][^<]*?)(?:待填寫專案名稱|照會審查智能輔助專案|理專信託商品知識查詢|企金401申報書自動辨識|信用卡申請憑證辨識擴充案|XXXXXXXX)([^<]*?<\/a:t>)/g, `$1${clean}$2`);
+    xml = xml.replace(/(<a:t>[^<]*?專案名稱[：:][^<]*?)(?:待填寫專案名稱|照會審查智能輔助專案|理專信託商品知識查詢|企金401申報書自動辨識|信用卡申請憑證辨識擴充案|XXXXXXXX)([^<]*?<\/a:t>)/g, (_, p1, p2) => `${p1}${clean}${p2}`);
     xml = xml.replace(/(<a:t>)(?:待填寫專案名稱|照會審查智能輔助專案|理專信託商品知識查詢|企金401申報書自動辨識|信用卡申請憑證辨識擴充案)[^<]*?<\/a:t>/g, (m, p1) => {
       return p1 + clean + (subtitle ? ` ｜ ${xmlEscape(subtitle)}` : '') + '</a:t>';
     });
     if (subtitle) {
-      xml = xml.replace(/KM 2\.0 擴充案/g, xmlEscape(subtitle));
+      const subEsc = xmlEscape(subtitle);
+      xml = xml.replace(/KM 2\.0 擴充案/g, () => subEsc);
     }
     return xml;
   }
@@ -829,8 +830,123 @@
     return `<a:p><a:pPr algn="l"><a:lnSpc><a:spcPct val="108000"/></a:lnSpc>${spcBef}</a:pPr><a:r><a:rPr lang="zh-TW" altLang="en-US" sz="${sz}" b="${bold}"><a:solidFill><a:srgbClr val="${clr}"/></a:solidFill><a:latin typeface="微軟正黑體"/><a:ea typeface="微軟正黑體"/><a:cs typeface="微軟正黑體"/></a:rPr><a:t>${xmlEscape(text)}</a:t></a:r></a:p>`;
   }
 
-  function fillPptxUnit(xml, proposerUnitText, useUnitInfo) {
-    xml = xml.replace(/(<a:t>)(?:（待填寫提案單位）|個人金融總處 徵審作業處 照會審查科|財富管理總處 信託作業處 業務支援科|法人金融總處 授信作業處 企金徵審科|個人金融總處 信用卡處 徵審作業科)(<\/a:t>)/g, `$1${xmlEscape(proposerUnitText)}$2`);
+  /* ================= 全站表格防破版溢出追蹤與兩階段頁碼回填引擎 ================= */
+  function createOverflowTracker() {
+    const entries = [];
+    const keyMap = new Map();
+
+    const register = (sourceLabel, fullText) => {
+      const lbl = String(sourceLabel || '補充說明').trim();
+      const txt = String(fullText || '').replace(/\r\n?/g, '\n').trim();
+      if (!txt) return null;
+      const dedupKey = `${lbl}\0${txt}`;
+      if (keyMap.has(dedupKey)) return keyMap.get(dedupKey);
+      const seq = entries.length + 1;
+      const entry = {
+        seq,
+        sourceLabel: lbl,
+        fullText: txt,
+        token: `__OVF_PAGE_${seq}__`,
+        pageNum: null
+      };
+      entries.push(entry);
+      keyMap.set(dedupKey, entry);
+      return entry;
+    };
+
+    const makeRedRefPara = (entry, sz = '800', align = 'l') => {
+      if (!entry) return '';
+      const msg = `※ 完整說明請見 P.${entry.token}（補充-${entry.seq}）`;
+      return `<a:p><a:pPr algn="${align}"><a:lnSpc><a:spcPct val="105000"/></a:lnSpc><a:spcBef><a:spcPts val="100"/></a:spcBef></a:pPr><a:r><a:rPr lang="zh-TW" altLang="en-US" sz="${sz}" b="1"><a:solidFill><a:srgbClr val="DC2626"/></a:solidFill><a:latin typeface="微軟正黑體"/><a:ea typeface="微軟正黑體"/><a:cs typeface="微軟正黑體"/></a:rPr><a:t>${xmlEscape(msg)}</a:t></a:r></a:p>`;
+    };
+
+    const fitText = (rawText, opts = {}) => {
+      const {
+        maxChars = 140,
+        maxLines = 4,
+        colW = 3600000,
+        sz = 900,
+        sourceLabel = '補充說明',
+        fullTextOverride = ''
+      } = opts;
+      const s = String(rawText || '').replace(/\r\n?/g, '\n').trim();
+      if (!s) return { text: '', entry: null };
+      const estLines = estimatePptCellLines(s, colW, sz);
+      if (s.length <= maxChars && estLines <= maxLines) {
+        return { text: s, entry: null };
+      }
+      const entry = register(sourceLabel, fullTextOverride || s);
+      const targetLines = Math.max(1, maxLines - 1);
+      const charCap = Math.max(12, maxChars - 8);
+      let lo = 1;
+      let hi = Math.min(s.length, charCap);
+      let best = s.slice(0, Math.min(12, s.length));
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const cand = s.slice(0, mid).trimEnd();
+        if (estimatePptCellLines(`${cand}…`, colW, sz) <= targetLines) {
+          best = cand;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      return { text: `${best.trimEnd()}…`, entry };
+    };
+
+    const fitLines = (linesArr, opts = {}) => {
+      const {
+        maxLines = 8,
+        colW = 3800000,
+        sz = 850,
+        sourceLabel = '補充說明',
+        fullTextOverride = ''
+      } = opts;
+      const list = (Array.isArray(linesArr) ? linesArr : []).map(x => String(x || '').trim()).filter(Boolean);
+      if (!list.length) return { lines: [], entry: null };
+      const totalVisual = list.reduce((sum, l) => sum + estimatePptCellLines(l, colW, sz), 0);
+      if (totalVisual <= maxLines) {
+        return { lines: list, entry: null };
+      }
+      const entry = register(sourceLabel, fullTextOverride || list.join('\n'));
+      const budget = Math.max(1, maxLines - 1);
+      const kept = [];
+      let used = 0;
+      for (const line of list) {
+        const lnCost = estimatePptCellLines(line, colW, sz);
+        if (used + lnCost <= budget) {
+          kept.push(line);
+          used += lnCost;
+        } else {
+          const remain = budget - used;
+          if (remain >= 1) {
+            let lo = 1;
+            let hi = line.length;
+            let best = line.slice(0, Math.min(10, line.length));
+            while (lo <= hi) {
+              const mid = (lo + hi) >> 1;
+              const cand = line.slice(0, mid).trimEnd();
+              if (estimatePptCellLines(`${cand}…`, colW, sz) <= remain) {
+                best = cand;
+                lo = mid + 1;
+              } else {
+                hi = mid - 1;
+              }
+            }
+            kept.push(`${best.trimEnd()}…`);
+          }
+          break;
+        }
+      }
+      return { lines: kept, entry };
+    };
+
+    return { entries, register, makeRedRefPara, fitText, fitLines };
+  }
+
+  function fillPptxUnit(xml, proposerUnitText, useUnitInfo, ovfTracker = null) {
+    const unitEsc = xmlEscape(proposerUnitText);
+    xml = xml.replace(/(<a:t>)(?:（待填寫提案單位）|個人金融總處 徵審作業處 照會審查科|財富管理總處 信託作業處 業務支援科|法人金融總處 授信作業處 企金徵審科|個人金融總處 信用卡處 徵審作業科)(<\/a:t>)/g, (_, p1, p2) => `${p1}${unitEsc}${p2}`);
     if (xml.includes('（待填寫使用單位）')) {
       const mode = useUnitInfo?.useSameUnit || 'yes';
       let line1 = '☑ 使用單位即提案單位';
@@ -842,13 +958,36 @@
         line1 = '☐ 使用單位即提案單位';
         line2 = '☑ 跨單位提案（全行使用）';
       }
-      xml = replacePptxPlaceholderCell(xml, '（待填寫使用單位）', makePptxPara(line1, '950') + makePptxPara(line2, '950'));
+      let paras = makePptxPara(line1, '950') + makePptxPara(line2, '950');
+      if (ovfTracker && mode === 'no' && useUnitInfo?.crossUnitsText) {
+        const fit = ovfTracker.fitText(line2, {
+          maxChars: 70, maxLines: 3, colW: 3400000, sz: 950,
+          sourceLabel: '使用單位（跨單位完整名單）',
+          fullTextOverride: `跨單位使用名單：${useUnitInfo.crossUnitsText}`
+        });
+        paras = makePptxPara(line1, '950')
+          + makePptxPara(fit.text, '950')
+          + ovfTracker.makeRedRefPara(fit.entry, '780');
+      }
+      xml = replacePptxPlaceholderCell(xml, '（待填寫使用單位）', paras);
     }
     return xml;
   }
 
-  function fillPptxWindow(xml, windowText) {
-    return xml.replace(/(<a:t>)(?:（待填寫提案窗口）|王專員（分機 12345／wang.pj@fubon.com）|陳專員（分機 23456／chen.wm@fubon.com）|林專員（分機 34567／lin.corp@fubon.com）|張專員（分機 45678／chang.card@fubon.com）)(<\/a:t>)/g, `$1${xmlEscape(windowText)}$2`);
+  function fillPptxWindow(xml, windowText, ovfTracker = null) {
+    if (ovfTracker && xml.includes('（待填寫提案窗口）')) {
+      const fit = ovfTracker.fitText(windowText, {
+        maxChars: 75, maxLines: 3, colW: 3400000, sz: 950,
+        sourceLabel: '提案窗口與驗測窗口完整名單',
+        fullTextOverride: windowText
+      });
+      if (fit.entry) {
+        const paras = makePptxPara(fit.text, '950') + ovfTracker.makeRedRefPara(fit.entry, '780');
+        return replacePptxPlaceholderCell(xml, '（待填寫提案窗口）', paras);
+      }
+    }
+    const winEsc = xmlEscape(windowText);
+    return xml.replace(/(<a:t>)(?:（待填寫提案窗口）|王專員（分機 12345／wang.pj@fubon.com）|陳專員（分機 23456／chen.wm@fubon.com）|林專員（分機 34567／lin.corp@fubon.com）|張專員（分機 45678／chang.card@fubon.com）)(<\/a:t>)/g, (_, p1, p2) => `${p1}${winEsc}${p2}`);
   }
 
   function markPptxScenario(xml, scenarioCodes) {
@@ -879,15 +1018,25 @@
     return s.length > maxLen ? s.slice(0, maxLen) + '…' : s;
   }
 
-  function fillPptxResourceNotes(xml, hasSys, hasPii, notes, budgetObj) {
+  function fillPptxResourceNotes(xml, hasSys, hasPii, notes, budgetObj, ovfTracker = null) {
     // 1. 預算規劃格（D16：未回答預算時不得自動勾選「☑ 無」，應顯示「☐ 無（待確認）」）
     if (xml.includes('（待填寫預算規劃）')) {
       const hb = String(budgetObj?.hasBudget || '').trim();
       const bInfo = String(budgetObj?.budgetInfo || '').trim();
       let bLine1 = '☐ 有  預算＿＿萬或資本支出＿＿＿';
       let bLine2 = '☐ 無（待確認）';
+      let bOvfEntry = null;
       if (hb === '有預算' || hb === '是' || hb === '有') {
-        bLine1 = `☑ 有  ${truncatePptxText(bInfo, 36) || '（已編列預算）'}`;
+        if (ovfTracker && bInfo) {
+          const fit = ovfTracker.fitText(bInfo, {
+            maxChars: 36, maxLines: 2, colW: 3200000, sz: 900,
+            sourceLabel: '預算規劃說明'
+          });
+          bLine1 = `☑ 有  ${fit.text || '（已編列預算）'}`;
+          bOvfEntry = fit.entry;
+        } else {
+          bLine1 = `☑ 有  ${truncatePptxText(bInfo, 36) || '（已編列預算）'}`;
+        }
         bLine2 = '☐ 無';
       } else if (hb === '無預算' || hb === '無' || hb === '否') {
         bLine1 = '☐ 有  預算＿＿萬或資本支出＿＿＿';
@@ -896,25 +1045,41 @@
         bLine1 = '☐ 有  （待確認）';
         bLine2 = '☐ 無（待確認）';
       }
-      xml = replacePptxPlaceholderCell(xml, '（待填寫預算規劃）', makePptxPara(bLine1, '950') + makePptxPara(bLine2, '950'));
+      xml = replacePptxPlaceholderCell(
+        xml,
+        '（待填寫預算規劃）',
+        makePptxPara(bLine1, '950') + makePptxPara(bLine2, '950') + (bOvfEntry ? ovfTracker.makeRedRefPara(bOvfEntry, '760') : '')
+      );
     }
 
     // 2. 個人資料／機敏資料格（保留模板查找鍵「（待填寫個人資料）」，更新勾選輸出文案）
-    const isWideResource = xml.includes('（待填寫AI功能）');
+    const isWideResource = typeof budgetObj?.isWideResource === 'boolean'
+      ? budgetObj.isWideResource
+      : (xml.includes('（待填寫AI功能）') || xml.includes('（待填寫既有案件關聯）'));
     const piiCap = isWideResource ? 80 : 48;
     const sysCap = isWideResource ? 85 : 52;
+    const resColW = isWideResource ? 4815840 : 1763351;
+    const notesColW = isWideResource ? 1911926 : 1325207;
+    const notesMaxLines = isWideResource ? 9 : 11;
     if (xml.includes('（待填寫個人資料）')) {
       let pParas = '';
+      const rawPii = String(budgetObj?.piiDesc || '').trim();
       if (hasPii === true) {
-        const pDesc = truncatePptxText(budgetObj?.piiDesc || '', piiCap);
+        const fit = ovfTracker && rawPii
+          ? ovfTracker.fitText(rawPii, { maxChars: piiCap, maxLines: 3, colW: resColW, sz: 800, sourceLabel: '個人／機敏資料完整說明' })
+          : { text: truncatePptxText(rawPii, piiCap), entry: null };
         pParas = makePptxPara('☑ 有機敏資料(含個資)　☐ 無', '950')
-          + (pDesc ? makePptxPara(pDesc, '800', '0', '334155') : '');
+          + (fit.text ? makePptxPara(fit.text, '800', '0', '334155') : '')
+          + (fit.entry ? ovfTracker.makeRedRefPara(fit.entry, '760') : '');
       } else if (hasPii === false) {
         pParas = makePptxPara('☐ 有機敏資料(含個資)　☑ 無機敏資料(含個資)', '950');
       } else {
-        const pDesc = truncatePptxText(budgetObj?.piiDesc || '', piiCap - 8);
+        const fit = ovfTracker && rawPii
+          ? ovfTracker.fitText(rawPii, { maxChars: piiCap - 8, maxLines: 3, colW: resColW, sz: 800, sourceLabel: '個人／機敏資料待確認說明' })
+          : { text: truncatePptxText(rawPii, piiCap - 8), entry: null };
         pParas = makePptxPara('☐ 有機敏資料(含個資)　☐ 無（待確認）', '950')
-          + (pDesc ? makePptxPara(pDesc, '800', '0', '64748B') : '');
+          + (fit.text ? makePptxPara(fit.text, '800', '0', '64748B') : '')
+          + (fit.entry ? ovfTracker.makeRedRefPara(fit.entry, '760') : '');
       }
       xml = replacePptxPlaceholderCell(xml, '（待填寫個人資料）', pParas);
     }
@@ -928,12 +1093,15 @@
         const rawSysDesc = String(budgetObj?.sysDesc || '').trim();
         const isDefaultLbl = rawSysDesc === '架設或串接現有系統' || rawSysDesc === '需要（新建或串接系統）';
         const fullSysTxt = (isDefaultLbl ? '' : rawSysDesc) + costTxt;
-        const sDesc = truncatePptxText(fullSysTxt, sysCap);
+        const fit = ovfTracker && fullSysTxt
+          ? ovfTracker.fitText(fullSysTxt, { maxChars: sysCap, maxLines: 3, colW: resColW, sz: 800, sourceLabel: '系統串接完整明細' })
+          : { text: truncatePptxText(fullSysTxt, sysCap), entry: null };
         const appendixHint = budgetObj?.hasSystemAppendix
           ? makePptxPara('※ 完整逐件串接與儲存位置見附件明細表', '750', '1', '0E6F86')
           : '';
         sParas = makePptxPara('☑ 需要（新建或串接系統）', '950')
-          + (sDesc ? makePptxPara(sDesc, '800', '0', '334155') : '')
+          + (fit.text ? makePptxPara(fit.text, '800', '0', '334155') : '')
+          + (fit.entry ? ovfTracker.makeRedRefPara(fit.entry, '760') : '')
           + appendixHint;
       } else if (hasSys === false) {
         sParas = makePptxPara('☐ 需要（新建或串接系統）', '950') + makePptxPara('☑ 不需要', '950');
@@ -943,7 +1111,7 @@
       xml = replacePptxPlaceholderCell(xml, '（待填寫系統串接）', sParas);
     }
 
-    // 4. 補充說明格（僅顯示額外事項；自動去重避免重複印出；若無則留白顯示「—」）
+    // 4. 補充說明格（僅顯示額外事項；自動去重；超長時自動截斷並於底行加粗體紅字指向附錄頁）
     const rawNoteList = (notes && notes.length) ? notes : [];
     const seenNotes = new Set();
     const noteList = rawNoteList.filter(line => {
@@ -952,14 +1120,26 @@
       seenNotes.add(key);
       return true;
     });
-    const paras = noteList.length
-      ? noteList.map((line, idx) => {
+    let displayNotes = noteList;
+    let notesOvfEntry = null;
+    if (ovfTracker && noteList.length) {
+      const fit = ovfTracker.fitLines(noteList, {
+        maxLines: notesMaxLines,
+        colW: notesColW,
+        sz: 850,
+        sourceLabel: '首頁「補充說明」完整內容'
+      });
+      displayNotes = fit.lines;
+      notesOvfEntry = fit.entry;
+    }
+    const paras = displayNotes.length
+      ? displayNotes.map((line, idx) => {
           const isHeading = line.startsWith('【');
           const b = isHeading ? '1' : '0';
           const clr = isHeading ? '11676F' : '1F2937';
           const spcBef = (idx > 0 && isHeading) ? '<a:spcBef><a:spcPts val="200"/></a:spcBef>' : '';
           return makePptxPara(line, '850', b, clr, spcBef);
-        }).join('')
+        }).join('') + (notesOvfEntry ? ovfTracker.makeRedRefPara(notesOvfEntry, '780') : '')
       : makePptxPara('—', '900', '0', '94A3B8');
     if (xml.includes('（待填寫補充說明）')) {
       xml = replacePptxPlaceholderCell(xml, '（待填寫補充說明）', paras);
@@ -967,7 +1147,7 @@
     return xml;
   }
 
-  function fillPptxFastTrackSlide(xml, data) {
+  function fillPptxFastTrackSlide(xml, data, ovfTracker = null) {
     if (xml.includes('（待填寫既有案件關聯）')) {
       const relParas = data.isExpansion
         ? makePptxPara('☐ 新案件', '950') + makePptxPara(`☑ 既有案件擴充  案件編號：${data.previousCaseNo || '（待填寫）'}`, '950', '1', '11676F')
@@ -975,22 +1155,49 @@
       xml = replacePptxPlaceholderCell(xml, '（待填寫既有案件關聯）', relParas);
     }
     if (xml.includes('（待填寫影響人員）')) {
+      const rawBreak = String(data.userBreakdown || '').trim();
+      const fit = ovfTracker && rawBreak
+        ? ovfTracker.fitText(rawBreak, { maxChars: 60, maxLines: 3, colW: 2600000, sz: 800, sourceLabel: '評估人員完整角色清單' })
+        : { text: rawBreak, entry: null };
       const uParas = makePptxPara('評估人員', '900', '0', '64748B')
         + makePptxPara(data.userVal || '待評估', '1050', '1', '11676F')
-        + (data.userBreakdown ? makePptxPara(data.userBreakdown, '800', '0', '334155') : '');
+        + (fit.text ? makePptxPara(fit.text, '800', '0', '334155') : '')
+        + (fit.entry ? ovfTracker.makeRedRefPara(fit.entry, '750') : '');
       xml = replacePptxPlaceholderCell(xml, '（待填寫影響人員）', uParas);
     }
     if (xml.includes('（待填寫影響時間）')) {
+      const rawTimeSub = String(data.timeSub || '').trim();
+      const fit = ovfTracker && rawTimeSub
+        ? ovfTracker.fitText(rawTimeSub, { maxChars: 70, maxLines: 3, colW: 2600000, sz: 850, sourceLabel: '作業時間節省說明' })
+        : { text: rawTimeSub, entry: null };
       const tParas = makePptxPara('作業時間', '900', '0', '64748B')
         + makePptxPara(data.timeVal || '待評估', '1050', '1', '11676F')
-        + (data.timeSub ? makePptxPara(data.timeSub, '850', '0', '134E55') : '');
+        + (fit.text ? makePptxPara(fit.text, '850', '0', '134E55') : '')
+        + (fit.entry ? ovfTracker.makeRedRefPara(fit.entry, '750') : '');
       xml = replacePptxPlaceholderCell(xml, '（待填寫影響時間）', tParas);
     }
     if (xml.includes('（待填寫影響效益）')) {
+      const rawBenSub = String(data.benefitSub || '').trim();
+      const rawQualFull = String(data.benefitQualFull || data.benefitQual || '').trim();
+      const benLines = [];
+      if (rawBenSub) benLines.push(rawBenSub);
+      if (rawQualFull) benLines.push(rawQualFull.startsWith('質化效益：') ? rawQualFull : `質化效益：${rawQualFull}`);
+      let subHtml = '';
+      if (ovfTracker && benLines.length) {
+        const fit = ovfTracker.fitLines(benLines, {
+          maxLines: 4, colW: 3200000, sz: 800,
+          sourceLabel: '預期效益與質化效益完整說明'
+        });
+        subHtml = fit.lines.map((ln, idx) =>
+          makePptxPara(ln, idx === 0 && rawBenSub ? '830' : '780', '0', idx === 0 && rawBenSub ? '134E55' : '334155')
+        ).join('') + (fit.entry ? ovfTracker.makeRedRefPara(fit.entry, '750') : '');
+      } else {
+        subHtml = (rawBenSub ? makePptxPara(rawBenSub, '850', '0', '134E55') : '')
+          + (data.benefitQual ? makePptxPara(data.benefitQual, '780', '0', '334155') : '');
+      }
       const bParas = makePptxPara('預期效益', '900', '0', '64748B')
         + makePptxPara(data.benefitVal || '待評估', '1050', '1', '11676F')
-        + (data.benefitSub ? makePptxPara(data.benefitSub, '850', '0', '134E55') : '')
-        + (data.benefitQual ? makePptxPara(data.benefitQual, '780', '0', '334155') : '');
+        + subHtml;
       xml = replacePptxPlaceholderCell(xml, '（待填寫影響效益）', bParas);
     }
     return xml;
@@ -1674,7 +1881,7 @@
     return xml;
   }
 
-  function fillPptxBusinessSlide(xml, data) {
+  function fillPptxBusinessSlide(xml, data, ovfTracker = null) {
     const steps = (data.workflowSteps && data.workflowSteps.length) ? data.workflowSteps : [];
     const entryBranch = data.workflowEntryBranch || null;
     const hasCustomFlow = steps.length > 0 || Boolean(entryBranch);
@@ -1690,29 +1897,73 @@
     const rawUserText = data.isSplitRoles ? data.summaryRoles : (data.usersDesc || '（待填寫使用者工作職掌）');
     const headLines = [];
     if (data.unitFull) headLines.push(`【單位】${data.unitFull}`);
-    if (data.projectGoal) headLines.push(`【目標】${truncatePptxText(data.projectGoal, 52)}`);
-    const uLines = headLines.concat(rawUserText.split('\n')).filter(Boolean);
+    if (data.projectGoal) headLines.push(`【目標】${data.projectGoal}`);
+    const fullRow1Lines = headLines.concat(rawUserText.split('\n')).filter(Boolean);
+    let uLines = fullRow1Lines;
+    let uOvfEntry = null;
+    if (ovfTracker && fullRow1Lines.length) {
+      const fullDutyForAppendix = [
+        data.unitFull ? `【單位】${data.unitFull}` : '',
+        data.projectGoal ? `【專案目標】${data.projectGoal}` : '',
+        data.usersDesc || ''
+      ].filter(Boolean).join('\n');
+      const fit = ovfTracker.fitLines(fullRow1Lines, {
+        maxLines: 7, colW: 3400000, sz: 920,
+        sourceLabel: '業務現況「工作職掌與目標」完整說明',
+        fullTextOverride: fullDutyForAppendix
+      });
+      uLines = fit.lines;
+      uOvfEntry = fit.entry;
+    }
     const uParas = uLines.map(line => {
       const isHead = line.startsWith('【單位】') || line.startsWith('【目標】') || line.includes('各角色詳細職掌已自動拆分');
       const sz = (line.startsWith('【單位】') || line.startsWith('【目標】')) ? '930' : (isHead ? '880' : '920');
       const clr = isHead ? '0E6F86' : '1F2937';
       const b = isHead ? '1' : '0';
       return `<a:p><a:pPr algn="l"><a:lnSpc><a:spcPct val="105000"/></a:lnSpc></a:pPr><a:r><a:rPr sz="${sz}" b="${b}"><a:solidFill><a:srgbClr val="${clr}"/></a:solidFill><a:latin typeface="微軟正黑體"/><a:ea typeface="微軟正黑體"/><a:cs typeface="微軟正黑體"/></a:rPr><a:t>${xmlEscape(line)}</a:t></a:r></a:p>`;
-    }).join('');
+    }).join('') + (uOvfEntry ? ovfTracker.makeRedRefPara(uOvfEntry, '780') : '');
     xml = xml.replace(/(<a:tc\b[^>]*>(?:(?!<a:tc\b)[\s\S])*?<a:t>工作職掌<\/a:t>[\s\S]*?<\/a:tc>\s*<a:tc\b[^>]*>[\s\S]*?<a:txBody>)([\s\S]*?)(<\/a:txBody>)/, (m, p1, oldBody, p3) => {
       return `${p1}<a:bodyPr/><a:lstStyle/>${uParas}${p3}`;
     });
 
-    // 現行工作流程 (Row 2) - 直接替換佔位符 (Issue 1)
+    // 現行工作流程 (Row 2) - 支援多行防破版與紅字附錄頁碼
     if (data.flowDesc) {
-      xml = xml.replace(/(<a:t>)(?:（待填寫現行作業流程）|接收進件照會名單 → 人工登入多套徵審核心主機比對歷史紀錄與跨行通報 → 手動比對並撰寫照會檢核摘要與異常註記。|理專臨櫃服務客戶時，需頻繁翻查數十份內部 PDF 規章與信託問答集 ➔ 透過 KM 2.0 知識助理秒級搜尋正確法規條文與業務流程。)(<\/a:t>)/, `$1${xmlEscape(data.flowDesc)}$2`);
-      xml = xml.replace('（待填寫現行作業流程）', xmlEscape(data.flowDesc));
+      const flowFit = ovfTracker
+        ? ovfTracker.fitText(data.flowDesc, {
+            maxChars: 170, maxLines: 6, colW: 3400000, sz: 920,
+            sourceLabel: '現行工作流程完整說明',
+            fullTextOverride: data.flowDescFull || data.flowDesc
+          })
+        : { text: data.flowDesc, entry: null };
+      if (flowFit.entry && xml.includes('（待填寫現行作業流程）')) {
+        const fParas = flowFit.text.split('\n').map(l => makePptxPara(l, '920')).join('')
+          + ovfTracker.makeRedRefPara(flowFit.entry, '780');
+        xml = replacePptxPlaceholderCell(xml, '（待填寫現行作業流程）', fParas);
+      } else {
+        const flowEsc = xmlEscape(flowFit.text);
+        xml = xml.replace(/(<a:t>)(?:（待填寫現行作業流程）|接收進件照會名單 → 人工登入多套徵審核心主機比對歷史紀錄與跨行通報 → 手動比對並撰寫照會檢核摘要與異常註記。|理專臨櫃服務客戶時，需頻繁翻查數十份內部 PDF 規章與信託問答集 ➔ 透過 KM 2.0 知識助理秒級搜尋正確法規條文與業務流程。)(<\/a:t>)/, (_, p1, p2) => `${p1}${flowEsc}${p2}`);
+        xml = xml.replace('（待填寫現行作業流程）', () => flowEsc);
+      }
     }
 
-    // 現行作業痛點 (Row 3) - 直接替換佔位符 (Issue 1)
+    // 現行作業痛點 (Row 3) - 支援多行防破版與紅字附錄頁碼
     const painText = data.painDesc || '（待填寫現行作業痛點）';
-    xml = xml.replace(/(<a:t>)(?:（待填寫現行作業痛點）|1\. 多系統切換繁瑣，單筆照會需人工耗費 25 分鐘。)(<\/a:t>)/, `$1${xmlEscape(painText)}$2`);
-    xml = xml.replace('（待填寫現行作業痛點）', xmlEscape(painText));
+    const painFit = ovfTracker
+      ? ovfTracker.fitText(painText, {
+          maxChars: 170, maxLines: 6, colW: 3400000, sz: 920,
+          sourceLabel: '現行作業痛點完整說明',
+          fullTextOverride: data.painDescFull || painText
+        })
+      : { text: painText, entry: null };
+    if (painFit.entry && xml.includes('（待填寫現行作業痛點）')) {
+      const pParas = painFit.text.split('\n').map(l => makePptxPara(l, '920')).join('')
+        + ovfTracker.makeRedRefPara(painFit.entry, '780');
+      xml = replacePptxPlaceholderCell(xml, '（待填寫現行作業痛點）', pParas);
+    } else {
+      const painEsc = xmlEscape(painFit.text);
+      xml = xml.replace(/(<a:t>)(?:（待填寫現行作業痛點）|1\. 多系統切換繁瑣，單筆照會需人工耗費 25 分鐘。)(<\/a:t>)/, (_, p1, p2) => `${p1}${painEsc}${p2}`);
+      xml = xml.replace('（待填寫現行作業痛點）', () => painEsc);
+    }
 
     // 調整左表起始高度與 FTE 基準註腳間距，避免長文時表格底緣碰到註腳
     xml = xml.replace(/(<a:off x="287999" y=")1267200(")/, '$11245000$2');
@@ -1723,25 +1974,48 @@
     const timeSub = data.timeSub || '';
     const benVal = data.benefitVal || '待評估';
     const benSub = data.benefitSub || '';
-    const benQual = data.benefitQual || '';
+    const benQualFull = data.benefitQualFull || data.benefitQual || '';
     if (xml.includes('（待填寫影響人員）')) {
       const uVal = data.userVal || '待評估';
       const uSub = data.userBreakdown || '';
+      const uFit = ovfTracker && uSub
+        ? ovfTracker.fitText(uSub, { maxChars: 60, maxLines: 3, colW: 2600000, sz: 800, sourceLabel: '影響人員完整角色清單' })
+        : { text: uSub, entry: null };
       const uCellParas = makePptxPara(uVal, '1020', '1', '11676F')
-        + (uSub ? makePptxPara(uSub, '800', '0', '334155') : '');
+        + (uFit.text ? makePptxPara(uFit.text, '800', '0', '334155') : '')
+        + (uFit.entry ? ovfTracker.makeRedRefPara(uFit.entry, '750') : '');
       xml = replacePptxPlaceholderCell(xml, '（待填寫影響人員）', uCellParas);
     }
     if (xml.includes('（待填寫影響時間）')) {
+      const tFit = ovfTracker && timeSub
+        ? ovfTracker.fitText(timeSub, { maxChars: 65, maxLines: 3, colW: 2600000, sz: 820, sourceLabel: '作業時間節省說明' })
+        : { text: timeSub, entry: null };
       const tParas = makePptxPara('作業時間 每月總工時', '820', '0', '64748B')
         + makePptxPara(timeVal, '1020', '1', '11676F')
-        + (timeSub ? makePptxPara(timeSub, '820', '0', '134E55') : '');
+        + (tFit.text ? makePptxPara(tFit.text, '820', '0', '134E55') : '')
+        + (tFit.entry ? ovfTracker.makeRedRefPara(tFit.entry, '750') : '');
       xml = replacePptxPlaceholderCell(xml, '（待填寫影響時間）', tParas);
     }
     if (xml.includes('（待填寫影響效益）')) {
+      const benLines = [];
+      if (benSub) benLines.push(benSub);
+      if (benQualFull) benLines.push(benQualFull.startsWith('質化效益：') ? benQualFull : `質化效益：${benQualFull}`);
+      let subHtml = '';
+      if (ovfTracker && benLines.length) {
+        const bFit = ovfTracker.fitLines(benLines, {
+          maxLines: 4, colW: 2800000, sz: 800,
+          sourceLabel: '預期效益與質化效益完整說明'
+        });
+        subHtml = bFit.lines.map((ln, idx) =>
+          makePptxPara(ln, idx === 0 && benSub ? '820' : '780', '0', idx === 0 && benSub ? '134E55' : '334155')
+        ).join('') + (bFit.entry ? ovfTracker.makeRedRefPara(bFit.entry, '750') : '');
+      } else {
+        subHtml = (benSub ? makePptxPara(benSub, '820', '0', '134E55') : '')
+          + (data.benefitQual ? makePptxPara(data.benefitQual, '780', '0', '334155') : '');
+      }
       const bParas = makePptxPara('預期效益 每年預估節省', '820', '0', '64748B')
         + makePptxPara(benVal, '1020', '1', '11676F')
-        + (benSub ? makePptxPara(benSub, '820', '0', '134E55') : '')
-        + (benQual ? makePptxPara(benQual, '780', '0', '334155') : '');
+        + subHtml;
       xml = replacePptxPlaceholderCell(xml, '（待填寫影響效益）', bParas);
     }
 
@@ -1788,14 +2062,27 @@
     return stripped.replace('</p:spTree>', `${flowXml}</p:spTree>`);
   }
 
-  function makeKmCell(text, bold, sz, align, bgHex, textHex, gridSpan) {
+  function makeKmCell(text, bold, sz, align, bgHex, textHex, gridSpan, ovf) {
     const sp = gridSpan ? ` gridSpan="${gridSpan}"` : '';
     const b = bold ? '1' : '0';
-    const rawLines = String(text ?? '').split(/\r?\n/);
+    let finalText = String(text ?? '');
+    let ovfEntry = null;
+    if (ovf && ovf.tracker && finalText.trim() && finalText.trim() !== '—') {
+      const fit = ovf.tracker.fitText(finalText, {
+        maxChars: ovf.maxChars || 200,
+        maxLines: ovf.maxLines || 8,
+        colW: ovf.colW || 2400000,
+        sz: Number(sz) || 950,
+        sourceLabel: ovf.sourceLabel || '附件明細表欄位'
+      });
+      finalText = fit.text;
+      ovfEntry = fit.entry;
+    }
+    const rawLines = finalText.split(/\r?\n/);
     const lines = rawLines.length ? rawLines : [''];
     const paras = lines.map(line =>
       `<a:p><a:pPr algn="${align}"><a:lnSpc><a:spcPct val="105000"/></a:lnSpc></a:pPr><a:r><a:rPr sz="${sz}" b="${b}"><a:solidFill><a:srgbClr val="${textHex}"/></a:solidFill><a:latin typeface="微軟正黑體"/><a:ea typeface="微軟正黑體"/><a:cs typeface="微軟正黑體"/></a:rPr><a:t>${xmlEscape(line)}</a:t></a:r></a:p>`
-    ).join('');
+    ).join('') + (ovfEntry ? ovf.tracker.makeRedRefPara(ovfEntry, String(Math.min(820, Number(sz) || 850)), align) : '');
     return `<a:tc${sp}><a:txBody><a:bodyPr/><a:lstStyle/>${paras}</a:txBody><a:tcPr marL="64800" marR="64800" marT="21600" marB="21600" anchor="ctr"><a:lnL w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="9FBFC3"/></a:solidFill><a:prstDash val="solid"/></a:lnL><a:lnR w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="9FBFC3"/></a:solidFill><a:prstDash val="solid"/></a:lnR><a:lnT w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="9FBFC3"/></a:solidFill><a:prstDash val="solid"/></a:lnT><a:lnB w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="9FBFC3"/></a:solidFill><a:prstDash val="solid"/></a:lnB><a:solidFill><a:srgbClr val="${bgHex}"/></a:solidFill></a:tcPr></a:tc>`;
   }
 
@@ -1885,7 +2172,7 @@
     return xml.substring(0, tblStart) + newTblXml + xml.substring(tblEnd);
   }
 
-  function buildOcrDocSpecTableSlide(xml, projectName, attachPrefix, pageObj, pageIndex, totalPages, costSummaryLine) {
+  function buildOcrDocSpecTableSlide(xml, projectName, attachPrefix, pageObj, pageIndex, totalPages, costSummaryLine, ovfTracker = null) {
     const pageNote = totalPages > 1 ? `（第 ${pageIndex + 1}／${totalPages} 頁）` : '';
     const title = `${attachPrefix}、辨識文件規格與串接儲存位置明細表${pageNote}`;
     const colWidths = [520000, 1920000, 1460000, 1420000, 3200000, 3096000];
@@ -1916,25 +2203,26 @@
       const stage2Text = `B→C取得:${d.transferB2C || '未填'}\nC→D輸出:${d.transferCD || '未填'}\nD結果儲存:${d.storageD || d.outputSystem || '未填'}`;
       return `<a:tr h="${rowH}">
         ${makeKmCell(seq, false, 900, 'ctr', bg, '1F2937')}
-        ${makeKmCell(safePptCellText(d.name, 90), true, 900, 'l', bg, '11676F')}
+        ${makeKmCell(d.name || '—', true, 900, 'l', bg, '11676F', null, { tracker: ovfTracker, maxChars: 90, maxLines: 5, colW: colWidths[1], sourceLabel: `OCR 文件 #${seq} 名稱` })}
         ${makeKmCell(specText, false, 850, 'l', bg, '1F2937')}
         ${makeKmCell(costText, false, 850, 'l', bg, uc > 0 ? '134E55' : '64748B')}
-        ${makeKmCell(safePptCellText(stage1Text, 180), false, 850, 'l', bg, '1F2937')}
-        ${makeKmCell(safePptCellText(stage2Text, 180), false, 850, 'l', bg, '1F2937')}
+        ${makeKmCell(stage1Text, false, 850, 'l', bg, '1F2937', null, { tracker: ovfTracker, maxChars: 180, maxLines: 7, colW: colWidths[4], sourceLabel: `OCR 文件「${d.name || seq}」A→B 串接明細` })}
+        ${makeKmCell(stage2Text, false, 850, 'l', bg, '1F2937', null, { tracker: ovfTracker, maxChars: 180, maxLines: 7, colW: colWidths[5], sourceLabel: `OCR 文件「${d.name || seq}」B2→C→D 串接明細` })}
       </a:tr>`;
     }).join('');
 
     const isLast = pageIndex === totalPages - 1;
+    const hMerge4 = '<a:tc hMerge="1"><a:txBody><a:bodyPr/><a:lstStyle/><a:p/></a:txBody><a:tcPr/></a:tc>'.repeat(4);
     const footerRow = (isLast && costSummaryLine) ? `<a:tr h="420000">
       ${makeKmCell('成本彙總', true, 900, 'ctr', 'E6F2F3', '134E55')}
-      ${makeKmCell(safePptCellText(costSummaryLine, 220), true, 850, 'l', 'E6F2F3', '134E55', '5')}
+      ${makeKmCell(costSummaryLine, true, 850, 'l', 'E6F2F3', '134E55', '5', { tracker: ovfTracker, maxChars: 220, maxLines: 3, colW: 11096000, sourceLabel: 'OCR 成本與 API 串接費彙總' })}${hMerge4}
     </a:tr>` : '';
 
     const newTbl = `<a:tbl><a:tblPr firstRow="1" bandRow="1"><a:tableStyleId>{2D5ABB26-0587-4C30-8999-92F81FD0307C}</a:tableStyleId></a:tblPr>${cols}${headerRow}${bodyRows}${footerRow}</a:tbl>`;
     return replaceSlide7Table(xml, projectName, '辨識文件規格與輸入輸出明細', title, '附件｜OCR 文件規格', '逐文件完整列出 OCR 適用規格、單面頁數成本與辨識文件輸入輸出（A ➔ B ➔ C ➔ D）', newTbl);
   }
 
-  function buildOcrFieldChangeSlide(xml, projectName, attachPrefix, pageObj, pageIndex, totalPages, isCrossUnit) {
+  function buildOcrFieldChangeSlide(xml, projectName, attachPrefix, pageObj, pageIndex, totalPages, isCrossUnit, ovfTracker = null) {
     const pageNote = totalPages > 1 ? `（第 ${pageIndex + 1}／${totalPages} 頁）` : '';
     const title = `${attachPrefix}、${isCrossUnit ? '共用文件欄位設定明細表' : '既有文件欄位異動明細表'}${pageNote}`;
     const colWidths = [580000, 2500000, 2600000, 1400000, 4536000];
@@ -1953,10 +2241,10 @@
       const changeClr = ch.change === '修改' ? 'B45309' : (ch.change === '新增' ? '0F766E' : (ch.change === '刪除' ? 'B91C1C' : '334155'));
       return `<a:tr h="${rowH}">
         ${makeKmCell(seq, false, 950, 'ctr', bg, '1F2937')}
-        ${makeKmCell(safePptCellText(ch.docName, 90), true, 950, 'l', bg, '11676F')}
-        ${makeKmCell(safePptCellText(ch.origName, 90), true, 950, 'l', bg, '1F2937')}
+        ${makeKmCell(ch.docName || '—', true, 950, 'l', bg, '11676F', null, { tracker: ovfTracker, maxChars: 90, maxLines: 5, colW: colWidths[1], sourceLabel: `欄位異動 #${seq} 文件名稱` })}
+        ${makeKmCell(ch.origName || '—', true, 950, 'l', bg, '1F2937', null, { tracker: ovfTracker, maxChars: 90, maxLines: 5, colW: colWidths[2], sourceLabel: `欄位異動 #${seq} 原欄位名稱` })}
         ${makeKmCell(ch.change || '保留', true, 950, 'ctr', bg, changeClr)}
-        ${makeKmCell(safePptCellText(ch.detail, 150), false, 950, 'l', bg, '1F2937')}
+        ${makeKmCell(ch.detail || '—', false, 950, 'l', bg, '1F2937', null, { tracker: ovfTracker, maxChars: 150, maxLines: 6, colW: colWidths[4], sourceLabel: `欄位異動「${ch.origName || seq}」詳細說明` })}
       </a:tr>`;
     }).join('');
 
@@ -1964,7 +2252,7 @@
     return replaceSlide7Table(xml, projectName, '欄位異動明細表', title, '附件｜欄位異動明細', '完整紀錄前次／共用文件各辨識欄位之保留、新增、修改（含修改後新名稱）與刪除明細', newTbl);
   }
 
-  function buildOcrVerificationPageSlide(xml, projectName, subtitle, pageObj, pageIndex = 0, totalPages = 1, attachPrefix = '附件二') {
+  function buildOcrVerificationPageSlide(xml, projectName, subtitle, pageObj, pageIndex = 0, totalPages = 1, attachPrefix = '附件二', ovfTracker = null) {
     const pageNote = totalPages > 1 ? `（第 ${pageIndex + 1}／${totalPages} 頁）` : '';
     const title = `${attachPrefix}、OCR 驗測所需欄位清單表${pageNote}`;
     const colWidths = [560000, 2100000, 2400000, 2450000, 1250000, 1450000, 1406000];
@@ -1988,14 +2276,15 @@
       const ans = f.exampleAnswer || f.sampleAnswer || '（待送案時檢附）';
       const mask = f.hasPii === '有' ? (f.maskedContent || '需去識別化') : (f.hasPii === '有_不需遮蔽' ? '不需遮蔽' : '—');
       const noteText = f.notes || f.note || '—';
+      const seq = String(startIdx + idx + 1);
       return `<a:tr h="${rowH || 420000}">
-        ${makeKmCell(String(startIdx + idx + 1), false, 950, 'ctr', bg, '1F2937')}
-        ${makeKmCell(safePptCellText(f.docName, 80), true, 950, 'l', bg, '11676F')}
-        ${makeKmCell(safePptCellText(f.name, 80), true, 950, 'l', bg, '1F2937')}
-        ${makeKmCell(safePptCellText(ans, 100), false, 950, 'l', bg, '4B5563')}
+        ${makeKmCell(seq, false, 950, 'ctr', bg, '1F2937')}
+        ${makeKmCell(f.docName || '—', true, 950, 'l', bg, '11676F', null, { tracker: ovfTracker, maxChars: 80, maxLines: 5, colW: colWidths[1], sourceLabel: `OCR 驗測 #${seq} 文件類型` })}
+        ${makeKmCell(f.name || '—', true, 950, 'l', bg, '1F2937', null, { tracker: ovfTracker, maxChars: 80, maxLines: 5, colW: colWidths[2], sourceLabel: `OCR 驗測 #${seq} 欄位名稱` })}
+        ${makeKmCell(ans, false, 950, 'l', bg, '4B5563', null, { tracker: ovfTracker, maxChars: 100, maxLines: 6, colW: colWidths[3], sourceLabel: `OCR 驗測「${f.name || seq}」正確答案範例` })}
         ${makeKmCell(piiText, false, 900, 'ctr', bg, piiClr)}
-        ${makeKmCell(safePptCellText(mask, 80), false, 950, 'l', bg, '4B5563')}
-        ${makeKmCell(safePptCellText(noteText, 100), false, 950, 'l', bg, '4B5563')}
+        ${makeKmCell(mask, false, 950, 'l', bg, '4B5563', null, { tracker: ovfTracker, maxChars: 80, maxLines: 5, colW: colWidths[5], sourceLabel: `OCR 驗測「${f.name || seq}」需遮蔽內容` })}
+        ${makeKmCell(noteText, false, 950, 'l', bg, '4B5563', null, { tracker: ovfTracker, maxChars: 100, maxLines: 6, colW: colWidths[6], sourceLabel: `OCR 驗測「${f.name || seq}」備註` })}
       </a:tr>`;
     }).join('');
 
@@ -2005,7 +2294,7 @@
 
   
   /* ================= 動態續頁與清單表產生器 (Issue 1, 3, 4, 11) ================= */
-  function buildRolesContinuationSlide(xml, projectName, subtitle, roles, pageIndex = 0, totalPages = 1, startIdx = 0) {
+  function buildRolesContinuationSlide(xml, projectName, subtitle, roles, pageIndex = 0, totalPages = 1, startIdx = 0, ovfTracker = null) {
     const pageNote = (totalPages > 1) ? `（第 ${pageIndex + 1}/${totalPages} 頁）` : '';
     xml = fillPptxProjectName(xml, projectName, '業務現況與角色職掌明細表');
     xml = xml.replace(/附件一、檢索文件清單與授權規格表(?:\（[^）]+\）)?/g, `附件、業務現況與角色職掌明細表 ${pageNote}`.trim());
@@ -2040,10 +2329,10 @@
       const note = r.note || '現行人工日常作業';
       return `<a:tr h="750000">
         ${makeKmCell(String(startIdx + idx + 1), false, 1050, 'ctr', bg, '1F2937')}
-        ${makeKmCell(unitRole, true, 1050, 'l', bg, '11676F')}
+        ${makeKmCell(unitRole, true, 1050, 'l', bg, '11676F', null, { tracker: ovfTracker, maxChars: 70, maxLines: 4, colW: 2736000, sourceLabel: `角色 #${startIdx + idx + 1} 單位／角色名稱` })}
         ${makeKmCell(cnt, false, 1050, 'ctr', bg, '1F2937')}
-        ${makeKmCell(duty, false, 1000, 'l', bg, '1F2937')}
-        ${makeKmCell(note, false, 1000, 'l', bg, '4B5563')}
+        ${makeKmCell(duty, false, 1000, 'l', bg, '1F2937', null, { tracker: ovfTracker, maxChars: 240, maxLines: 7, colW: 5040000, sourceLabel: `角色「${unitRole}」完整工作職掌` })}
+        ${makeKmCell(note, false, 1000, 'l', bg, '4B5563', null, { tracker: ovfTracker, maxChars: 90, maxLines: 5, colW: 2040000, sourceLabel: `角色「${unitRole}」備註` })}
       </a:tr>`;
     }).join('');
 
@@ -2051,11 +2340,21 @@
     return xml.substring(0, tblStart) + newTbl + xml.substring(tblEnd);
   }
 
+  function formatWorkflowStepRoles(s) {
+    const list = []
+      .concat(Array.isArray(s?.roles) ? s.roles : [])
+      .concat(s?.roleCustom ? [s.roleCustom] : [])
+      .map(x => String(x || '').trim())
+      .filter(Boolean);
+    return Array.from(new Set(list)).join('、');
+  }
+
   /* ================= 流程步驟自動分頁與完整痛點明細對照表產生器 ================= */
   function estimateWorkflowStepRowHeight(s) {
     const isOmit = s.stage === 'asis_only';
     const isTobeNew = s.stage === 'tobe_only';
-    const stepTitle = s._displayName || s.name || '';
+    const roleStr = formatWorkflowStepRoles(s);
+    const stepTitle = (s._displayName || s.name || '') + (roleStr ? `\n執行角色：${roleStr}` : '');
     const actionText = isTobeNew
       ? '—（現行無此步｜導入 AI 後新增）'
       : (s.action ? `• 作業：${s.action}` : '• 作業：（未填寫）');
@@ -2070,12 +2369,12 @@
       ? '無（已省略）'
       : (isAi ? (String(s.manualWork || '').trim() || '人員確認／覆核') : (String(s.manualWork || s.asIsReview || '').trim() || '維持現況做法'));
     return estimatePptRowHeight([
-      { text: stepTitle, colW: 1560000, sz: 1000 },
+      { text: safePptCellText(stepTitle, 110), colW: 1560000, sz: 1000 },
       { text: isTobeNew ? '—' : (s.frequency || '未填'), colW: 960000, sz: 950 },
-      { text: s.system || '無／未填', colW: 1260000, sz: 950 },
-      { text: combinedActionPain, colW: 3420000, sz: 950 },
-      { text: aiText, colW: 2088000, sz: 950 },
-      { text: manualText, colW: 1800000, sz: 950 }
+      { text: safePptCellText(s.system || '無／未填', 70), colW: 1260000, sz: 950 },
+      { text: safePptCellText(combinedActionPain, 240), colW: 3420000, sz: 950 },
+      { text: safePptCellText(aiText, 180), colW: 2088000, sz: 950 },
+      { text: safePptCellText(manualText, 160), colW: 1800000, sz: 950 }
     ], 460000);
   }
 
@@ -2091,7 +2390,7 @@
     return pageObjs.map(p => p.rows.map(r => ({ ...r.item, _rowH: r.rowH })));
   }
 
-  function buildWorkflowContinuationSlide(xml, projectName, subtitle, workflowSteps, fullPainDesc, pageIndex = 0, totalPages = 1, startStepIdx = 0, extraMeta = {}) {
+  function buildWorkflowContinuationSlide(xml, projectName, subtitle, workflowSteps, fullPainDesc, pageIndex = 0, totalPages = 1, startStepIdx = 0, extraMeta = {}, ovfTracker = null) {
     const pageNote = (totalPages > 1) ? `（第 ${pageIndex + 1}/${totalPages} 頁）` : '';
     const isLastPage = (pageIndex === totalPages - 1);
     xml = fillPptxProjectName(xml, projectName, '現行流程步驟與 AI 改善方案明細表');
@@ -2113,7 +2412,7 @@
     const cols = '<a:tblGrid><a:gridCol w="540000"/><a:gridCol w="1560000"/><a:gridCol w="960000"/><a:gridCol w="1260000"/><a:gridCol w="3420000"/><a:gridCol w="2088000"/><a:gridCol w="1800000"/></a:tblGrid>';
     const headerRow = `<a:tr h="340000">
       ${makeKmCell('序號', true, 1000, 'ctr', '11676F', 'FFFFFF')}
-      ${makeKmCell('步驟名稱', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+      ${makeKmCell('步驟名稱／角色', true, 1000, 'ctr', '11676F', 'FFFFFF')}
       ${makeKmCell('發生頻率', true, 1000, 'ctr', '11676F', 'FFFFFF')}
       ${makeKmCell('涉及系統', true, 1000, 'ctr', '11676F', 'FFFFFF')}
       ${makeKmCell('現行作業與痛點／新增說明', true, 1000, 'ctr', '11676F', 'FFFFFF')}
@@ -2127,7 +2426,8 @@
       const isTobeNew = s.stage === 'tobe_only';
       const bg = isTobeNew ? 'EFF6FF' : (s._isBranch ? 'F0F9FF' : (idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF'));
       const stepNum = s._code || String(startStepIdx + idx + 1);
-      const stepTitle = s._displayName || s.name || `步驟 ${stepNum}`;
+      const roleStr = formatWorkflowStepRoles(s);
+      const stepTitle = (s._displayName || s.name || `步驟 ${stepNum}`) + (roleStr ? `\n執行角色：${roleStr}` : '');
       const actionText = isTobeNew
         ? '—（現行無此步｜導入 AI 後新增）'
         : (s.action ? `• 作業：${s.action}` : '• 作業：（未填寫）');
@@ -2149,12 +2449,12 @@
       const rowH = s._rowH || estimateWorkflowStepRowHeight(s);
       return `<a:tr h="${rowH}">
         ${makeKmCell(String(stepNum), false, 1000, 'ctr', bg, '1F2937')}
-        ${makeKmCell(stepTitle, true, 1000, 'l', bg, isTobeNew ? '1E3A8A' : '11676F')}
+        ${makeKmCell(stepTitle, true, 950, 'l', bg, isTobeNew ? '1E3A8A' : '11676F', null, { tracker: ovfTracker, maxChars: 110, maxLines: 7, colW: 1560000, sourceLabel: `流程步驟 ${stepNum} 名稱與角色` })}
         ${makeKmCell(isTobeNew ? '—' : (s.frequency || '未填'), false, 950, 'ctr', bg, isTobeNew ? '64748B' : '1F2937')}
-        ${makeKmCell(s.system || '無／未填', false, 950, 'ctr', bg, '1F2937')}
-        ${makeKmCell(combinedActionPain, false, 950, 'l', bg, isTobeNew ? '475569' : '1F2937')}
-        ${makeKmCell(aiText, false, 950, 'l', bg, aiColor)}
-        ${makeKmCell(manualText, false, 950, 'l', bg, '4B5563')}
+        ${makeKmCell(s.system || '無／未填', false, 950, 'ctr', bg, '1F2937', null, { tracker: ovfTracker, maxChars: 70, maxLines: 5, colW: 1260000, sourceLabel: `流程步驟 ${stepNum} 涉及系統` })}
+        ${makeKmCell(combinedActionPain, false, 950, 'l', bg, isTobeNew ? '475569' : '1F2937', null, { tracker: ovfTracker, maxChars: 240, maxLines: 10, colW: 3420000, sourceLabel: `流程步驟 ${stepNum} 現行作業與痛點` })}
+        ${makeKmCell(aiText, false, 950, 'l', bg, aiColor, null, { tracker: ovfTracker, maxChars: 180, maxLines: 9, colW: 2088000, sourceLabel: `流程步驟 ${stepNum} AI 輔助方式` })}
+        ${makeKmCell(manualText, false, 950, 'l', bg, '4B5563', null, { tracker: ovfTracker, maxChars: 160, maxLines: 8, colW: 1800000, sourceLabel: `流程步驟 ${stepNum} 人員作業／覆核` })}
       </a:tr>`;
     }).join('');
 
@@ -2165,21 +2465,34 @@
     if (extraMeta.fullBenefit) metaLines.push(`• 完整質化效益說明：${extraMeta.fullBenefit}`);
     const hMerge5 = '<a:tc hMerge="1"><a:txBody><a:bodyPr/><a:lstStyle/><a:p/></a:txBody><a:tcPr/></a:tc>'.repeat(5);
     if (isLastPage && metaLines.length) {
-      const metaEstLines = metaLines.reduce((sum, l) => sum + Math.max(1, Math.ceil(l.length / 44)), 0);
+      let dispMetaLines = metaLines;
+      let metaOvfEntry = null;
+      if (ovfTracker) {
+        const fit = ovfTracker.fitLines(metaLines, {
+          maxLines: 6, colW: 10900000, sz: 950,
+          sourceLabel: '流程明細表「補充說明」（操作介面／產出／質化效益）'
+        });
+        dispMetaLines = fit.lines;
+        metaOvfEntry = fit.entry;
+      }
+      const metaEstLines = dispMetaLines.reduce((sum, l) => sum + estimatePptCellLines(l, 10900000, 950), 0) + (metaOvfEntry ? 1 : 0);
       const metaRowH = Math.min(1800000, Math.max(560000, metaEstLines * 220000 + 180000));
       metaRow = `<a:tr h="${metaRowH}">
         ${makeKmCell('補充說明', true, 950, 'ctr', 'EFF6FF', '1E3A8A')}
-        <a:tc gridSpan="6"><a:txBody><a:bodyPr/><a:lstStyle/>${metaLines.map(line =>
+        <a:tc gridSpan="6"><a:txBody><a:bodyPr/><a:lstStyle/>${dispMetaLines.map(line =>
           `<a:p><a:pPr algn="l"><a:lnSpc><a:spcPct val="105000"/></a:lnSpc></a:pPr><a:r><a:rPr sz="950" b="0"><a:solidFill><a:srgbClr val="1F2937"/></a:solidFill><a:latin typeface="微軟正黑體"/><a:ea typeface="微軟正黑體"/><a:cs typeface="微軟正黑體"/></a:rPr><a:t>${xmlEscape(line)}</a:t></a:r></a:p>`
-        ).join('')}</a:txBody><a:tcPr marL="64800" marR="64800" marT="21600" marB="21600" anchor="ctr"><a:lnL w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="93C5FD"/></a:solidFill><a:prstDash val="solid"/></a:lnL><a:lnR w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="93C5FD"/></a:solidFill><a:prstDash val="solid"/></a:lnR><a:lnT w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="93C5FD"/></a:solidFill><a:prstDash val="solid"/></a:lnT><a:lnB w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="93C5FD"/></a:solidFill><a:prstDash val="solid"/></a:lnB><a:solidFill><a:srgbClr val="F8FAFC"/></a:solidFill></a:tcPr></a:tc>${hMerge5}
+        ).join('')}${metaOvfEntry ? ovfTracker.makeRedRefPara(metaOvfEntry, '820', 'l') : ''}</a:txBody><a:tcPr marL="64800" marR="64800" marT="21600" marB="21600" anchor="ctr"><a:lnL w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="93C5FD"/></a:solidFill><a:prstDash val="solid"/></a:lnL><a:lnR w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="93C5FD"/></a:solidFill><a:prstDash val="solid"/></a:lnR><a:lnT w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="93C5FD"/></a:solidFill><a:prstDash val="solid"/></a:lnT><a:lnB w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="93C5FD"/></a:solidFill><a:prstDash val="solid"/></a:lnB><a:solidFill><a:srgbClr val="F8FAFC"/></a:solidFill></a:tcPr></a:tc>${hMerge5}
       </a:tr>`;
     }
 
     let painRow = '';
     if (isLastPage && fullPainDesc && steps.length === 0) {
+      const pFit = ovfTracker
+        ? ovfTracker.fitText(fullPainDesc, { maxChars: 240, maxLines: 5, colW: 10900000, sz: 950, sourceLabel: '現行作業痛點完整分析與說明' })
+        : { text: fullPainDesc, entry: null };
       painRow = `<a:tr h="650000">
         ${makeKmCell('痛點說明', true, 1000, 'ctr', 'FEF2F2', '991B1B')}
-        <a:tc gridSpan="6"><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="l"><a:lnSpc><a:spcPct val="105000"/></a:lnSpc></a:pPr><a:r><a:rPr sz="1000" b="1"><a:solidFill><a:srgbClr val="991B1B"/></a:solidFill><a:latin typeface="微軟正黑體"/><a:ea typeface="微軟正黑體"/><a:cs typeface="微軟正黑體"/></a:rPr><a:t>【現行作業痛點完整分析與說明】</a:t></a:r></a:p><a:p><a:pPr algn="l"><a:lnSpc><a:spcPct val="105000"/></a:lnSpc></a:pPr><a:r><a:rPr sz="950" b="0"><a:solidFill><a:srgbClr val="1F2937"/></a:solidFill><a:latin typeface="微軟正黑體"/><a:ea typeface="微軟正黑體"/><a:cs typeface="微軟正黑體"/></a:rPr><a:t>${xmlEscape(fullPainDesc)}</a:t></a:r></a:p></a:txBody><a:tcPr marL="64800" marR="64800" marT="21600" marB="21600" anchor="ctr"><a:lnL w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="FCA5A5"/></a:solidFill><a:prstDash val="solid"/></a:lnL><a:lnR w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="FCA5A5"/></a:solidFill><a:prstDash val="solid"/></a:lnR><a:lnT w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="FCA5A5"/></a:solidFill><a:prstDash val="solid"/></a:lnT><a:lnB w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="FCA5A5"/></a:solidFill><a:prstDash val="solid"/></a:lnB><a:solidFill><a:srgbClr val="FFF5F5"/></a:solidFill></a:tcPr></a:tc>${hMerge5}
+        <a:tc gridSpan="6"><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="l"><a:lnSpc><a:spcPct val="105000"/></a:lnSpc></a:pPr><a:r><a:rPr sz="1000" b="1"><a:solidFill><a:srgbClr val="991B1B"/></a:solidFill><a:latin typeface="微軟正黑體"/><a:ea typeface="微軟正黑體"/><a:cs typeface="微軟正黑體"/></a:rPr><a:t>【現行作業痛點完整分析與說明】</a:t></a:r></a:p><a:p><a:pPr algn="l"><a:lnSpc><a:spcPct val="105000"/></a:lnSpc></a:pPr><a:r><a:rPr sz="950" b="0"><a:solidFill><a:srgbClr val="1F2937"/></a:solidFill><a:latin typeface="微軟正黑體"/><a:ea typeface="微軟正黑體"/><a:cs typeface="微軟正黑體"/></a:rPr><a:t>${xmlEscape(pFit.text)}</a:t></a:r></a:p>${pFit.entry ? ovfTracker.makeRedRefPara(pFit.entry, '820', 'l') : ''}</a:txBody><a:tcPr marL="64800" marR="64800" marT="21600" marB="21600" anchor="ctr"><a:lnL w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="FCA5A5"/></a:solidFill><a:prstDash val="solid"/></a:lnL><a:lnR w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="FCA5A5"/></a:solidFill><a:prstDash val="solid"/></a:lnR><a:lnT w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="FCA5A5"/></a:solidFill><a:prstDash val="solid"/></a:lnT><a:lnB w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="FCA5A5"/></a:solidFill><a:prstDash val="solid"/></a:lnB><a:solidFill><a:srgbClr val="FFF5F5"/></a:solidFill></a:tcPr></a:tc>${hMerge5}
       </a:tr>`;
     }
 
@@ -2237,7 +2550,7 @@
     return xml.substring(0, tblStart) + newTbl + xml.substring(tblEnd);
   }
 
-  function fillPptxKmTable(xml, docs, isLastPage = true, pageIndex = 0, totalPages = 1, totalSumCount = null) {
+  function fillPptxKmTable(xml, docs, isLastPage = true, pageIndex = 0, totalPages = 1, totalSumCount = null, _pName = '', _sub = '', ovfTracker = null) {
     const list = Array.isArray(docs) ? docs : [];
     const pageNote = (totalPages > 1) ? `（第 ${pageIndex + 1} 頁／共 ${totalPages} 頁）` : '';
     xml = xml.replace(/附件一、檢索文件清單與授權規格表(?:（[^）]+）)?/g, `附件一、檢索文件清單與授權規格表${pageNote}`);
@@ -2255,7 +2568,7 @@
       ${makeKmCell('序號', true, 1050, 'ctr', '11676F', 'FFFFFF')}
       ${makeKmCell('文件名稱', true, 1050, 'ctr', '11676F', 'FFFFFF')}
       ${makeKmCell('資料來源', true, 1000, 'ctr', '11676F', 'FFFFFF')}
-      ${makeKmCell('存放位置', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+      ${makeKmCell('存放位置／授權限制', true, 1000, 'ctr', '11676F', 'FFFFFF')}
       ${makeKmCell('預估文件數／筆數', true, 1050, 'ctr', '11676F', 'FFFFFF')}
       ${makeKmCell('權責單位／業務窗口', true, 1000, 'ctr', '11676F', 'FFFFFF')}
       ${makeKmCell('適用對象｜更新頻率', true, 1000, 'ctr', '11676F', 'FFFFFF')}
@@ -2267,14 +2580,19 @@
       const p = Number(doc.pages || doc.count) || 0;
       pageSumPages += p;
       const bg = idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
+      const seq = String(startIdx + idx + 1);
+      const locBase = String(doc.location || '').trim();
+      const authNote = String(doc.authNote || '').trim();
+      const locText = [locBase, authNote ? `授權限制：${authNote}` : ''].filter(Boolean).join('\n') || '—';
+      const audFreq = [doc.audience, doc.frequency].filter(Boolean).join('｜') || '—';
       return `<a:tr h="480000">
-        ${makeKmCell(String(startIdx + idx + 1), false, 1050, 'ctr', bg, '1F2937')}
-        ${makeKmCell(doc.name || '未命名文件', true, 1050, 'l', bg, '11676F')}
+        ${makeKmCell(seq, false, 1050, 'ctr', bg, '1F2937')}
+        ${makeKmCell(doc.name || '未命名文件', true, 1050, 'l', bg, '11676F', null, { tracker: ovfTracker, maxChars: 60, maxLines: 3, colW: 2736000, sourceLabel: `KM 文件 #${seq} 名稱` })}
         ${makeKmCell(kmSourceLabel(doc.source) || doc.source || '—', false, 1000, 'ctr', bg, '1F2937')}
-        ${makeKmCell(doc.location || '—', false, 1000, 'l', bg, '374151')}
+        ${makeKmCell(locText, false, 1000, 'l', bg, '374151', null, { tracker: ovfTracker, maxChars: 75, maxLines: 3, colW: 2808000, sourceLabel: `KM 文件「${doc.name || seq}」存放位置與授權限制` })}
         ${makeKmCell(String(p), true, 1050, 'ctr', bg, '11676F')}
-        ${makeKmCell(doc.owner || '—', false, 1000, 'l', bg, '374151')}
-        ${makeKmCell([doc.audience, doc.frequency].filter(Boolean).join('｜') || '—', false, 1000, 'l', bg, '374151')}
+        ${makeKmCell(doc.owner || '—', false, 1000, 'l', bg, '374151', null, { tracker: ovfTracker, maxChars: 45, maxLines: 3, colW: 1584000, sourceLabel: `KM 文件「${doc.name || seq}」權責單位` })}
+        ${makeKmCell(audFreq, false, 1000, 'l', bg, '374151', null, { tracker: ovfTracker, maxChars: 55, maxLines: 3, colW: 2084000, sourceLabel: `KM 文件「${doc.name || seq}」適用對象與更新頻率` })}
       </a:tr>`;
     }).join('') : `<a:tr h="480000">
       ${makeKmCell('1', false, 1000, 'ctr', 'FFFFFF', '6B7280')}
@@ -2287,11 +2605,13 @@
     </a:tr>`;
 
     const grandTotal = totalSumCount !== null ? totalSumCount : pageSumPages;
+    const hMerge1 = '<a:tc hMerge="1"><a:txBody><a:bodyPr/><a:lstStyle/><a:p/></a:txBody><a:tcPr/></a:tc>';
+    const hMerge2 = hMerge1.repeat(2);
     const totalRow = isLastPage ? `<a:tr h="450000">
       ${makeKmCell('合計', true, 1050, 'ctr', 'E6F2F3', '134E55')}
-      ${makeKmCell(`共 ${docs._fullTotalDocs || list.length} 種文件類型`, true, 1050, 'l', 'E6F2F3', '134E55', '3')}
+      ${makeKmCell(`共 ${docs._fullTotalDocs || list.length} 種文件類型`, true, 1050, 'l', 'E6F2F3', '134E55', '3')}${hMerge2}
       ${makeKmCell(`${grandTotal} 筆/份`, true, 1100, 'ctr', 'E6F2F3', '11676F')}
-      ${makeKmCell(`合計預估 ${grandTotal} 筆`, true, 1050, 'ctr', 'E6F2F3', '134E55', '2')}
+      ${makeKmCell(`合計預估 ${grandTotal} 筆`, true, 1050, 'ctr', 'E6F2F3', '134E55', '2')}${hMerge1}
     </a:tr>` : '';
 
     const newTbl = `<a:tbl><a:tblPr firstRow="1" bandRow="1"><a:tableStyleId>{2D5ABB26-0587-4C30-8999-92F81FD0307C}</a:tableStyleId></a:tblPr>${cols}${headerRow}${docRows}${totalRow}</a:tbl>`;
@@ -2359,9 +2679,9 @@
       let cellIdx = 0;
       return trXml.replace(/<a:tc\b[^>]*>[\s\S]*?<\/a:tc>/g, tcXml => {
         const idx = cellIdx++;
-        if (idx === 3) return tcXml.replace(/<a:t>[^<]*<\/a:t>/, `<a:t>${xmlEscape(statusTxt)}</a:t>`);
-        if (idx === 4) return tcXml.replace(/<a:t>[^<]*<\/a:t>/, `<a:t>${xmlEscape(countTxt)}</a:t>`);
-        if (idx === 5) return tcXml.replace(/<a:t>[^<]*<\/a:t>/, `<a:t>${xmlEscape(noteTxt)}</a:t>`);
+        if (idx === 3) return tcXml.replace(/<a:t>[^<]*<\/a:t>/, () => `<a:t>${xmlEscape(statusTxt)}</a:t>`);
+        if (idx === 4) return tcXml.replace(/<a:t>[^<]*<\/a:t>/, () => `<a:t>${xmlEscape(countTxt)}</a:t>`);
+        if (idx === 5) return tcXml.replace(/<a:t>[^<]*<\/a:t>/, () => `<a:t>${xmlEscape(noteTxt)}</a:t>`);
         return tcXml;
       });
     });
@@ -2535,10 +2855,12 @@
     const oCost = Number(fm.outsourceUnitCost) || 0;
     const oCases = Number(fm.outsourceMonthlyCases) || 0;
     const oYearly = (oCost > 0 && oCases > 0) ? (oCost * oCases * 12) : 0;
+    const oLabel = String(fm.outsourceLabel || '').trim();
+    const oPrefix = oLabel ? `【${oLabel}】` : '委外';
 
     const benefitVal = effectiveValidRows > 0
       ? `${fmtN(combinedYearly, 1)} 小時`
-      : (oYearly > 0 ? `委外年省 $${Math.round(oYearly).toLocaleString('en-US')} 元` : '待評估');
+      : (oYearly > 0 ? `${oLabel ? `${truncatePptxText(oLabel, 14)} ` : '委外'}年省 $${Math.round(oYearly).toLocaleString('en-US')} 元` : '待評估');
     const rawUnitCost = isOcrContext ? (S.ocr?.ocrAnnualFteCost ?? fm.annualFteCost) : fm.annualFteCost;
     const unitCostValid = isFinitePositive(rawUnitCost, MAX_FTE_UNIT_COST);
     const annualFteCostPpt = unitCostValid ? Number(rawUnitCost) : 0;
@@ -2554,11 +2876,12 @@
       subParts.push(`約當 ${fteImpactText(tot.totalFte)}${(annualFteCostPpt > 0 && Number.isFinite(yrAmt)) ? `（約 $${Math.round(yrAmt).toLocaleString('en-US')} 元/年${perCaseCostPpt != null && Number.isFinite(perCaseCostPpt) ? `；現行每案約 $${Math.round(perCaseCostPpt).toLocaleString('en-US')}` : ''}）` : ''}`);
     }
     if (oYearly > 0 && effectiveValidRows > 0) {
-      subParts.push(`委外年省約 $${Math.round(oYearly).toLocaleString('en-US')} 元（${oCost}元×${oCases.toLocaleString('en-US')}件/月）`);
+      subParts.push(`${oPrefix}年省約 $${Math.round(oYearly).toLocaleString('en-US')} 元（${oCost}元×${oCases.toLocaleString('en-US')}件/月）`);
     }
     const benefitSub = subParts.join('；');
     const qualTxt = String(fm.benefit || '').replace(/\s+/g, ' ').trim();
     const benefitQual = qualTxt ? `質化效益：${truncatePptxText(qualTxt, 58)}` : '';
+    const benefitQualFull = qualTxt ? `質化效益：${qualTxt}` : '';
 
     const priorFteText = priorValid ? `${fmtN(priorNum, 2)} FTE` : '未提供';
     const newFteText = tot.validRows ? `${fmtN(tot.totalFte, 2)} FTE` : '待評估';
@@ -2581,6 +2904,7 @@
       benefitVal,
       benefitSub,
       benefitQual,
+      benefitQualFull,
       priorFteText,
       newFteText,
       sumFteText,
@@ -2774,7 +3098,8 @@
       timeSub: benOut.timeSub,
       benefitVal: benOut.benefitVal,
       benefitSub: benOut.benefitSub,
-      benefitQual: benOut.benefitQual
+      benefitQual: benOut.benefitQual,
+      benefitQualFull: benOut.benefitQualFull || benOut.benefitQual || ''
     };
   }
 
@@ -2818,6 +3143,312 @@
       }
     }
     return '';
+  }
+
+  function appendSlidesToZip(zip, slidesXmlArr, origSlide7Rels) {
+    if (!Array.isArray(slidesXmlArr) || !slidesXmlArr.length) return [];
+    return (async () => {
+      let presXml = await zip.file('ppt/presentation.xml').async('text');
+      let presRels = await zip.file('ppt/_rels/presentation.xml.rels').async('text');
+      let ctXml = await zip.file('[Content_Types].xml').async('text');
+      let maxSldId = Math.max(2147483500, ...Array.from(presXml.matchAll(/<p:sldId id="(\d+)"/g), m => Number(m[1])));
+      let maxRelId = Math.max(30, ...Array.from(presRels.matchAll(/Id="rId(\d+)"/g), m => Number(m[1])));
+      let maxSlideNum = Math.max(12, ...Array.from(presRels.matchAll(/Target="slides\/slide(\d+)\.xml"/g), m => Number(m[1])));
+      const baseSlideCount = (presXml.match(/<p:sldId\b/g) || []).length;
+      const pageNumbers = [];
+      slidesXmlArr.forEach((slideXml, idx) => {
+        const sNum = ++maxSlideNum;
+        const rId = `rId${++maxRelId}`;
+        const sldId = `${++maxSldId}`;
+        zip.file(`ppt/slides/slide${sNum}.xml`, slideXml);
+        zip.file(`ppt/slides/_rels/slide${sNum}.xml.rels`, origSlide7Rels);
+        ctXml = ctXml.replace('</Types>', `<Override PartName="/ppt/slides/slide${sNum}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/></Types>`);
+        presRels = presRels.replace('</Relationships>', `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${sNum}.xml"/></Relationships>`);
+        presXml = presXml.replace('</p:sldIdLst>', `<p:sldId id="${sldId}" r:id="${rId}"/></p:sldIdLst>`);
+        pageNumbers.push(baseSlideCount + idx + 1);
+      });
+      zip.file('[Content_Types].xml', ctXml);
+      zip.file('ppt/_rels/presentation.xml.rels', presRels);
+      zip.file('ppt/presentation.xml', presXml);
+      return pageNumbers;
+    })();
+  }
+
+  /* ================= 量化效益拆算明細與資料來源附錄頁產生器 ================= */
+  function buildBenefitAndDataSourceSlides(origSlide7Xml, pName, typeId, benOut, ovfTracker) {
+    const outSlides = [];
+    const fm = S.form || {};
+    const isOcrType = (typeId === 3 || typeId === 4);
+    const tot = totalUserFte();
+    const isMentor = !isOcrType && _hasMentor(S);
+    const stuBen = isMentor ? _mentorStudentBen(S) : null;
+    const oCost = Number(fm.outsourceUnitCost) || 0;
+    const oCases = Number(fm.outsourceMonthlyCases) || 0;
+    const oYearly = (oCost > 0 && oCases > 0) ? (oCost * oCases * 12) : 0;
+    const oLabel = String(fm.outsourceLabel || '').trim();
+
+    const rawBenRows = benOut.noNewFte
+      ? []
+      : (S.benefits || []).map(b => ({ b, r: benefitCalc(b) })).filter(x => x.r);
+
+    const calcRows = rawBenRows.map(({ b, r }) => {
+      const bt = benefitPptRowTexts(b, r);
+      return {
+        task: String(b.task || '未命名作業').trim(),
+        peopleFreq: `${bt.people}｜${bt.freq}`,
+        timeDiff: `${bt.current} ➔ ${bt.future}`,
+        saved: `月省 ${fmtN(r.savedMonthly, 1)}h\n年省 ${fmtN(r.savedYearly, 1)}h`,
+        fte: `${fmtN(r.fte, 2)} FTE`
+      };
+    });
+    if (!benOut.noNewFte && isMentor && stuBen?.isValid) {
+      const m = S.mentor || {};
+      calcRows.push({
+        task: 'AI Mentor 學員對話訓練（面向二）',
+        peopleFreq: `年辦 ${m.trainFreqYearly} 次 × ${m.trainPeoplePerPeriod} 人 × ${m.trainTimesPerPerson} 次/人`,
+        timeDiff: `每次 ${m.trainAvgMinutes} 分鐘（增量學習）`,
+        saved: `月增 ${fmtN(stuBen.monthlyHours, 1)}h\n年增 ${fmtN(stuBen.yearlyHours, 1)}h`,
+        fte: `${fmtN(stuBen.fte, 2)} FTE`
+      });
+    }
+    if (!benOut.noNewFte && oYearly > 0) {
+      calcRows.push({
+        task: oLabel || '委外按件計酬費用節省',
+        peopleFreq: `${fmtN(oCases, 0)} 件／月 × 12 月`,
+        timeDiff: `單價 $${fmtN(oCost, 0)} 元／件`,
+        saved: `月省 $${fmtN(Math.round(oCost * oCases), 0)} 元\n年省 $${fmtN(Math.round(oYearly), 0)} 元`,
+        fte: '委外省費'
+      });
+    }
+
+    if (calcRows.length > 0) {
+      const colWidths = [540000, 2500000, 2100000, 2360000, 2300000, 1816000];
+      const fteBase = Number(F?.meta?.fteBase || 1612.8);
+      const fteBaseDesc = String(F?.meta?.fteBaseText || `${fteBase.toLocaleString('en-US')} 小時／年`).trim();
+      const rawUnitCost = isOcrType ? (S.ocr?.ocrAnnualFteCost ?? fm.annualFteCost) : fm.annualFteCost;
+      const annualFteCostPpt = isFinitePositive(rawUnitCost, MAX_FTE_UNIT_COST) ? Number(rawUnitCost) : 0;
+      const mcPpt = totalMonthlyCases();
+      const perCaseCostPpt = (annualFteCostPpt > 0 && tot.validRows && mcPpt > 0)
+        ? (tot.currentMonthly * (annualFteCostPpt / fteBase)) / mcPpt
+        : null;
+      const combinedFte = (tot.validRows ? tot.totalFte : 0) + ((isMentor && stuBen?.isValid) ? stuBen.fte : 0);
+      const combinedYearly = (tot.validRows ? tot.totalYearly : 0) + ((isMentor && stuBen?.isValid) ? stuBen.yearlyHours : 0);
+      const combinedMonthly = (tot.validRows ? tot.totalMonthly : 0) + ((isMentor && stuBen?.isValid) ? stuBen.monthlyHours : 0);
+      const yrAmt = annualFteCostPpt > 0 ? combinedFte * annualFteCostPpt : 0;
+
+      const formulaLines = [
+        `• 換算基準：1 FTE ＝ ${fteBaseDesc}；年省時數 ＝ 月省時數 × 12；約當 FTE ＝ 年省時數 ÷ ${fteBase.toLocaleString('en-US')}`
+      ];
+      if (annualFteCostPpt > 0 && combinedFte > 0 && Number.isFinite(yrAmt)) {
+        formulaLines.push(`• 人力成本換算：年省人力價值 ＝ ${fmtN(combinedFte, 2)} FTE × $${Math.round(annualFteCostPpt).toLocaleString('en-US')} 元／FTE ＝ 約 $${Math.round(yrAmt).toLocaleString('en-US')} 元／年`);
+      }
+      if (perCaseCostPpt != null && Number.isFinite(perCaseCostPpt)) {
+        formulaLines.push(`• 單案成本換算：現行月工時(${fmtN(tot.currentMonthly, 1)}h) × 每小時費率 ÷ 月案量(${fmtN(mcPpt, 0)}件) ≈ $${Math.round(perCaseCostPpt).toLocaleString('en-US')} 元／案`);
+      }
+      if (typeId === 4) {
+        formulaLines.push(`• 擴充案累計：前案 ${benOut.priorFteText} ＋ 本次 ${benOut.newFteText} ＝ 合計 ${benOut.sumFteText}`);
+      }
+      const formulaText = formulaLines.join('\n');
+      const formulaEstH = Math.min(1300000, Math.max(520000, formulaLines.length * 240000 + 180000));
+      const reserveLastH = 440000 + formulaEstH;
+
+      const pages = paginatePptRowsByHeight(calcRows, (row) => estimatePptRowHeight([
+        { text: safePptCellText(row.task, 90), colW: colWidths[1], sz: 950 },
+        { text: safePptCellText(row.peopleFreq, 80), colW: colWidths[2], sz: 900 },
+        { text: row.timeDiff, colW: colWidths[3], sz: 900 },
+        { text: row.saved, colW: colWidths[4], sz: 900 },
+        { text: row.fte, colW: colWidths[5], sz: 950 }
+      ], 420000), PPT_OCR_TABLE_MAX_BODY_H, reserveLastH);
+
+      const cols = `<a:tblGrid>${colWidths.map(w => `<a:gridCol w="${w}"/>`).join('')}</a:tblGrid>`;
+      const headerRow = `<a:tr h="340000">
+        ${makeKmCell('序號', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+        ${makeKmCell('作業項目', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+        ${makeKmCell('人數與頻率', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+        ${makeKmCell('現行 ➔ AI 後耗時', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+        ${makeKmCell('月省／年省時數', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+        ${makeKmCell('約當 FTE', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+      </a:tr>`;
+      const hMerge4 = '<a:tc hMerge="1"><a:txBody><a:bodyPr/><a:lstStyle/><a:p/></a:txBody><a:tcPr/></a:tc>'.repeat(4);
+
+      pages.forEach((pObj, pIdx) => {
+        const isLast = pIdx === pages.length - 1;
+        const pageNote = pages.length > 1 ? `（第 ${pIdx + 1}／${pages.length} 頁）` : '';
+        const title = `附件、量化效益拆算明細與計算邏輯${pageNote}`;
+        const bodyRows = pObj.rows.map(({ item: row, rowH }, idx) => {
+          const bg = idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
+          const seq = String(pObj.startIdx + idx + 1);
+          return `<a:tr h="${rowH}">
+            ${makeKmCell(seq, false, 950, 'ctr', bg, '1F2937')}
+            ${makeKmCell(row.task, true, 950, 'l', bg, '11676F', null, { tracker: ovfTracker, maxChars: 90, maxLines: 5, colW: colWidths[1], sourceLabel: `量化效益 #${seq} 作業項目` })}
+            ${makeKmCell(row.peopleFreq, false, 900, 'l', bg, '1F2937', null, { tracker: ovfTracker, maxChars: 80, maxLines: 4, colW: colWidths[2], sourceLabel: `量化效益「${row.task}」人數與頻率` })}
+            ${makeKmCell(row.timeDiff, false, 900, 'l', bg, '1F2937')}
+            ${makeKmCell(row.saved, false, 900, 'ctr', bg, '134E55')}
+            ${makeKmCell(row.fte, true, 950, 'ctr', bg, '11676F')}
+          </a:tr>`;
+        }).join('');
+
+        let footerRows = '';
+        if (isLast) {
+          const sumTimeDiff = tot.validRows ? `現行 ${fmtN(tot.currentMonthly, 1)}h ➔ ${fmtN(tot.futureMonthly, 1)}h／月` : '—';
+          const sumSaved = combinedYearly > 0
+            ? `月省 ${fmtN(combinedMonthly, 1)}h／年省 ${fmtN(combinedYearly, 1)}h`
+            : (oYearly > 0 ? `委外年省 $${fmtN(Math.round(oYearly), 0)} 元` : '—');
+          const sumFteTxt = combinedFte > 0
+            ? `${fmtN(combinedFte, 2)} FTE${yrAmt > 0 ? `\n(約 $${Math.round(yrAmt).toLocaleString('en-US')} 元/年)` : ''}`
+            : (oYearly > 0 ? `$${Math.round(oYearly).toLocaleString('en-US')} 元/年` : '—');
+          footerRows = `<a:tr h="440000">
+            ${makeKmCell('合計', true, 950, 'ctr', 'E6F2F3', '134E55')}
+            ${makeKmCell(`共 ${calcRows.length} 項效益項目`, true, 950, 'l', 'E6F2F3', '134E55', '2')}<a:tc hMerge="1"><a:txBody><a:bodyPr/><a:lstStyle/><a:p/></a:txBody><a:tcPr/></a:tc>
+            ${makeKmCell(sumTimeDiff, false, 900, 'ctr', 'E6F2F3', '134E55')}
+            ${makeKmCell(sumSaved, true, 900, 'ctr', 'E6F2F3', '134E55')}
+            ${makeKmCell(sumFteTxt, true, 900, 'ctr', 'E6F2F3', '11676F')}
+          </a:tr>
+          <a:tr h="${formulaEstH}">
+            ${makeKmCell('計算邏輯', true, 950, 'ctr', 'EFF6FF', '1E3A8A')}
+            ${makeKmCell(formulaText, false, 880, 'l', 'F8FAFC', '1F2937', '5')}${hMerge4}
+          </a:tr>`;
+        }
+
+        const newTbl = `<a:tbl><a:tblPr firstRow="1" bandRow="1"><a:tableStyleId>{2D5ABB26-0587-4C30-8999-92F81FD0307C}</a:tableStyleId></a:tblPr>${cols}${headerRow}${bodyRows}${footerRows}</a:tbl>`;
+        outSlides.push(replaceSlide7Table(origSlide7Xml, pName, '量化效益拆算明細表', title, '附件｜量化效益拆算', '完整呈現各項作業人數、頻率、工時變化與 FTE／人力成本換算公式，便於離線覆核驗算', newTbl));
+      });
+    }
+
+    // 資料來源明細表（只要有填寫即自動產出）
+    const validDs = (S.dataSources || []).filter(r => r && Object.values(r).some(v => String(v || '').trim()));
+    if (validDs.length > 0) {
+      const dsColW = [600000, 2900000, 1800000, 4116000, 2200000];
+      const dsPages = paginatePptRowsByHeight(validDs, (ds) => estimatePptRowHeight([
+        { text: safePptCellText(ds.name || '—', 90), colW: dsColW[1], sz: 950 },
+        { text: ds.format || '—', colW: dsColW[2], sz: 950 },
+        { text: safePptCellText(ds.location || '—', 160), colW: dsColW[3], sz: 950 },
+        { text: safePptCellText(ds.quantity || '—', 80), colW: dsColW[4], sz: 950 }
+      ], 420000));
+      const dsCols = `<a:tblGrid>${dsColW.map(w => `<a:gridCol w="${w}"/>`).join('')}</a:tblGrid>`;
+      const dsHeader = `<a:tr h="340000">
+        ${makeKmCell('序號', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+        ${makeKmCell('資料源名稱', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+        ${makeKmCell('檔案格式', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+        ${makeKmCell('存放位置', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+        ${makeKmCell('數量／規模', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+      </a:tr>`;
+      dsPages.forEach((pObj, pIdx) => {
+        const pageNote = dsPages.length > 1 ? `（第 ${pIdx + 1}／${dsPages.length} 頁）` : '';
+        const title = `附件、專案資料來源明細表${pageNote}`;
+        const rowsHtml = pObj.rows.map(({ item: ds, rowH }, idx) => {
+          const bg = idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
+          const seq = String(pObj.startIdx + idx + 1);
+          return `<a:tr h="${rowH}">
+            ${makeKmCell(seq, false, 950, 'ctr', bg, '1F2937')}
+            ${makeKmCell(ds.name || '—', true, 950, 'l', bg, '11676F', null, { tracker: ovfTracker, maxChars: 90, maxLines: 5, colW: dsColW[1], sourceLabel: `資料來源 #${seq} 名稱` })}
+            ${makeKmCell(ds.format || '—', false, 950, 'ctr', bg, '1F2937')}
+            ${makeKmCell(ds.location || '—', false, 950, 'l', bg, '1F2937', null, { tracker: ovfTracker, maxChars: 160, maxLines: 6, colW: dsColW[3], sourceLabel: `資料來源「${ds.name || seq}」存放位置` })}
+            ${makeKmCell(ds.quantity || '—', false, 950, 'l', bg, '1F2937', null, { tracker: ovfTracker, maxChars: 80, maxLines: 4, colW: dsColW[4], sourceLabel: `資料來源「${ds.name || seq}」數量規模` })}
+          </a:tr>`;
+        }).join('');
+        const newTbl = `<a:tbl><a:tblPr firstRow="1" bandRow="1"><a:tableStyleId>{2D5ABB26-0587-4C30-8999-92F81FD0307C}</a:tableStyleId></a:tblPr>${dsCols}${dsHeader}${rowsHtml}</a:tbl>`;
+        outSlides.push(replaceSlide7Table(origSlide7Xml, pName, '資料來源明細表', title, '附件｜資料來源', '完整列出專案所需資料源名稱、格式、存放位置與規模', newTbl));
+      });
+    }
+
+    return outSlides;
+  }
+
+  /* ================= 超長欄位自動附錄頁《詳細補充說明》產生器 ================= */
+  function splitLongOverflowText(text, maxChunkChars = 560, maxChunkLines = 16) {
+    const s = String(text || '').replace(/\r\n?/g, '\n').trim();
+    if (!s) return [''];
+    const rawLines = s.split('\n');
+    if (s.length <= maxChunkChars && rawLines.length <= maxChunkLines) return [s];
+    const chunks = [];
+    let buf = [];
+    let bufChars = 0;
+    const flush = () => {
+      if (buf.length) {
+        chunks.push(buf.join('\n').trim());
+        buf = [];
+        bufChars = 0;
+      }
+    };
+    for (const line of rawLines) {
+      if (line.length <= maxChunkChars) {
+        if (buf.length >= maxChunkLines || (buf.length > 0 && bufChars + line.length + 1 > maxChunkChars)) {
+          flush();
+        }
+        buf.push(line);
+        bufChars += line.length + 1;
+      } else {
+        flush();
+        let remain = line;
+        while (remain.length > maxChunkChars) {
+          let cut = remain.lastIndexOf('。', maxChunkChars);
+          if (cut < Math.floor(maxChunkChars * 0.45)) cut = remain.lastIndexOf('；', maxChunkChars);
+          if (cut < Math.floor(maxChunkChars * 0.45)) cut = maxChunkChars;
+          else cut += 1;
+          chunks.push(remain.slice(0, cut).trim());
+          remain = remain.slice(cut).trim();
+        }
+        if (remain) {
+          buf.push(remain);
+          bufChars = remain.length;
+        }
+      }
+    }
+    flush();
+    return chunks.length ? chunks : [''];
+  }
+
+  function buildOverflowAppendixSlides(origSlide7Xml, pName, ovfTracker) {
+    if (!ovfTracker || !ovfTracker.entries.length) return { slidesXml: [], entryPageIdxMap: new Map() };
+    const colWidths = [1100000, 2600000, 7916000];
+    const rowItems = [];
+    ovfTracker.entries.forEach(e => {
+      const parts = splitLongOverflowText(e.fullText, 560);
+      parts.forEach((partText, pIdx) => {
+        rowItems.push({
+          seq: e.seq,
+          code: parts.length > 1 ? `補充-${e.seq}\n(${pIdx + 1}/${parts.length})` : `補充-${e.seq}`,
+          sourceLabel: parts.length > 1 ? `${e.sourceLabel}（續 ${pIdx + 1}）` : e.sourceLabel,
+          text: partText,
+          isFirstPart: pIdx === 0
+        });
+      });
+    });
+
+    const pages = paginatePptRowsByHeight(rowItems, (it) => estimatePptRowHeight([
+      { text: it.code, colW: colWidths[0], sz: 950 },
+      { text: it.sourceLabel, colW: colWidths[1], sz: 950 },
+      { text: it.text, colW: colWidths[2], sz: 920 }
+    ], 420000), PPT_OCR_TABLE_MAX_BODY_H);
+
+    const cols = `<a:tblGrid>${colWidths.map(w => `<a:gridCol w="${w}"/>`).join('')}</a:tblGrid>`;
+    const headerRow = `<a:tr h="340000">
+      ${makeKmCell('補充編號', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+      ${makeKmCell('來源欄位', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+      ${makeKmCell('完整說明內容', true, 1000, 'ctr', '11676F', 'FFFFFF')}
+    </a:tr>`;
+
+    const entryPageIdxMap = new Map();
+    const slidesXml = pages.map((pObj, pIdx) => {
+      const pageNote = pages.length > 1 ? `（第 ${pIdx + 1}／${pages.length} 頁）` : '';
+      const title = `附件、詳細補充說明（完整原文對照）${pageNote}`;
+      const bodyRows = pObj.rows.map(({ item: it, rowH }, idx) => {
+        if (it.isFirstPart && !entryPageIdxMap.has(it.seq)) {
+          entryPageIdxMap.set(it.seq, pIdx);
+        }
+        const bg = idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
+        return `<a:tr h="${rowH}">
+          ${makeKmCell(it.code, true, 950, 'ctr', bg, 'DC2626')}
+          ${makeKmCell(it.sourceLabel, true, 950, 'l', bg, '11676F')}
+          ${makeKmCell(it.text, false, 920, 'l', bg, '1F2937')}
+        </a:tr>`;
+      }).join('');
+      const newTbl = `<a:tbl><a:tblPr firstRow="1" bandRow="1"><a:tableStyleId>{2D5ABB26-0587-4C30-8999-92F81FD0307C}</a:tableStyleId></a:tblPr>${cols}${headerRow}${bodyRows}</a:tbl>`;
+      return replaceSlide7Table(origSlide7Xml, pName, '詳細補充說明', title, '附件｜詳細補充說明', '收錄前頁表格因版面篇幅限制未完整顯示之欄位全文，請依補充編號對照查閱', newTbl);
+    });
+
+    return { slidesXml, entryPageIdxMap };
   }
 
   async function generatePptxBlob(opts = {}) {
@@ -2981,8 +3612,9 @@
         benOut, usersDesc, validRolesList, isSplitRoles, summaryRoles,
         needsRolesSlide, needsWorkflowSlide, fullPainDesc, workflowSteps,
         flowDesc, displayPain, userVal, userBreakdown, timeVal, timeSub,
-        benefitVal, benefitSub, benefitQual
+        benefitVal, benefitSub, benefitQual, benefitQualFull
       } = leftSum;
+      const ovfTracker = createOverflowTracker();
       const ROLES_PAGE_SIZE = 3;
       const rolesTotalPages = isSplitRoles ? Math.max(1, Math.ceil(validRolesList.length / ROLES_PAGE_SIZE)) : 0;
 
@@ -3023,18 +3655,21 @@
         ? d.scenarioCodes
         : (d.scenarioCode || (node.kind === 'FAST_OCR' ? ['05'] : node.kind === 'KM_EVALUATION' ? ['01'] : (scenarioFromChoice.length ? scenarioFromChoice : ['09'])));
 
-      // 系統、機敏資料與預算（左側直接顯示摘要；右側補充說明僅放額外事項）
+      // 系統、機敏資料與預算（左側直接顯示摘要；右側補充說明僅放額外事項，超長交由 ovfTracker 導向附錄頁）
       const sysCheck = detectSystemsInState();
       const piiCheck = detectPiiInState();
       const extSysCostPpt = totalExternalSystemCost();
       const detailNotes = [];
+      if (typeId !== 1 && String(fm.projectGoal || '').trim()) {
+        detailNotes.push(`【專案目標】${String(fm.projectGoal).trim()}`);
+      }
       if (typeId === 1) {
-        if (String(fm.channel || '').trim()) detailNotes.push(`【使用者操作介面】${truncatePptxText(fm.channel, 60)}`);
-        if (String(fm.output || '').trim()) detailNotes.push(`【整體預期 AI 產出】${truncatePptxText(fm.output, 60)}`);
+        if (String(fm.channel || '').trim()) detailNotes.push(`【使用者操作介面】${String(fm.channel).trim()}`);
+        if (String(fm.output || '').trim()) detailNotes.push(`【整體預期 AI 產出】${String(fm.output).trim()}`);
         if (_hasMentor(S)) {
           const m = S.mentor || {};
           const mats = _formatMentorMats(m) || '未填';
-          detailNotes.push(`【期望上線課程資料】主題：${truncatePptxText(m.courseTopic || '未填', 28)}（${m.courseCount || '—'} 堂）｜教材：${truncatePptxText(mats, 32)}`);
+          detailNotes.push(`【期望上線課程資料】主題：${String(m.courseTopic || '未填').trim()}（${m.courseCount || '—'} 堂）｜教材：${mats}`);
           const stuBen = _mentorStudentBen(S);
           const instFte = tot.validRows ? tot.totalFte : 0;
           const stuFte = stuBen.isValid ? stuBen.fte : 0;
@@ -3044,19 +3679,27 @@
         }
       }
       if (typeId === 2) {
-        if (String(fm.channel || '').trim()) detailNotes.push(`【使用者操作介面】${truncatePptxText(fm.channel, 60)}`);
-        if (String(fm.kmCurrentPain || '').trim()) detailNotes.push(`【現行查找方式與痛點】${truncatePptxText(fm.kmCurrentPain, 60)}`);
+        const kmChanParts = [String(fm.channel || '').trim(), String(fm.kmPlatformOther || '').trim()].filter(Boolean);
+        const kmChanText = Array.from(new Set(kmChanParts)).join('／');
+        if (kmChanText) detailNotes.push(`【使用者操作介面】${kmChanText}`);
+        if (String(fm.kmCurrentPain || '').trim()) detailNotes.push(`【現行查找方式與痛點】${String(fm.kmCurrentPain).trim()}`);
       }
       const ocrCostPpt = (typeId === 3 || typeId === 4) ? totalOcrCost() : null;
       if (typeId === 3 || typeId === 4) {
-        if (String(fm.channel || '').trim()) detailNotes.push(`【使用者操作介面】${truncatePptxText(fm.channel, 60)}`);
+        if (String(fm.channel || '').trim()) detailNotes.push(`【使用者操作介面】${String(fm.channel).trim()}`);
         detailNotes.push(`【OCR 辨識參考成本】${ocrCostCoverageText(ocrCostPpt)}`);
         detailNotes.push(`【系統 API 串接費】${ocrApiCostSummaryText()}`);
-        const secItems = ocrQualifiedSpecDocs
+        const secDocs = typeId === 4
+          ? [
+              ...(S.ocr?.previousDocuments || []).map(d => ({ ...d, _tag: '(既有)' })),
+              ...ocrQualifiedSpecDocs.map(d => ({ ...d, _tag: '(新增)' }))
+            ]
+          : ocrQualifiedSpecDocs.map(d => ({ ...d, _tag: '' }));
+        const secItems = secDocs
           .filter(d => String(d.expectedSeconds ?? '').trim() !== '' && Number.isFinite(Number(d.expectedSeconds)) && Number(d.expectedSeconds) >= 0)
-          .map(d => `${d.name || '文件'} ${Number(d.expectedSeconds)} 秒／份`);
+          .map(d => `${d._tag}${d.name || '文件'} ${Number(d.expectedSeconds)} 秒／份`);
         if (secItems.length) {
-          detailNotes.push(`【預計辨識秒數】${truncatePptxText(secItems.join('；'), 65)}`);
+          detailNotes.push(`【預計辨識秒數】${secItems.join('；')}`);
         }
       }
 
@@ -3068,16 +3711,18 @@
         detailNotes.push(`${expHead}（前案 ${benOut.priorFteText}）；本次：${benOut.newFteText}；合計：${benOut.sumFteText}`);
       }
 
-      // OCR 案於首頁補充使用者職掌簡述
-      if (typeId === 3 || typeId === 4) {
+      // KM 2.0 與 OCR 案皆於首頁補充各角色工作職掌（不截斷，若首頁塞不下由 ovfTracker 自動加紅字導向附錄頁）
+      if (typeId === 2 || typeId === 3 || typeId === 4) {
         if (usersDesc && usersDesc !== '待填寫使用者工作職掌') {
-          detailNotes.push('【使用者工作職掌】' + truncatePptxText(usersDesc.replace(/\n/g, '； '), 55));
+          detailNotes.push('【使用者工作職掌】' + usersDesc.replace(/\n/g, '； '));
         }
       }
 
       const bizData = {
         usersDesc, flowDesc, painDesc: displayPain,
-        userVal, userBreakdown, timeVal, timeSub, benefitVal, benefitSub, benefitQual,
+        flowDescFull: buildAsIsFlowDesc(S.workflowSteps, S.workflowEntryBranch) || fm.flow || flowDesc,
+        painDescFull: leftSum.painBulletList?.length ? leftSum.painBulletList.join('\n') : (fullPainDesc || displayPain),
+        userVal, userBreakdown, timeVal, timeSub, benefitVal, benefitSub, benefitQual, benefitQualFull,
         unitFull: unitText, projectGoal: leftSum.projectGoal,
         isSplitRoles, summaryRoles,
         workflowSteps: S.workflowSteps || [],
@@ -3120,8 +3765,8 @@
                 ? fm.useUnits.map(u => [u.division, u.dept, u.section].filter(Boolean).join(' ')).filter(Boolean).join('、')
                 : useDeptFull)
             : '';
-          xml = fillPptxUnit(xml, deptFull, { useSameUnit: fm.useSameUnit, crossUnitsText });
-          xml = fillPptxWindow(xml, windowText);
+          xml = fillPptxUnit(xml, deptFull, { useSameUnit: fm.useSameUnit, crossUnitsText }, ovfTracker);
+          xml = fillPptxWindow(xml, windowText, ovfTracker);
           xml = markPptxScenario(xml, curScenario);
           xml = fillPptxResourceNotes(xml, sysCheck.hasSys, piiCheck.hasPii, detailNotes, {
             hasBudget: fm.hasBudget,
@@ -3129,8 +3774,9 @@
             piiDesc: piiCheck.desc,
             sysDesc: sysCheck.desc,
             extSysCost: extSysCostPpt,
-            hasSystemAppendix: ocrQualifiedSpecDocs.length > 0
-          });
+            hasSystemAppendix: ocrQualifiedSpecDocs.length > 0,
+            isWideResource: typeId !== 1
+          }, ovfTracker);
           if (typeId !== 1) {
             xml = fillPptxFastTrackSlide(xml, {
               isExpansion: typeId === 4,
@@ -3141,14 +3787,15 @@
               timeSub,
               benefitVal,
               benefitSub,
-              benefitQual
-            });
+              benefitQual,
+              benefitQualFull
+            }, ovfTracker);
           }
         }
 
         // 第二頁 (業務說明頁，僅型別一一般評估案有；型別二 KM 2.0 已改為快速案件單頁＋附件表)
         if (typeId === 1 && i === 1) {
-          xml = fillPptxBusinessSlide(xml, bizData);
+          xml = fillPptxBusinessSlide(xml, bizData, ovfTracker);
         }
 
         // 附件頁 (KM 附件清單 / 業務現況續頁 / 流程步驟明細 / OCR 驗測欄位清單)
@@ -3156,12 +3803,12 @@
           if (typeId === 2) {
             const chunk0 = kmDocs.slice(0, KM_PAGE_SIZE);
             chunk0._fullTotalDocs = kmDocs.length;
-            xml = fillPptxKmTable(xml, chunk0, kmTotalPages === 1, 0, kmTotalPages, kmGrandTotalPages, pName, cfg.sub);
+            xml = fillPptxKmTable(xml, chunk0, kmTotalPages === 1, 0, kmTotalPages, kmGrandTotalPages, pName, cfg.sub, ovfTracker);
           } else if (needsRolesSlide) {
             const chunk0 = validRolesList.slice(0, ROLES_PAGE_SIZE);
-            xml = buildRolesContinuationSlide(xml, pName, cfg.sub, chunk0, 0, rolesTotalPages, 0);
+            xml = buildRolesContinuationSlide(xml, pName, cfg.sub, chunk0, 0, rolesTotalPages, 0, ovfTracker);
           } else if (needsWorkflowSlide) {
-            xml = buildWorkflowContinuationSlide(xml, pName, cfg.sub, wfPages[0], fullPainDesc, 0, wfPages.length, 0, wfExtraMeta);
+            xml = buildWorkflowContinuationSlide(xml, pName, cfg.sub, wfPages[0], fullPainDesc, 0, wfPages.length, 0, wfExtraMeta, ovfTracker);
           }
         }
 
@@ -3190,7 +3837,7 @@
           const chunk = kmDocs.slice(pIdx * KM_PAGE_SIZE, (pIdx + 1) * KM_PAGE_SIZE);
           chunk._fullTotalDocs = kmDocs.length;
           const isLast = (pIdx === kmTotalPages - 1);
-          let pageXml = fillPptxKmTable(s7XmlBase, chunk, isLast, pIdx, kmTotalPages, kmGrandTotalPages, pName, cfg.sub);
+          let pageXml = fillPptxKmTable(s7XmlBase, chunk, isLast, pIdx, kmTotalPages, kmGrandTotalPages, pName, cfg.sub, ovfTracker);
           pageXml = fillPptxProjectName(pageXml, pName, cfg.sub);
 
           const sNum = ++maxSlideNum;
@@ -3221,7 +3868,7 @@
 
         for (let pIdx = roleStartIdx; pIdx < rolesTotalPages; pIdx++) {
           const chunk = validRolesList.slice(pIdx * ROLES_PAGE_SIZE, (pIdx + 1) * ROLES_PAGE_SIZE);
-          let pageXml = buildRolesContinuationSlide(s7XmlBase, pName, cfg.sub, chunk, pIdx, rolesTotalPages, pIdx * ROLES_PAGE_SIZE);
+          let pageXml = buildRolesContinuationSlide(s7XmlBase, pName, cfg.sub, chunk, pIdx, rolesTotalPages, pIdx * ROLES_PAGE_SIZE, ovfTracker);
           pageXml = fillPptxProjectName(pageXml, pName, cfg.sub);
 
           const sNum = ++maxSlideNum;
@@ -3255,7 +3902,7 @@
           for (let k = 0; k < wfStartPage; k++) stepOffset += wfPages[k].length;
 
           for (let pIdx = wfStartPage; pIdx < wfPages.length; pIdx++) {
-            let wfSlideXml = buildWorkflowContinuationSlide(s7XmlBase, pName, cfg.sub, wfPages[pIdx], fullPainDesc, pIdx, wfPages.length, stepOffset, wfExtraMeta);
+            let wfSlideXml = buildWorkflowContinuationSlide(s7XmlBase, pName, cfg.sub, wfPages[pIdx], fullPainDesc, pIdx, wfPages.length, stepOffset, wfExtraMeta, ovfTracker);
             wfSlideXml = fillPptxProjectName(wfSlideXml, pName, cfg.sub);
             stepOffset += wfPages[pIdx].length;
 
@@ -3295,7 +3942,7 @@
             { text: safePptCellText(ch.detail, 150), colW: chColW[4], sz: 950 }
           ], 380000));
           chPages.forEach((pObj, pIdx) => {
-            ocrAppendixSlidesXml.push(buildOcrFieldChangeSlide(origSlide7Xml, pName, pref, pObj, pIdx, chPages.length, S.ocr?.expansionMode === 'cross_unit'));
+            ocrAppendixSlidesXml.push(buildOcrFieldChangeSlide(origSlide7Xml, pName, pref, pObj, pIdx, chPages.length, S.ocr?.expansionMode === 'cross_unit', ovfTracker));
           });
         }
 
@@ -3320,7 +3967,7 @@
           }, PPT_OCR_TABLE_MAX_BODY_H, 460000);
           const costFooterLine = `${ocrCostCoverageText(ocrCostPpt)}｜API 串接費：${ocrApiCostSummaryText()}`;
           specPages.forEach((pObj, pIdx) => {
-            ocrAppendixSlidesXml.push(buildOcrDocSpecTableSlide(origSlide7Xml, pName, pref, pObj, pIdx, specPages.length, costFooterLine));
+            ocrAppendixSlidesXml.push(buildOcrDocSpecTableSlide(origSlide7Xml, pName, pref, pObj, pIdx, specPages.length, costFooterLine, ovfTracker));
           });
         }
 
@@ -3341,7 +3988,7 @@
             ], 380000);
           });
           vfPages.forEach((pObj, pIdx) => {
-            ocrAppendixSlidesXml.push(buildOcrVerificationPageSlide(origSlide7Xml, pName, cfg.sub, pObj, pIdx, vfPages.length, pref));
+            ocrAppendixSlidesXml.push(buildOcrVerificationPageSlide(origSlide7Xml, pName, cfg.sub, pObj, pIdx, vfPages.length, pref, ovfTracker));
           });
         }
 
@@ -3367,13 +4014,34 @@
         }
       }
 
+      // 2-2. 量化效益拆算明細與資料來源附錄頁（只要有填寫效益或資料來源即自動產出，呈現完整計算邏輯）
+      const benefitAndDsSlides = buildBenefitAndDataSourceSlides(origSlide7Xml, pName, typeId, benOut, ovfTracker);
+      if (benefitAndDsSlides.length > 0) {
+        await appendSlidesToZip(zip, benefitAndDsSlides, origSlide7Rels);
+      }
+
       // 3. 處理使用者上傳的附件圖片
       await appendAttachmentSlides(zip, typeId);
 
-      // 4. 全投影片 XML 最後防線淨化（清除非法控制字元、修正殘留字型屬性與 tableStyleId 結構）並打包回傳
+      // 3-1. 超長欄位自動附錄頁《詳細補充說明》與全簡報精準頁碼回填（僅於有欄位放不下時產生）
+      if (ovfTracker.entries.length > 0) {
+        const { slidesXml: ovfSlidesXml, entryPageIdxMap } = buildOverflowAppendixSlides(origSlide7Xml, pName, ovfTracker);
+        const appendedPageNums = await appendSlidesToZip(zip, ovfSlidesXml, origSlide7Rels);
+        ovfTracker.entries.forEach(e => {
+          const idx = entryPageIdxMap.has(e.seq) ? entryPageIdxMap.get(e.seq) : 0;
+          e.pageNum = appendedPageNums[idx] || appendedPageNums[0] || 1;
+        });
+      }
+
+      // 4. 全投影片 XML 最後防線淨化（回填溢出頁碼、清除非法控制字元、修正殘留字型屬性與 tableStyleId 結構）並打包回傳
       const slidePaths = Object.keys(zip.files).filter(k => /^ppt\/slides\/slide\d+\.xml$/.test(k));
       for (const sp of slidePaths) {
         let sXml = await zip.file(sp).async('text');
+        if (ovfTracker.entries.length > 0 && sXml.includes('__OVF_PAGE_')) {
+          ovfTracker.entries.forEach(e => {
+            sXml = sXml.split(e.token).join(String(e.pageNum || ''));
+          });
+        }
         sXml = sXml
           .replace(/\u000B/g, '\n')
           .replace(/[\x00-\x08\x0C\x0E-\x1F\x7F]/g, '')
